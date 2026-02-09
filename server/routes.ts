@@ -104,12 +104,8 @@ This can be done lightly. Most sessions take around 10–15 minutes. You control
 
 To begin: what's the situation or question that brought you here?`;
 
-function buildReentryOpeningMessage(priorSummary: string): string {
-  return `Last time we spoke, we explored the following:
-
-${priorSummary}
-
-We can continue from there, revisit it, or start fresh — your choice.`;
+function buildReentryOpeningMessage(): string {
+  return `Welcome back. I have context from your last session, but I won’t assume it’s still relevant. How would you like to continue?`;
 }
 
 export async function registerRoutes(
@@ -125,22 +121,7 @@ export async function registerRoutes(
       const conversation = await storage.createConversation(input);
 
       if (priorConversationId) {
-        const priorMessages = await storage.getMessages(priorConversationId);
-        const priorContent = priorMessages
-          .filter(m => m.role !== "system")
-          .map(m => `${m.role === "user" ? "User" : "Oscar"}: ${m.content}`)
-          .join("\n\n");
-
-        const summaryResponse = await openai.chat.completions.create({
-          model: "gpt-4o-mini",
-          messages: [
-            { role: "system", content: "Summarise the following diagnostic conversation in 2-3 concise sentences. Focus on the key topics explored and any conclusions reached. Do not use commercial language." },
-            { role: "user", content: priorContent }
-          ],
-        });
-
-        const summary = summaryResponse.choices[0].message.content || "a previous diagnostic session";
-        const reentryMessage = buildReentryOpeningMessage(summary);
+        const reentryMessage = buildReentryOpeningMessage();
         await storage.addMessage(conversation.id, "assistant", reentryMessage);
       } else {
         await storage.addMessage(conversation.id, "assistant", OPENING_MESSAGE);

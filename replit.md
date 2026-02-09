@@ -51,7 +51,7 @@ Preferred communication style: Simple, everyday language.
 ### Data Sovereignty (Sovereign Close + Sovereign Memory v1.0)
 - **Memory retained passively**: When user clicks "End Session", conversation is marked complete but data is retained in the database for future re-entry. Memory exists for the user, not about the user
 - **Nothing acted on automatically**: Stored memory is passive — never used to push, nudge, accelerate decisions, or trigger workflows
-- **Re-entry with consent**: When user returns, landing page detects prior completed sessions. Oscar acknowledges memory softly and offers explicit choice: continue from prior context, revisit it, or start fresh. Oscar never assumes continuation
+- **Re-entry with consent**: When user returns, landing page detects prior completed sessions. Oscar acknowledges memory softly with a fixed, neutral greeting and offers explicit choice: continue from prior context or start fresh. Oscar never assumes continuation or auto-summarizes prior sessions.
 - **User-owned outcomes**: Oscar does not forward conversations, introduce people, schedule calls, or automate any irreversible decision
 - **Consent-based summary**: Oscar offers a written summary inline in chat only if the user requests it. The user must copy/save it manually
 - **System prompt enforces**: The AI's closing behavior follows the Sovereign Close protocol — explains the sovereignty principle, offers a consent-based option, and reasserts full human control

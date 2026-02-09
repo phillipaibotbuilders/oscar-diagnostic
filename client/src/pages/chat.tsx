@@ -88,14 +88,13 @@ export default function Chat() {
       {/* Messages Area */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6" ref={scrollRef}>
         <div className="max-w-3xl mx-auto pt-4 pb-4">
-          {/* Welcome Message (Static/System) */}
           {messages.length === 0 && (
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               className="text-center text-muted-foreground my-12"
             >
-              <p className="text-sm">Session started. Type a message to begin the diagnostic.</p>
+              <p className="text-sm">Loading session...</p>
             </motion.div>
           )}
 

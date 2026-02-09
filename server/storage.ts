@@ -8,6 +8,7 @@ export interface IStorage {
   getConversation(id: number): Promise<Conversation | undefined>;
   getMessages(conversationId: number): Promise<Message[]>;
   addMessage(conversationId: number, role: string, content: string): Promise<Message>;
+  markConversationComplete(id: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -37,6 +38,10 @@ export class DatabaseStorage implements IStorage {
       content,
     }).returning();
     return newMessage;
+  }
+
+  async markConversationComplete(id: number): Promise<void> {
+    await db.update(conversations).set({ isComplete: true }).where(eq(conversations.id, id));
   }
 }
 

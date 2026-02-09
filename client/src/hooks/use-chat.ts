@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, buildUrl, type SendMessageInput } from "@shared/routes";
 import { useLocation } from "wouter";
+import { setActiveSessionId, clearActiveSession } from "@/lib/session";
 
 export function useCreateConversation() {
   const [, setLocation] = useLocation();
@@ -18,10 +19,10 @@ export function useCreateConversation() {
         throw new Error("Failed to start diagnostic session");
       }
       
-      // Parse using the 201 response schema
       return api.conversations.create.responses[201].parse(await res.json());
     },
     onSuccess: (data) => {
+      setActiveSessionId(data.id);
       setLocation(`/chat/${data.id}`);
     },
   });

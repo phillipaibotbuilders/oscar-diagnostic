@@ -5,8 +5,9 @@ import { ChatMessage } from "@/components/chat-message";
 import { TypingIndicator } from "@/components/ui/typing-indicator";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Send, LogOut, FileText } from "lucide-react";
+import { Send, LogOut } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { setActiveSessionId, clearActiveSession } from "@/lib/session";
 
 export default function Chat() {
   const params = useParams();
@@ -20,16 +21,21 @@ export default function Chat() {
 
   const messages = conversation?.messages || [];
 
-  // Auto-scroll to bottom
+  useEffect(() => {
+    if (id && !isNaN(id)) {
+      setActiveSessionId(id);
+    }
+  }, [id]);
+
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages.length, sendMessage.isPending]);
 
-  // Initial redirect if error
   useEffect(() => {
     if (error) {
+      clearActiveSession();
       setLocation("/");
     }
   }, [error, setLocation]);
@@ -42,9 +48,14 @@ export default function Chat() {
     setInputValue("");
   };
 
-  const handleEndSession = () => {
-    // In a real app, maybe mark complete. 
-    // Here we just go to summary/transcript view
+  const handleEndSession = async () => {
+    try {
+      await fetch(`/api/conversations/${id}/complete`, {
+        method: "POST",
+        credentials: "include",
+      });
+    } catch {}
+    clearActiveSession();
     setLocation(`/summary/${id}`);
   };
 

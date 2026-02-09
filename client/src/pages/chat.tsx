@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Send, LogOut } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { setActiveSessionId, clearActiveSession } from "@/lib/session";
+import { storeTranscript } from "@/lib/transcript-store";
 
 export default function Chat() {
   const params = useParams();
@@ -49,6 +50,7 @@ export default function Chat() {
   };
 
   const handleEndSession = async () => {
+    storeTranscript(messages);
     try {
       await fetch(`/api/conversations/${id}/complete`, {
         method: "POST",

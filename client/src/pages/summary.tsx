@@ -1,17 +1,37 @@
-import { useParams, Link } from "wouter";
-import { useConversation } from "@/hooks/use-chat";
+import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { FileText, ArrowRight, CheckCircle2, MessageSquare } from "lucide-react";
+import { FileText, CheckCircle2, Copy, Check } from "lucide-react";
 import { motion } from "framer-motion";
+import { useState, useCallback, useEffect } from "react";
+import { getTranscript, clearTranscript } from "@/lib/transcript-store";
+import type { Message } from "@shared/schema";
 
 export default function Summary() {
-  const params = useParams();
-  const id = Number(params.id);
-  const { data: conversation, isLoading } = useConversation(id);
+  const [transcript, setTranscript] = useState<Message[]>([]);
+  const [copied, setCopied] = useState(false);
 
-  if (isLoading) return null;
+  useEffect(() => {
+    const stored = getTranscript();
+    if (stored) {
+      setTranscript(stored);
+      clearTranscript();
+    }
+  }, []);
+
+  const handleCopyTranscript = useCallback(() => {
+    if (!transcript.length) return;
+
+    const text = transcript
+      .map((msg) => `${msg.role === "user" ? "You" : "Oscar"}: ${msg.content}`)
+      .join("\n\n");
+
+    navigator.clipboard.writeText(text).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    });
+  }, [transcript]);
 
   return (
     <div className="min-h-screen bg-background py-12 px-4 sm:px-8 flex flex-col items-center">
@@ -24,70 +44,80 @@ export default function Summary() {
           <div className="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-4 text-primary">
             <CheckCircle2 className="w-8 h-8" />
           </div>
-          <h1 className="text-3xl font-bold font-display text-foreground">Diagnostic Complete</h1>
-          <p className="text-muted-foreground">Session ID: #{id.toString().padStart(6, '0')}</p>
+          <h1 className="text-3xl font-bold font-display text-foreground" data-testid="text-diagnostic-complete">Diagnostic Complete</h1>
+          <p className="text-muted-foreground text-sm">Your session has ended. Nothing has been stored or shared.</p>
         </div>
 
         <Card className="border-border/50 shadow-lg shadow-black/5 overflow-hidden">
           <CardHeader className="bg-secondary/20 border-b border-border/50 pb-6">
             <CardTitle className="flex items-center gap-2">
               <FileText className="w-5 h-5 text-primary" />
-              Informational Diagnostic Summary
+              Session Transcript
             </CardTitle>
             <CardDescription>
-              A record of your exploratory session with Oscar.
+              A record of your exploratory session with Oscar. This is not stored — save or copy it now if you want to retain it.
             </CardDescription>
           </CardHeader>
           <CardContent className="p-0">
-            {/* Transcript Preview */}
-            <div className="max-h-[300px] overflow-y-auto p-6 bg-white space-y-4">
-              {conversation?.messages?.map((msg) => (
-                <div key={msg.id} className="flex flex-col gap-1">
+            <div className="max-h-[400px] overflow-y-auto p-6 bg-background space-y-4">
+              {transcript.map((msg, index) => (
+                <div key={msg.id || index} className="flex flex-col gap-1" data-testid={`message-entry-${msg.id || index}`}>
                   <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                     {msg.role === 'user' ? 'You' : 'Oscar'}
                   </span>
-                  <p className="text-sm text-foreground/80 leading-relaxed">
+                  <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-line">
                     {msg.content}
                   </p>
                 </div>
               ))}
-              {!conversation?.messages?.length && (
+              {transcript.length === 0 && (
                 <p className="text-sm text-muted-foreground italic text-center py-8">
-                  No transcript available.
+                  No transcript available. The session data was not retained.
                 </p>
               )}
-            </div>
-            
-            <Separator />
-            
-            {/* MANDATORY CLOSING TEXT */}
-            <div className="p-8 bg-secondary/10">
-              <div className="bg-white border border-primary/10 rounded-xl p-6 shadow-sm">
-                <p className="text-foreground leading-relaxed font-medium">
-                  Based on what you’ve shared, further intervention <span className="italic text-primary">may</span> be justified — but it isn’t required.
-                </p>
-                <p className="mt-4 text-foreground leading-relaxed">
-                  If you want to think this through with a human, you can choose to speak directly with Phil.
-                </p>
-                <p className="mt-4 text-foreground leading-relaxed">
-                  That decision is entirely yours.
-                </p>
-              </div>
             </div>
           </CardContent>
         </Card>
 
-        <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
-           <Link href="/">
-            <Button variant="outline" size="lg" className="w-full sm:w-auto">
+        <Card className="border-border/50 shadow-sm overflow-hidden">
+          <CardContent className="p-6">
+            <p className="text-sm text-foreground/70 leading-relaxed">
+              This diagnostic does not forward conversations, introduce people, schedule calls, or store records. What happens next — if anything — is entirely your decision.
+            </p>
+          </CardContent>
+        </Card>
+
+        <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4 flex-wrap">
+          <Button
+            variant="outline"
+            size="lg"
+            className="w-full sm:w-auto gap-2"
+            onClick={handleCopyTranscript}
+            disabled={transcript.length === 0}
+            data-testid="button-copy-transcript"
+          >
+            {copied ? (
+              <>
+                <Check className="w-4 h-4" />
+                Copied
+              </>
+            ) : (
+              <>
+                <Copy className="w-4 h-4" />
+                Copy Transcript
+              </>
+            )}
+          </Button>
+          <Link href="/">
+            <Button variant="ghost" size="lg" className="w-full sm:w-auto" data-testid="button-return-home">
               Return Home
             </Button>
           </Link>
-          <Button size="lg" className="w-full sm:w-auto gap-2" onClick={() => window.print()}>
-            <ArrowRight className="w-4 h-4" />
-            Save Summary PDF
-          </Button>
         </div>
+
+        <p className="text-center text-xs text-muted-foreground/50 max-w-md mx-auto">
+          No records of this session are kept. If you wish to retain this transcript, please copy or save it before leaving this page.
+        </p>
       </motion.div>
     </div>
   );

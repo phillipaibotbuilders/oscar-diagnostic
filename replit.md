@@ -43,16 +43,23 @@ Preferred communication style: Simple, everyday language.
 
 ### Session Persistence Behavior
 - Active conversation ID stored in `localStorage` (key: `oscar_active_session`) via helpers in `client/src/lib/session.ts`
-- On landing page load, the app checks localStorage for an active session, validates it against the server (must exist and not be marked complete), and offers "Continue Diagnostic" or "Start Fresh"
-- Session is cleared only when: user clicks "End Session" (marks conversation complete server-side), user clicks "Start Fresh", or the stored conversation no longer exists / is already complete
+- On landing page load, the app checks localStorage for an active session, validates it against the server (must exist), and offers "Continue Diagnostic" or "Start Fresh"
+- Session is cleared only when: user clicks "End Session" (deletes conversation data server-side), user clicks "Start Fresh", or the stored conversation no longer exists
 - Tab switches, focus loss, browser refresh, and navigation away do NOT reset the session
 - The chat page reinforces the session ID in localStorage on mount, and clears it on fetch errors (stale/deleted conversations)
+
+### Data Sovereignty (Sovereign Close v1.0)
+- **No records kept after session end**: When user clicks "End Session", all conversation data (messages + conversation row) is permanently deleted from the database
+- **Client-side transcript only**: The summary page reads transcript from an in-memory store (`client/src/lib/transcript-store.ts`), not from the server. Refreshing the summary page loses the transcript
+- **User-owned outcomes**: Oscar does not forward conversations, introduce people, schedule calls, store records, or automate any irreversible decision
+- **Consent-based summary**: Oscar offers a written summary inline in chat only if the user requests it. The user must copy/save it manually
+- **System prompt enforces**: The AI's closing behavior follows the Sovereign Close protocol — explains the sovereignty principle, offers a consent-based option, and reasserts full human control
 
 ### API Endpoints
 - `POST /api/conversations` — Create new conversation (also stores Oscar's opening message)
 - `GET /api/conversations/:id` — Get conversation with messages
 - `POST /api/conversations/:id/messages` — Send user message, get AI response
-- `POST /api/conversations/:id/complete` — Mark conversation as complete (used by End Session)
+- `POST /api/conversations/:id/complete` — Delete conversation data and end session (used by End Session)
 - Additional routes may exist in `server/replit_integrations/` modules (image generation, voice chat)
 
 ### Development vs Production

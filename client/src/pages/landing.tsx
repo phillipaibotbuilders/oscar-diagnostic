@@ -1,49 +1,71 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useCreateConversation } from "@/hooks/use-chat";
-import { ArrowRight, BrainCircuit, Sparkles, RotateCcw } from "lucide-react";
+import { ArrowRight, BrainCircuit, Sparkles, RotateCcw, History } from "lucide-react";
 import { motion } from "framer-motion";
 import { useLocation } from "wouter";
 import { getActiveSessionId, clearActiveSession } from "@/lib/session";
 import { buildUrl, api } from "@shared/routes";
 
+type LandingState = "loading" | "fresh" | "active_session" | "prior_completed";
+
 export default function Landing() {
   const createConversation = useCreateConversation();
   const [, setLocation] = useLocation();
-  const [activeSessionId, setActiveSessionIdState] = useState<number | null>(null);
-  const [checkingSession, setCheckingSession] = useState(true);
+  const [landingState, setLandingState] = useState<LandingState>("loading");
+  const [activeSessionId, setActiveSessionIdLocal] = useState<number | null>(null);
+  const [priorCompletedId, setPriorCompletedId] = useState<number | null>(null);
 
   useEffect(() => {
     const storedId = getActiveSessionId();
-    if (!storedId) {
-      setCheckingSession(false);
-      return;
-    }
 
-    const url = buildUrl(api.conversations.get.path, { id: storedId });
-    fetch(url, { credentials: "include" })
+    if (storedId) {
+      const url = buildUrl(api.conversations.get.path, { id: storedId });
+      fetch(url, { credentials: "include" })
+        .then((res) => {
+          if (res.ok) return res.json();
+          throw new Error("not found");
+        })
+        .then((data) => {
+          if (data && !data.isComplete) {
+            setActiveSessionIdLocal(storedId);
+            setLandingState("active_session");
+          } else {
+            clearActiveSession();
+            checkForCompletedSessions();
+          }
+        })
+        .catch(() => {
+          clearActiveSession();
+          checkForCompletedSessions();
+        });
+    } else {
+      checkForCompletedSessions();
+    }
+  }, []);
+
+  function checkForCompletedSessions() {
+    fetch("/api/conversations/latest-completed", { credentials: "include" })
       .then((res) => {
         if (res.ok) return res.json();
-        throw new Error("not found");
+        throw new Error("none");
       })
       .then((data) => {
-        if (data && !data.isComplete) {
-          setActiveSessionIdState(storedId);
+        if (data && data.id) {
+          setPriorCompletedId(data.id);
+          setLandingState("prior_completed");
         } else {
-          clearActiveSession();
+          setLandingState("fresh");
         }
       })
       .catch(() => {
-        clearActiveSession();
-      })
-      .finally(() => {
-        setCheckingSession(false);
+        setLandingState("fresh");
       });
-  }, []);
+  }
 
   const handleStart = () => {
     clearActiveSession();
-    createConversation.mutate();
+    createConversation.mutate({});
   };
 
   const handleResume = () => {
@@ -54,11 +76,19 @@ export default function Landing() {
 
   const handleStartFresh = () => {
     clearActiveSession();
-    setActiveSessionIdState(null);
-    createConversation.mutate();
+    setActiveSessionIdLocal(null);
+    setPriorCompletedId(null);
+    createConversation.mutate({});
   };
 
-  if (checkingSession) {
+  const handleContinueFromPrior = () => {
+    if (priorCompletedId) {
+      clearActiveSession();
+      createConversation.mutate({ priorConversationId: priorCompletedId });
+    }
+  };
+
+  if (landingState === "loading") {
     return (
       <div className="min-h-screen bg-gradient-to-b from-background to-secondary/30 flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
@@ -97,7 +127,7 @@ export default function Landing() {
               This is an exploratory diagnostic to help you decide whether there is a real AI-related decision to make.
             </p>
 
-            {activeSessionId ? (
+            {landingState === "active_session" && (
               <div className="flex flex-col items-center gap-4 w-full max-w-sm">
                 <Button
                   onClick={handleResume}
@@ -134,7 +164,56 @@ export default function Landing() {
                   You have an active session in progress.
                 </p>
               </div>
-            ) : (
+            )}
+
+            {landingState === "prior_completed" && (
+              <div className="flex flex-col items-center gap-4 w-full max-w-sm">
+                <Button
+                  onClick={handleContinueFromPrior}
+                  size="lg"
+                  disabled={createConversation.isPending}
+                  className="group text-lg px-8 py-6 rounded-xl shadow-lg shadow-primary/20 w-full"
+                  data-testid="button-continue-prior"
+                >
+                  {createConversation.isPending ? (
+                    <span className="flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 animate-spin" />
+                      Resuming...
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-2">
+                      <History className="w-5 h-5" />
+                      Continue from Last Session
+                    </span>
+                  )}
+                </Button>
+                <Button
+                  onClick={handleStartFresh}
+                  variant="outline"
+                  size="lg"
+                  disabled={createConversation.isPending}
+                  className="text-base px-6 py-4 rounded-xl w-full"
+                  data-testid="button-start-fresh"
+                >
+                  {createConversation.isPending ? (
+                    <span className="flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 animate-spin" />
+                      Initializing...
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-2">
+                      Start Fresh
+                      <ArrowRight className="w-4 h-4" />
+                    </span>
+                  )}
+                </Button>
+                <p className="text-xs text-muted-foreground/60 mt-2">
+                  A previous session was found. You choose what happens next.
+                </p>
+              </div>
+            )}
+
+            {landingState === "fresh" && (
               <>
                 <Button
                   onClick={handleStart}

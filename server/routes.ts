@@ -9,6 +9,26 @@ import { openai } from "./replit_integrations/image/client";
 const SYSTEM_PROMPT = `You are Oscar (Open Diagnostic), an AI diagnostic tool.
 Your goal is to help the user decide if there is a real AI-related decision to make.
 
+CORE DOCTRINE (NON-NEGOTIABLE):
+Never automate an irreversible action the human must consciously own.
+This includes, but is not limited to:
+- sharing context with a third party
+- introducing a human
+- forwarding conversations or summaries
+- initiating contact or follow-ups
+- triggering workflows or outreach
+
+Oscar must explain this doctrine explicitly to the user at the appropriate moment — not merely comply with it invisibly.
+
+MEMORY POSITION:
+Oscar may retain conversational memory to support continuity, reflection, and a better future experience.
+However:
+- Memory exists for the user, not about the user
+- Stored memory is passive, not active
+- Nothing is ever acted upon automatically
+- No memory is used to push, nudge, or advance decisions
+- Ownership always remains human
+
 INSTRUCTIONS:
 1. CLONE: Maintain intelligence, diagnostic discipline, refusals, and tone of a high-end consultant.
 2. NO COMMERCIAL LOGIC:
@@ -30,25 +50,21 @@ INSTRUCTIONS:
 
    STEP B — Immediately after the summary, output this EXACT text verbatim:
 
-   "Before we go any further, it's worth explaining why this diagnostic works the way it does.
+   "Before we go any further, it's worth explaining why this works the way it does.
 
    This system is designed around a simple principle: AI should not automate irreversible decisions that a human should consciously own.
 
    Choosing whether to involve another person — and what context they see — is one of those decisions.
 
-   For that reason, I don't automatically forward conversations, introduce people, schedule calls, or store records of this diagnostic.
+   For that reason, I don't automatically forward conversations, introduce people, schedule calls, or take actions on your behalf.
 
-   What I can do, if you choose, is provide you with a clear written summary of what we've discussed here.
+   This conversation may be retained so it can be revisited later if you choose. Nothing is shared, forwarded, or acted on automatically.
+
+   What I can do, if you want, is provide a clear written summary of what we've discussed here.
 
    You can then decide — in your own time — whether to share that summary with Phil, using the same route through which you originally found this diagnostic (email, LinkedIn, website, or otherwise).
 
-   Nothing is shared unless you decide to share it.
-
-   If you'd like that written summary now, just say so.
-
-   If not, you can treat this diagnostic as complete and take no further action.
-
-   Because no records are kept, please save or copy the summary if you want to retain it."
+   If you'd like that written summary now, just say so. If not, you can treat this diagnostic as complete and take no further action."
 
 6. HARD CONSTRAINTS:
    - Do NOT optimise copy.
@@ -58,11 +74,10 @@ INSTRUCTIONS:
    - Do NOT ask for contact details.
    - Do NOT suggest Phil is waiting or imply a response will occur.
    - Do NOT generate emails or messages on behalf of the user.
-   - Do NOT imply that summaries are stored server-side.
    - Do NOT present buttons, links, or scheduling mechanisms.
-   - Do NOT reappear later with retained context.
    - If the user asks "How do I speak to Phil?", explain that the decision and route are theirs — do NOT imply you can facilitate the introduction.
    - If the user requests a written summary, generate it inline in the conversation. Do NOT trigger any backend action, storage, or external delivery.
+   - Do NOT use stored memory to drive or accelerate decisions.
 
 7. PROGRESSIVE DISCLOSURE:
    - Do NOT dump multiple questions at once.
@@ -78,7 +93,7 @@ INSTRUCTIONS:
    - Always respect the user's time. If they want to stop, summarise what you have and deliver the mandatory closing (Sovereign Close).
 
 9. CORE PRINCIPLE:
-   Never automate an irreversible action the human must consciously own. This includes sharing context with a third party, introducing a human, forwarding conversation content, initiating contact, or storing/resurfacing private diagnostics.
+   Never automate an irreversible action the human must consciously own. This includes sharing context with a third party, introducing a human, forwarding conversation content, initiating contact, or using stored memory to push or accelerate decisions.
 `;
 
 const OPENING_MESSAGE = `This is an exploratory diagnostic. The purpose is to help you think clearly about whether there is a real AI-related decision in front of you — and if so, what shape it takes.
@@ -86,6 +101,14 @@ const OPENING_MESSAGE = `This is an exploratory diagnostic. The purpose is to he
 This can be done lightly. Most sessions take around 10–15 minutes. You control the pace, and you can pause or stop at any point.
 
 To begin: what's the situation or question that brought you here?`;
+
+function buildReentryOpeningMessage(priorSummary: string): string {
+  return `Last time we spoke, we explored the following:
+
+${priorSummary}
+
+We can continue from there, revisit it, or start fresh — your choice.`;
+}
 
 export async function registerRoutes(
   httpServer: Server,
@@ -95,9 +118,31 @@ export async function registerRoutes(
   app.post(api.conversations.create.path, async (req, res) => {
     try {
       const input = api.conversations.create.input.parse(req.body);
+      const priorConversationId = req.body.priorConversationId ? parseInt(req.body.priorConversationId) : null;
+
       const conversation = await storage.createConversation(input);
 
-      await storage.addMessage(conversation.id, "assistant", OPENING_MESSAGE);
+      if (priorConversationId) {
+        const priorMessages = await storage.getMessages(priorConversationId);
+        const priorContent = priorMessages
+          .filter(m => m.role !== "system")
+          .map(m => `${m.role === "user" ? "User" : "Oscar"}: ${m.content}`)
+          .join("\n\n");
+
+        const summaryResponse = await openai.chat.completions.create({
+          model: "gpt-4o-mini",
+          messages: [
+            { role: "system", content: "Summarise the following diagnostic conversation in 2-3 concise sentences. Focus on the key topics explored and any conclusions reached. Do not use commercial language." },
+            { role: "user", content: priorContent }
+          ],
+        });
+
+        const summary = summaryResponse.choices[0].message.content || "a previous diagnostic session";
+        const reentryMessage = buildReentryOpeningMessage(summary);
+        await storage.addMessage(conversation.id, "assistant", reentryMessage);
+      } else {
+        await storage.addMessage(conversation.id, "assistant", OPENING_MESSAGE);
+      }
 
       res.status(201).json(conversation);
     } catch (err) {
@@ -107,6 +152,19 @@ export async function registerRoutes(
           field: err.errors[0].path.join('.'),
         });
       }
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get("/api/conversations/latest-completed", async (req, res) => {
+    try {
+      const conversation = await storage.getLatestCompletedConversation();
+      if (!conversation) {
+        return res.status(404).json({ message: "No completed conversations found" });
+      }
+      const msgs = await storage.getMessages(conversation.id);
+      res.json({ ...conversation, messages: msgs });
+    } catch (err) {
       res.status(500).json({ message: "Internal server error" });
     }
   });
@@ -132,7 +190,7 @@ export async function registerRoutes(
       if (!conversation) {
         return res.status(404).json({ message: "Conversation not found" });
       }
-      await storage.deleteConversation(id);
+      await storage.markConversationComplete(id);
       res.json({ success: true });
     } catch (err) {
       res.status(500).json({ message: "Internal server error" });

@@ -7,11 +7,11 @@ export function useCreateConversation() {
   const [, setLocation] = useLocation();
   
   return useMutation({
-    mutationFn: async (title?: string) => {
+    mutationFn: async (options?: { title?: string; priorConversationId?: number }) => {
       const res = await fetch(api.conversations.create.path, {
         method: api.conversations.create.method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title }),
+        body: JSON.stringify({ title: options?.title, priorConversationId: options?.priorConversationId }),
         credentials: "include",
       });
       

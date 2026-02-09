@@ -61,6 +61,14 @@ export default function Chat() {
     setLocation(`/summary/${id}`);
   };
 
+  const handleViewSummary = () => {
+    if (conversation?.isComplete) {
+      storeTranscript(messages);
+      clearActiveSession();
+      setLocation(`/summary/${id}`);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="h-screen flex items-center justify-center bg-background">

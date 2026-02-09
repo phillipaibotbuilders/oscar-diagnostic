@@ -1,14 +1,15 @@
 
 import { db } from "./db";
 import { conversations, messages, type CreateConversationRequest, type Conversation, type Message } from "@shared/schema";
-import { eq, asc } from "drizzle-orm";
+import { eq, asc, desc } from "drizzle-orm";
 
 export interface IStorage {
   createConversation(conversation: CreateConversationRequest): Promise<Conversation>;
   getConversation(id: number): Promise<Conversation | undefined>;
   getMessages(conversationId: number): Promise<Message[]>;
   addMessage(conversationId: number, role: string, content: string): Promise<Message>;
-  deleteConversation(id: number): Promise<void>;
+  markConversationComplete(id: number): Promise<void>;
+  getLatestCompletedConversation(): Promise<Conversation | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -40,9 +41,17 @@ export class DatabaseStorage implements IStorage {
     return newMessage;
   }
 
-  async deleteConversation(id: number): Promise<void> {
-    await db.delete(messages).where(eq(messages.conversationId, id));
-    await db.delete(conversations).where(eq(conversations.id, id));
+  async markConversationComplete(id: number): Promise<void> {
+    await db.update(conversations).set({ isComplete: true }).where(eq(conversations.id, id));
+  }
+
+  async getLatestCompletedConversation(): Promise<Conversation | undefined> {
+    const [conversation] = await db.select()
+      .from(conversations)
+      .where(eq(conversations.isComplete, true))
+      .orderBy(desc(conversations.createdAt))
+      .limit(1);
+    return conversation;
   }
 }
 

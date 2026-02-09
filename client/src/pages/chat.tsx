@@ -1,0 +1,154 @@
+import { useEffect, useRef, useState } from "react";
+import { useParams, useLocation } from "wouter";
+import { useConversation, useSendMessage } from "@/hooks/use-chat";
+import { ChatMessage } from "@/components/chat-message";
+import { TypingIndicator } from "@/components/ui/typing-indicator";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Send, LogOut, FileText } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+
+export default function Chat() {
+  const params = useParams();
+  const id = Number(params.id);
+  const [, setLocation] = useLocation();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [inputValue, setInputValue] = useState("");
+
+  const { data: conversation, isLoading, error } = useConversation(id);
+  const sendMessage = useSendMessage();
+
+  const messages = conversation?.messages || [];
+
+  // Auto-scroll to bottom
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages.length, sendMessage.isPending]);
+
+  // Initial redirect if error
+  useEffect(() => {
+    if (error) {
+      setLocation("/");
+    }
+  }, [error, setLocation]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inputValue.trim() || sendMessage.isPending) return;
+
+    sendMessage.mutate({ conversationId: id, content: inputValue });
+    setInputValue("");
+  };
+
+  const handleEndSession = () => {
+    // In a real app, maybe mark complete. 
+    // Here we just go to summary/transcript view
+    setLocation(`/summary/${id}`);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="h-screen flex items-center justify-center bg-background">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+          <p className="text-muted-foreground animate-pulse">Loading diagnostic session...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!conversation) return null;
+
+  return (
+    <div className="h-screen flex flex-col bg-background relative overflow-hidden">
+      {/* Header */}
+      <header className="flex-shrink-0 h-16 border-b border-border/50 bg-white/80 backdrop-blur-sm flex items-center justify-between px-4 sm:px-8 z-20">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+            <span className="font-display font-bold text-primary">O</span>
+          </div>
+          <div>
+            <h2 className="font-display font-semibold text-foreground leading-tight">Oscar</h2>
+            <p className="text-xs text-muted-foreground">Open Diagnostic</p>
+          </div>
+        </div>
+        <Button 
+          variant="ghost" 
+          size="sm" 
+          className="text-muted-foreground hover:text-destructive hover:bg-destructive/5"
+          onClick={handleEndSession}
+        >
+          <LogOut className="w-4 h-4 mr-2" />
+          End Session
+        </Button>
+      </header>
+
+      {/* Messages Area */}
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6" ref={scrollRef}>
+        <div className="max-w-3xl mx-auto pt-4 pb-4">
+          {/* Welcome Message (Static/System) */}
+          {messages.length === 0 && (
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="text-center text-muted-foreground my-12"
+            >
+              <p className="text-sm">Session started. Type a message to begin the diagnostic.</p>
+            </motion.div>
+          )}
+
+          {messages.map((msg) => (
+            <ChatMessage key={msg.id} message={msg} />
+          ))}
+
+          <AnimatePresence>
+            {sendMessage.isPending && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                className="flex gap-4 w-full max-w-3xl mx-auto mb-6 flex-row"
+              >
+                 <div className="flex-shrink-0 w-8 h-8 rounded-full bg-white border border-border text-primary flex items-center justify-center shadow-sm">
+                   <div className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+                 </div>
+                 <div className="message-bubble-oscar flex items-center">
+                   <TypingIndicator />
+                 </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+
+      {/* Input Area */}
+      <div className="flex-shrink-0 p-4 sm:p-6 bg-white border-t border-border/50 relative z-20">
+        <div className="max-w-3xl mx-auto">
+          <form onSubmit={handleSubmit} className="relative flex items-center gap-2">
+            <Input
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              placeholder="Type your response..."
+              className="h-14 pl-6 pr-14 rounded-2xl border-border/80 bg-background shadow-sm focus-visible:ring-primary/20 text-base"
+              disabled={sendMessage.isPending}
+              autoFocus
+            />
+            <Button 
+              type="submit" 
+              size="icon"
+              disabled={!inputValue.trim() || sendMessage.isPending}
+              className="absolute right-2 top-2 h-10 w-10 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:shadow-none"
+            >
+              <Send className="w-4 h-4" />
+            </Button>
+          </form>
+          <div className="text-center mt-3">
+             <span className="text-[10px] text-muted-foreground/50 uppercase tracking-widest font-medium">Diagnostic Mode Active</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

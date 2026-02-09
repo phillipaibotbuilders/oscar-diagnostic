@@ -41,10 +41,18 @@ Preferred communication style: Simple, everyday language.
 - **Migrations**: Drizzle Kit with `drizzle-kit push` for schema sync (no migration files approach)
 - **Storage Layer**: `server/storage.ts` implements `IStorage` interface with `DatabaseStorage` class wrapping Drizzle queries
 
+### Session Persistence Behavior
+- Active conversation ID stored in `localStorage` (key: `oscar_active_session`) via helpers in `client/src/lib/session.ts`
+- On landing page load, the app checks localStorage for an active session, validates it against the server (must exist and not be marked complete), and offers "Continue Diagnostic" or "Start Fresh"
+- Session is cleared only when: user clicks "End Session" (marks conversation complete server-side), user clicks "Start Fresh", or the stored conversation no longer exists / is already complete
+- Tab switches, focus loss, browser refresh, and navigation away do NOT reset the session
+- The chat page reinforces the session ID in localStorage on mount, and clears it on fetch errors (stale/deleted conversations)
+
 ### API Endpoints
-- `POST /api/conversations` — Create new conversation
+- `POST /api/conversations` — Create new conversation (also stores Oscar's opening message)
 - `GET /api/conversations/:id` — Get conversation with messages
 - `POST /api/conversations/:id/messages` — Send user message, get AI response
+- `POST /api/conversations/:id/complete` — Mark conversation as complete (used by End Session)
 - Additional routes may exist in `server/replit_integrations/` modules (image generation, voice chat)
 
 ### Development vs Production

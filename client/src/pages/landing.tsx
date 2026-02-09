@@ -182,7 +182,7 @@ export default function Landing() {
                     </span>
                   ) : (
                     <span className="flex items-center gap-2">
-                      <History className="w-5 h-5" />
+                      <RotateCcw className="w-5 h-5" />
                       Continue from Last Session
                     </span>
                   )}
@@ -208,7 +208,7 @@ export default function Landing() {
                   )}
                 </Button>
                 <p className="text-xs text-muted-foreground/60 mt-2">
-                  A previous session was found. You choose what happens next.
+                  Last time we explored some of your situation. How would you like to proceed?
                 </p>
               </div>
             )}

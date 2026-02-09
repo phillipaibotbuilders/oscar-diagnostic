@@ -110,7 +110,9 @@ export default function Summary() {
         <Card className="border-border/50 shadow-sm overflow-hidden">
           <CardContent className="p-6">
             <p className="text-sm text-foreground/70 leading-relaxed">
-              This conversation may be retained so it can be revisited later if you choose. Nothing is shared, forwarded, or acted on automatically. What happens next — if anything — is entirely your decision.
+              This summary exists for you. Nothing happens unless you decide. 
+              Choosing whether to involve another person — and what they see — is a human decision.
+              This conversation is retained so it can be revisited later if you choose. Nothing is shared, forwarded, or acted on automatically.
             </p>
           </CardContent>
         </Card>

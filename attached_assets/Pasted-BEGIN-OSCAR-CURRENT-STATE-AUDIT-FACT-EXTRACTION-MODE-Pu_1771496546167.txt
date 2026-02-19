@@ -1,0 +1,66 @@
+BEGIN OSCAR CURRENT STATE AUDIT — FACT EXTRACTION MODE
+
+Purpose:
+Report the exact current operational reality of Oscar’s £97 Interview & Discovery Set as it exists today.
+
+Critical Instruction:
+This is NOT a redesign task.
+This is NOT an improvement task.
+This is NOT a suggestion task.
+This is a factual extraction task only.
+Do not propose changes.
+Do not add enhancements.
+Do not optimise.
+Do not reinterpret intention.
+Report only what exists right now in code, prompts, scripts, templates, or stored artefacts.
+
+SECTION 1 — OFFER STRUCTURE
+
+1. What is the exact name of the £97 product?
+2. What is the exact pricing currently set?
+3. Where is it hosted or triggered from?
+4. What is the full intake process (step-by-step)?
+5. Provide the exact intake questions asked (verbatim).
+6. Identify any branching logic or conditional flows.
+
+SECTION 2 — OSCAR PROMPT & LOGIC
+
+7. Provide the full current system prompt used by Oscar.
+8. Provide any developer messages or hidden instructions.
+9. Identify model used (GPT version / Claude / other).
+10. Are there guardrails, refusal rules, scope restrictions?
+11. Does Oscar ever mention implementation offers or upsells?
+12. Is there any hallucination mitigation logic implemented?
+
+SECTION 3 — OUTPUT REPORT
+
+13. What is the exact title of the final report?
+14. Provide the section headers of the report.
+15. Provide a sample output structure (not improved, current format only).
+16. Average word count range of report.
+17. Delivery format (PDF / Markdown / Email / Web / Other).
+18. How is the report generated (live / template merge / prompt response)?
+
+SECTION 4 — DEPENDENCIES
+
+19. What systems does this flow rely on? (Nexus / Notion / Replit / etc.)
+20. What breaks if one dependency fails?
+21. Is there logging or tracking of completions?
+22. Is there an admin or review layer before client delivery?
+
+SECTION 5 — CURRENT STRENGTH ASSESSMENT (FACTUAL)
+
+23. Does the product currently work end-to-end without manual workaround?
+24. Has it been tested? If so, how many times?
+25. Are there unresolved errors known?
+26. Is it production-ready or sandbox-only?
+
+Output format:
+- Structured bullet list.
+- No recommendations.
+- No improvement suggestions.
+- No commentary.
+- No narrative tone.
+- Only factual state reporting.
+
+END OSCAR CURRENT STATE AUDIT

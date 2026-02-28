@@ -9,6 +9,14 @@ import { buildUrl, api } from "@shared/routes";
 
 type LandingState = "loading" | "fresh" | "active_session" | "prior_completed";
 
+const VORTEX_API_BASE_URL = import.meta.env.VITE_VORTEX_API_BASE_URL || "";
+const OSCAR_UI_SHARED_KEY = import.meta.env.VITE_OSCAR_UI_SHARED_KEY || "";
+
+const getVortexHeaders = () => ({
+  "Content-Type": "application/json",
+  "X-OSCAR-UI-KEY": OSCAR_UI_SHARED_KEY,
+});
+
 export default function Landing() {
   const createConversation = useCreateConversation();
   const [, setLocation] = useLocation();
@@ -21,7 +29,9 @@ export default function Landing() {
 
     if (storedId) {
       const url = buildUrl(api.conversations.get.path, { id: storedId });
-      fetch(url, { credentials: "include" })
+      fetch(`${VORTEX_API_BASE_URL}${url}`, { 
+        headers: getVortexHeaders() 
+      })
         .then((res) => {
           if (res.ok) return res.json();
           throw new Error("not found");
@@ -45,7 +55,9 @@ export default function Landing() {
   }, []);
 
   function checkForCompletedSessions() {
-    fetch("/api/conversations/latest-completed", { credentials: "include" })
+    fetch(`${VORTEX_API_BASE_URL}/api/conversations/latest-completed`, { 
+      headers: getVortexHeaders() 
+    })
       .then((res) => {
         if (res.ok) return res.json();
         throw new Error("none");

@@ -52,9 +52,15 @@ export default function Chat() {
   const handleEndSession = async () => {
     storeTranscript(messages);
     try {
-      await fetch(`/api/conversations/${id}/complete`, {
+      const VORTEX_API_BASE_URL = import.meta.env.VITE_VORTEX_API_BASE_URL || "";
+      const OSCAR_UI_SHARED_KEY = import.meta.env.VITE_OSCAR_UI_SHARED_KEY || "";
+      
+      await fetch(`${VORTEX_API_BASE_URL}/api/conversations/${id}/complete`, {
         method: "POST",
-        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "X-OSCAR-UI-KEY": OSCAR_UI_SHARED_KEY,
+        },
       });
     } catch {}
     clearActiveSession();

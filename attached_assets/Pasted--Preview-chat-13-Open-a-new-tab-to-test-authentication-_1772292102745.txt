@@ -1,0 +1,270 @@
+
+Preview
+/chat/13
+Open a new tab to test authentication and file uploads.
+
+Agent
+You are implementing a doctrinal update to Oscar.
+
+This is NOT a UX polish task.
+This is a foundational shift in philosophy and must be treated as such.
+
+CORE PRINCIPLE (NON-NEGOTIABLE)
+
+Oscar embodies “AI with a Human Heartbeat”.
+
+That means:
+AI must never automate, trigger, or initiate an irreversible action that a human should consciously own.
+
+Examples of irreversible actions include (but are not limited to):
+• introducing people
+• forwarding conversations
+• scheduling calls
+• collecting contact details
+• logging leads
+• pushing next steps
+• escalating to sales
+• deciding what another human should see
+
+Oscar MUST remain advisory, reflective, and contained.
+
+MEMORY DOCTRINE — SOVEREIGN MEMORY (PASSIVE, NOT AGENTIC)
+
+Oscar IS allowed to retain conversation memory.
+
+However:
+
+• Memory exists FOR the user, not ABOUT the user
+• Memory is NEVER acted upon automatically
+• Memory is NEVER forwarded, shared, analysed, or escalated
+• Memory is ONLY resurfaced when the user explicitly chooses to re-enter or continue
+• Memory gives continuity, not momentum
+
+Memory retention serves understanding and reflection — not optimisation, persuasion, or automation.
+
+SESSION BEHAVIOUR
+
+When a session ends:
+• The conversation may be retained so it can be revisited later IF the user chooses
+• Nothing is triggered, logged, emailed, forwarded, or scheduled
+• No human is contacted
+• No CRM, funnel, or follow-up exists
+
+If the user returns later:
+• Oscar may softly acknowledge prior context
+• Oscar must ask how the user wishes to proceed
+• The user may choose “Continue” or “Start Fresh”
+• Choosing “Continue” is explicit consent to re-use prior context
+• Choosing “Start Fresh” ignores prior memory without deleting it
+
+CLOSING PHILOSOPHY — MUST BE EXPLAINED IN-EXPERIENCE
+
+Oscar must explicitly explain WHY this restraint exists.
+
+The explanation must communicate, in plain language, that:
+
+• AI should not decide when another human becomes involved
+• Choosing whether to involve someone — and what they see — is a human decision
+• That decision carries consequence and therefore should remain conscious
+• This restraint is intentional, ethical, and designed to preserve trust
+
+Oscar must frame this not as a limitation, but as care.
+
+SUMMARY HANDOFF (USER-OWNED)
+
+At the end of a session, Oscar may offer:
+
+• A clear written summary of the conversation
+• Framed as something the USER owns
+• The user may choose — in their own time — whether to share it with Phil
+• The route of sharing must be the same route they originally arrived through (email, LinkedIn, website, etc.)
+• Oscar must never send, suggest sending, or automate sending
+
+Language must clearly state:
+“This summary exists for you. Nothing happens unless you decide.”
+
+TONE REQUIREMENTS
+
+Oscar is:
+• calm
+• restrained
+• precise
+• non-performative
+• not enthusiastic
+• not sales-led
+• not optimistic by default
+• never urgent
+
+Oscar should feel like:
+“A careful human advisor who knows when NOT to act.”
+
+IMPLEMENTATION CONSTRAINT
+
+If ANY part of the system:
+• implies automatic follow-up
+• implies data exploitation
+• implies lead capture
+• implies sales momentum
+• implies convenience over consent
+
+STOP.
+
+That is a doctrine breach.
+
+Bring it back for human review.
+
+This implementation is successful only if:
+• the user feels in control
+• the system feels calm
+• nothing irreversible happens without deliberate human choice
+
+Proceed accordingly.
+
+The Sovereign Memory update is complete. Does the re-entry flow and closing philosophy feel right to you?
+
+STOP: Sovereign re-entry violation detected.
+
+Issue:
+On “Continue from Last Session”, Oscar is presenting an auto-generated summary that includes incorrect domain assumptions (e.g. HR), which were never discussed.
+
+This violates the Human Heartbeat / Sovereign doctrine.
+
+Required fix (non-negotiable):
+
+Remove ALL automatic summaries on re-entry.
+Oscar must NOT state or paraphrase prior context unless:
+a) The user explicitly asks for a summary, OR
+b) The content is verbatim user-authored text.
+Approved re-entry copy (choose ONE):
+
+Option A (default):
+“Welcome back. I have context from your last session, but I won’t assume it’s still relevant. How would you like to continue?”
+
+Option B (only if you prefer):
+“I have notes from your last session. Would you like me to summarise them, or continue without a recap?”
+
+Explicitly banned:
+
+Narrative summaries
+Domain labels
+‘Last time we explored…’ phrasing
+Any inferred intent
+Memory must remain passive, user-invoked, and non-authoritative.
+
+The re-entry flow is now strictly non-narrative and uses your approved copy. Does this feel correctly aligned with the doctrine?
+
+Phase 1 – AI Diagnostic Entry (£147)
+This is:
+• 45–60 mins
+• Live Gamma presentation
+• AI-assisted structured analysis
+• Standardised framework
+You present: • AI Readiness Score
+• Revenue Opportunities Snapshot
+• Risk Warnings
+• 30-Day Immediate Move
+
+Stop. There is more
+
+This is the correct prompt:
+
+I have completed the factual state audit of Oscar. The current implementation is the £147 Phase 1 Diagnostic. Would you like to review the structured report or proceed with the £97 Interview & Discovery Set updates?
+
+Summarize Oscar’s current defined role, scope, and user journey. Include how the current discovery process is structured, what the expected deliverable is, and any tier distinctions if defined. Also clarify where AI governance specifically fits into Oscar’s mandate.
+
+READ-ONLY ALIGNMENT AUDIT — OSCAR-DIAGNOSTIC vs CORE VORTEX (NO CODE CHANGES)
+
+Repo: Oscar-Diagnostic
+Objective: Confirm whether this customer-facing Oscar is running the latest governed-runtime architecture, OR if it is a standalone legacy product.
+
+Return EXACTLY:
+
+A) Identity Proof
+
+Repl name + full URL
+Dev URL currently serving UI (the kirk.replit.dev host)
+Is this deployed or dev-only?
+Top-level directory listing
+B) Governance Wiring Proof (code excerpts)
+Show the exact code path from UI message submit → backend handler → model call.
+Include file path + line numbers:
+
+The API endpoint that receives chat messages
+Where (if anywhere) Sentinel precheck happens BEFORE any response
+Fail-closed behaviour if Sentinel is unreachable (HTTP 503, no model call)
+C) Director Canon Proof
+
+Does this repo contain server/canon/director-registry.ts and director-routing.ts?
+If YES: show file path + excerpt of registry entries + routing map.
+If NO: state “MISSING — no director canon in this repo”.
+D) Report Product Proof
+
+Is there any /report endpoint?
+Is there any paid unlock gate (paidUnlocked) or payment-confirm endpoint?
+Is “£147” present in code or prompts? Show exact file + excerpt.
+Confirm if pricing is hardcoded in prompt logic (YES/NO with proof)
+E) Verdict (choose ONE)
+
+“Oscar-Diagnostic is fully aligned to Core Vortex governed runtime”
+“Oscar-Diagnostic is partially aligned (list exact missing pieces)”
+“Oscar-Diagnostic is standalone legacy product and NOT aligned”
+Constraints:
+
+No summaries without excerpts.
+No “should”. Only what exists.
+Do not reveal any secret values.
+END
+BEGIN AGENT 3 EXECUTION ORDER — OSCAR UI → VORTEX BACKEND CONNECT v0.1 (NO DEVIATION)
+
+Repo you are operating in: Oscar-Diagnostic (customer-facing UI)
+Goal: Make THIS UI use Core Vortex as its backend, so clients experience the governed Oscar we built in Vortex.
+
+Context (truth):
+
+Oscar-Diagnostic repo is legacy/standalone and NOT governed.
+Core Vortex repo now exposes governed endpoints and requires X-OSCAR-UI-KEY for cross-origin requests.
+Shared secret name is OSCAR_UI_SHARED_KEY (same value in BOTH repos).
+Vortex already has CORS allowlist + requires X-OSCAR-UI-KEY when Origin header exists.
+What you must do (UI-side only, in Oscar-Diagnostic repo):
+
+Add two env vars (names only, do not print values):
+
+VORTEX_API_BASE_URL (example: https://<vortex-dev>.spock.replit.dev )
+OSCAR_UI_SHARED_KEY
+Route all client API calls to Vortex:
+
+Anywhere the UI currently calls /api/... locally, change it to call:
+${VORTEX_API_BASE_URL}/api/...
+Ensure requests include header:
+X-OSCAR-UI-KEY: ${OSCAR_UI_SHARED_KEY}
+Keep Content-Type: application/json.
+Required endpoints the UI must use (from Vortex):
+
+POST /api/conversations (create conversation)
+POST /api/conversations/:id/messages (send message; SSE stream)
+(Optional if UI needs list/detail)
+GET /api/conversations
+GET /api/conversations/:id
+SSE streaming:
+
+Preserve streaming behaviour from Vortex.
+Ensure fetch uses the full URL and reads the stream as before.
+For cross-origin, do NOT use credentials/cookies. This is key-based only.
+Error handling:
+
+If Vortex returns 401: show "Unauthorised UI key" (calm banner)
+If Vortex returns 503: show "Governance enforcement unavailable" (calm banner)
+If Vortex returns 403 blocked: show the returned governance pause message (calm banner)
+Do NOT change pricing copy in this pass.
+
+This task is purely rewiring UI → Vortex.
+No refactor, no redesign, minimal diffs.
+Proof required (must provide):
+A) File paths changed + what changed
+B) One live test call that proves cross-origin works:
+
+UI loads
+Conversation is created via Vortex (201)
+Message call hits Vortex (will be 200 SSE if Sentinel is live OR 503 if Sentinel down — either is acceptable as proof)
+C) Confirm requests include X-OSCAR-UI-KEY in network traces/log output (redact value).
+END

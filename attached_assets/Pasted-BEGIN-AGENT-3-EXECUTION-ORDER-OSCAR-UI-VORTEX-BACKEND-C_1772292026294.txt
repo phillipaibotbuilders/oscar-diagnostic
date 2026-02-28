@@ -1,0 +1,53 @@
+BEGIN AGENT 3 EXECUTION ORDER — OSCAR UI → VORTEX BACKEND CONNECT v0.1 (NO DEVIATION)
+
+Repo you are operating in: Oscar-Diagnostic (customer-facing UI)
+Goal: Make THIS UI use Core Vortex as its backend, so clients experience the governed Oscar we built in Vortex.
+
+Context (truth):
+- Oscar-Diagnostic repo is legacy/standalone and NOT governed.
+- Core Vortex repo now exposes governed endpoints and requires X-OSCAR-UI-KEY for cross-origin requests.
+- Shared secret name is OSCAR_UI_SHARED_KEY (same value in BOTH repos).
+- Vortex already has CORS allowlist + requires X-OSCAR-UI-KEY when Origin header exists.
+
+What you must do (UI-side only, in Oscar-Diagnostic repo):
+1) Add two env vars (names only, do not print values):
+   - VORTEX_API_BASE_URL  (example: https://<vortex-dev>.spock.replit.dev )
+   - OSCAR_UI_SHARED_KEY
+
+2) Route all client API calls to Vortex:
+   - Anywhere the UI currently calls /api/... locally, change it to call:
+     `${VORTEX_API_BASE_URL}/api/...`
+   - Ensure requests include header:
+     `X-OSCAR-UI-KEY: ${OSCAR_UI_SHARED_KEY}`
+   - Keep Content-Type: application/json.
+
+3) Required endpoints the UI must use (from Vortex):
+   - POST   /api/conversations              (create conversation)
+   - POST   /api/conversations/:id/messages (send message; SSE stream)
+   - (Optional if UI needs list/detail)
+     GET    /api/conversations
+     GET    /api/conversations/:id
+
+4) SSE streaming:
+   - Preserve streaming behaviour from Vortex.
+   - Ensure fetch uses the full URL and reads the stream as before.
+   - For cross-origin, do NOT use credentials/cookies. This is key-based only.
+
+5) Error handling:
+   - If Vortex returns 401: show "Unauthorised UI key" (calm banner)
+   - If Vortex returns 503: show "Governance enforcement unavailable" (calm banner)
+   - If Vortex returns 403 blocked: show the returned governance pause message (calm banner)
+
+6) Do NOT change pricing copy in this pass.
+   - This task is purely rewiring UI → Vortex.
+   - No refactor, no redesign, minimal diffs.
+
+Proof required (must provide):
+A) File paths changed + what changed
+B) One live test call that proves cross-origin works:
+   - UI loads
+   - Conversation is created via Vortex (201)
+   - Message call hits Vortex (will be 200 SSE if Sentinel is live OR 503 if Sentinel down — either is acceptable as proof)
+C) Confirm requests include X-OSCAR-UI-KEY in network traces/log output (redact value).
+
+END

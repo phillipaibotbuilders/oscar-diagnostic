@@ -247,6 +247,30 @@ export default function Landing() {
                   )}
                 </Button>
 
+                {createConversation.isError && (
+                  <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-xl text-left max-w-sm w-full" data-testid="diag-error-banner">
+                    <p className="text-sm font-semibold text-red-700 mb-1">Create conversation failed:</p>
+                    <p className="text-xs text-red-600 font-mono break-all whitespace-pre-wrap">
+                      {(() => {
+                        const msg = createConversation.error?.message || "Unknown error";
+                        if (msg.startsWith("DIAG_CORS_OR_NETWORK|")) {
+                          const parts = msg.split("|");
+                          return `Network or CORS rejection detected.\n${parts.slice(1).join("\n")}`;
+                        }
+                        if (msg.startsWith("DIAG_HTTP_ERROR|")) {
+                          const parts = msg.split("|");
+                          return `HTTP error from backend.\n${parts.slice(1).join("\n")}`;
+                        }
+                        if (msg.startsWith("DIAG_FETCH_ERROR|")) {
+                          const parts = msg.split("|");
+                          return `Fetch error.\n${parts.slice(1).join("\n")}`;
+                        }
+                        return msg;
+                      })()}
+                    </p>
+                  </div>
+                )}
+
                 <p className="mt-8 text-xs text-muted-foreground/60 max-w-sm mx-auto">
                   A preliminary assessment tool. No payment required.
                 </p>

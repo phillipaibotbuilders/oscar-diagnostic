@@ -16,16 +16,33 @@ export function useCreateConversation() {
   
   return useMutation({
     mutationFn: async (options?: { title?: string; priorConversationId?: number }) => {
-      const res = await fetch(`${VORTEX_API_BASE_URL}${api.conversations.create.path}`, {
-        method: api.conversations.create.method,
-        headers: getVortexHeaders(),
-        body: JSON.stringify({ title: options?.title, priorConversationId: options?.priorConversationId }),
-      });
-      
+      const requestUrl = `${VORTEX_API_BASE_URL}${api.conversations.create.path}`;
+      console.log("[DIAG] createConversation request URL:", requestUrl);
+      console.log("[DIAG] VORTEX_API_BASE_URL:", VORTEX_API_BASE_URL);
+      console.log("[DIAG] OSCAR_UI_SHARED_KEY set:", !!OSCAR_UI_SHARED_KEY);
+
+      let res: Response;
+      try {
+        res = await fetch(requestUrl, {
+          method: api.conversations.create.method,
+          headers: getVortexHeaders(),
+          body: JSON.stringify({ title: options?.title, priorConversationId: options?.priorConversationId }),
+        });
+      } catch (fetchErr: any) {
+        console.error("[DIAG] fetch threw:", fetchErr.name, fetchErr.message);
+        if (fetchErr instanceof TypeError && fetchErr.message.includes("Failed to fetch")) {
+          throw new Error(`DIAG_CORS_OR_NETWORK|url=${requestUrl}|error=${fetchErr.message}`);
+        }
+        throw new Error(`DIAG_FETCH_ERROR|url=${requestUrl}|error=${fetchErr.message}`);
+      }
+
+      console.log("[DIAG] response status:", res.status);
+      console.log("[DIAG] response headers:", Object.fromEntries(res.headers.entries()));
+
       if (!res.ok) {
-        if (res.status === 401) throw new Error("Unauthorised UI key");
-        if (res.status === 503) throw new Error("Governance enforcement unavailable");
-        throw new Error("Failed to start diagnostic session");
+        const bodyText = await res.text().catch(() => "(unreadable)");
+        console.error("[DIAG] non-ok response body:", bodyText.slice(0, 500));
+        throw new Error(`DIAG_HTTP_ERROR|url=${requestUrl}|status=${res.status}|body=${bodyText.slice(0, 200)}`);
       }
       
       return api.conversations.create.responses[201].parse(await res.json());

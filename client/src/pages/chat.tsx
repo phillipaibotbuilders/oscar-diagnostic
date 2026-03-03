@@ -1,14 +1,56 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useParams, useLocation } from "wouter";
 import { useConversation, useSendMessage } from "@/hooks/use-chat";
 import { ChatMessage } from "@/components/chat-message";
 import { TypingIndicator } from "@/components/ui/typing-indicator";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Send, LogOut } from "lucide-react";
+import { Send, LogOut, ChevronDown, ChevronUp } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { setActiveSessionId, clearActiveSession } from "@/lib/session";
 import { storeTranscript } from "@/lib/transcript-store";
+import { getDebugState, subscribeDebug } from "@/lib/debug-store";
+
+function DebugPanel({ conversationId }: { conversationId: number }) {
+  const [expanded, setExpanded] = useState(true);
+  const state = useSyncExternalStore(subscribeDebug, getDebugState);
+  const baseUrl = import.meta.env.VITE_VORTEX_API_BASE_URL || "(empty)";
+
+  return (
+    <div className="bg-gray-900 text-green-400 font-mono text-[10px] leading-tight z-50 border-b-2 border-yellow-500" data-testid="debug-panel">
+      <div className="flex items-center justify-between px-2 py-1 bg-yellow-600 text-black cursor-pointer" onClick={() => setExpanded(!expanded)}>
+        <span className="font-bold text-[11px]">DEBUG PANEL (temporary)</span>
+        <span className="flex items-center gap-2">
+          <span className="text-green-900">OK:{state.successCount}</span>
+          <span className="text-red-900">FAIL:{state.failCount}</span>
+          {expanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+        </span>
+      </div>
+      {expanded && (
+        <div className="p-2 max-h-48 overflow-y-auto space-y-1">
+          <div><span className="text-gray-500">BASE_URL:</span> {baseUrl}</div>
+          <div><span className="text-gray-500">convId:</span> {conversationId}</div>
+          <div className="border-t border-gray-700 mt-1 pt-1">
+            {state.entries.length === 0 && <div className="text-gray-600">No requests yet</div>}
+            {state.entries.map((e, i) => (
+              <div key={i} className={`py-0.5 ${e.direction === "err" ? "text-red-400" : e.direction === "req" ? "text-blue-400" : e.status && e.status >= 400 ? "text-red-400" : "text-green-400"}`}>
+                {e.direction === "req" && (
+                  <span>{">"} {e.method} {e.url.replace(baseUrl, "~")} key={e.headersPresent?.oscarKey ? "Y" : "N"}</span>
+                )}
+                {e.direction === "res" && (
+                  <span>{"<"} {e.status} {e.body?.slice(0, 120)}</span>
+                )}
+                {e.direction === "err" && (
+                  <span>{"!"} {e.error}</span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function Chat() {
   const params = useParams();
@@ -36,6 +78,7 @@ export default function Chat() {
 
   useEffect(() => {
     if (error) {
+      console.error("[DIAG] conversation load error, redirecting:", error);
       clearActiveSession();
       setLocation("/");
     }
@@ -77,10 +120,13 @@ export default function Chat() {
 
   if (isLoading) {
     return (
-      <div className="h-screen flex items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
-          <p className="text-muted-foreground animate-pulse">Loading diagnostic session...</p>
+      <div className="h-screen flex flex-col bg-background">
+        <DebugPanel conversationId={id} />
+        <div className="flex-1 flex items-center justify-center">
+          <div className="flex flex-col items-center gap-4">
+            <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+            <p className="text-muted-foreground animate-pulse">Loading diagnostic session...</p>
+          </div>
         </div>
       </div>
     );
@@ -90,7 +136,8 @@ export default function Chat() {
 
   return (
     <div className="h-screen flex flex-col bg-background relative overflow-hidden">
-      {/* Header */}
+      <DebugPanel conversationId={id} />
+
       <header className="flex-shrink-0 h-16 border-b border-border/50 bg-white/80 backdrop-blur-sm flex items-center justify-between px-4 sm:px-8 z-20">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
@@ -112,7 +159,6 @@ export default function Chat() {
         </Button>
       </header>
 
-      {/* Messages Area */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6" ref={scrollRef}>
         <div className="max-w-3xl mx-auto pt-4 pb-4">
           {messages.length === 0 && (
@@ -128,6 +174,12 @@ export default function Chat() {
           {messages.map((msg) => (
             <ChatMessage key={msg.id} message={msg} />
           ))}
+
+          {sendMessage.isError && (
+            <div className="mx-auto max-w-3xl mb-4 p-3 bg-red-50 border border-red-200 rounded-lg" data-testid="send-error-banner">
+              <p className="text-xs font-mono text-red-600 break-all">Send failed: {sendMessage.error?.message}</p>
+            </div>
+          )}
 
           <AnimatePresence>
             {sendMessage.isPending && (
@@ -149,7 +201,6 @@ export default function Chat() {
         </div>
       </div>
 
-      {/* Input Area */}
       <div className="flex-shrink-0 p-4 sm:p-6 bg-white border-t border-border/50 relative z-20">
         <div className="max-w-3xl mx-auto">
           <form onSubmit={handleSubmit} className="relative flex items-center gap-2">

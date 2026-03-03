@@ -12,7 +12,7 @@ const getVortexHeaders = () => ({
   "X-OSCAR-UI-KEY": OSCAR_UI_SHARED_KEY,
 });
 
-async function diagFetch(method: string, url: string, body?: any): Promise<Response> {
+async function diagFetch(method: string, url: string, body?: any): Promise<{ status: number; bodyText: string; json: any }> {
   const fullUrl = `${VORTEX_API_BASE_URL}${url}`;
   addDebugEntry({
     timestamp: Date.now(),
@@ -45,8 +45,8 @@ async function diagFetch(method: string, url: string, body?: any): Promise<Respo
     throw new Error(errMsg);
   }
 
-  const bodyText = await res.clone().text().catch(() => "(unreadable)");
-  console.log(`[DIAG] ${method} ${fullUrl} => ${res.status} body=${bodyText.slice(0, 200)}`);
+  const bodyText = await res.text().catch(() => "(unreadable)");
+  console.log(`[DIAG] ${method} ${fullUrl} => ${res.status} body=${bodyText.slice(0, 300)}`);
   addDebugEntry({
     timestamp: Date.now(),
     direction: "res",
@@ -56,7 +56,12 @@ async function diagFetch(method: string, url: string, body?: any): Promise<Respo
     body: bodyText.slice(0, 200),
   });
 
-  return res;
+  let json: any = null;
+  try {
+    json = JSON.parse(bodyText);
+  } catch {}
+
+  return { status: res.status, bodyText, json };
 }
 
 export function useCreateConversation() {
@@ -64,17 +69,16 @@ export function useCreateConversation() {
   
   return useMutation({
     mutationFn: async (options?: { title?: string; priorConversationId?: number }) => {
-      const res = await diagFetch("POST", api.conversations.create.path, {
+      const { status, bodyText, json } = await diagFetch("POST", api.conversations.create.path, {
         title: options?.title,
         priorConversationId: options?.priorConversationId,
       });
 
-      if (!res.ok) {
-        const bodyText = await res.text().catch(() => "");
-        throw new Error(`HTTP ${res.status}: ${bodyText.slice(0, 200)}`);
+      if (status < 200 || status >= 300) {
+        throw new Error(`HTTP ${status}: ${bodyText.slice(0, 200)}`);
       }
       
-      return api.conversations.create.responses[201].parse(await res.json());
+      return json;
     },
     onSuccess: (data) => {
       setActiveSessionId(data.id);
@@ -88,12 +92,12 @@ export function useConversation(id: number) {
     queryKey: [api.conversations.get.path, id],
     queryFn: async () => {
       const url = buildUrl(api.conversations.get.path, { id });
-      const res = await diagFetch("GET", url);
+      const { status, bodyText, json } = await diagFetch("GET", url);
       
-      if (res.status === 404) return null;
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (status === 404) return null;
+      if (status < 200 || status >= 300) throw new Error(`HTTP ${status}: ${bodyText.slice(0, 200)}`);
       
-      return api.conversations.get.responses[200].parse(await res.json());
+      return json;
     },
     enabled: !!id && !isNaN(id),
     refetchInterval: 3000,
@@ -108,14 +112,13 @@ export function useSendMessage() {
       const url = buildUrl(api.conversations.sendMessage.path, { id: conversationId });
       const validated = api.conversations.sendMessage.input.parse({ content });
       
-      const res = await diagFetch("POST", url, validated);
+      const { status, bodyText, json } = await diagFetch("POST", url, validated);
 
-      if (!res.ok) {
-        const bodyText = await res.text().catch(() => "");
-        throw new Error(`HTTP ${res.status}: ${bodyText.slice(0, 200)}`);
+      if (status < 200 || status >= 300) {
+        throw new Error(`HTTP ${status}: ${bodyText.slice(0, 200)}`);
       }
 
-      return api.conversations.sendMessage.responses[201].parse(await res.json());
+      return json;
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ 

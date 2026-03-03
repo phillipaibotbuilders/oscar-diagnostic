@@ -22,8 +22,15 @@ export default function Summary() {
       clearTranscript();
       setLoading(false);
     } else if (id && !isNaN(id)) {
+      const VORTEX_API_BASE_URL = import.meta.env.VITE_VORTEX_API_BASE_URL || "";
+      const OSCAR_UI_SHARED_KEY = import.meta.env.VITE_OSCAR_UI_SHARED_KEY || "";
       const url = buildUrl(api.conversations.get.path, { id });
-      fetch(url, { credentials: "include" })
+      fetch(`${VORTEX_API_BASE_URL}${url}`, { 
+        headers: {
+          "Content-Type": "application/json",
+          "X-OSCAR-UI-KEY": OSCAR_UI_SHARED_KEY,
+        },
+      })
         .then((res) => {
           if (res.ok) return res.json();
           throw new Error("not found");

@@ -78,11 +78,9 @@ export default function Chat() {
 
   useEffect(() => {
     if (error) {
-      console.error("[DIAG] conversation load error, redirecting:", error);
-      clearActiveSession();
-      setLocation("/");
+      console.error("[DIAG] conversation load error (NOT redirecting for debug):", error);
     }
-  }, [error, setLocation]);
+  }, [error]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -132,7 +130,24 @@ export default function Chat() {
     );
   }
 
-  if (!conversation) return null;
+  if (!conversation && !error) return null;
+
+  if (!conversation && error) {
+    return (
+      <div className="h-screen flex flex-col bg-background">
+        <DebugPanel conversationId={id} />
+        <div className="flex-1 flex items-center justify-center p-4">
+          <div className="max-w-md w-full p-6 bg-red-50 border border-red-200 rounded-xl" data-testid="conv-load-error">
+            <p className="text-sm font-semibold text-red-700 mb-2">Conversation load failed</p>
+            <p className="text-xs text-red-600 font-mono break-all">{error.message}</p>
+            <Button variant="outline" size="sm" className="mt-4" onClick={() => { clearActiveSession(); setLocation("/"); }}>
+              Return Home
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="h-screen flex flex-col bg-background relative overflow-hidden">

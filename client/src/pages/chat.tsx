@@ -14,7 +14,6 @@ import { getDebugState, subscribeDebug } from "@/lib/debug-store";
 function DebugPanel({ conversationId }: { conversationId: number }) {
   const [expanded, setExpanded] = useState(true);
   const state = useSyncExternalStore(subscribeDebug, getDebugState);
-  const baseUrl = import.meta.env.VITE_VORTEX_API_BASE_URL || "(empty)";
 
   return (
     <div className="bg-gray-900 text-green-400 font-mono text-[10px] leading-tight z-50 border-b-2 border-yellow-500" data-testid="debug-panel">
@@ -28,14 +27,14 @@ function DebugPanel({ conversationId }: { conversationId: number }) {
       </div>
       {expanded && (
         <div className="p-2 max-h-48 overflow-y-auto space-y-1">
-          <div><span className="text-gray-500">BASE_URL:</span> {baseUrl}</div>
+          <div><span className="text-gray-500">backend:</span> same-origin (local server)</div>
           <div><span className="text-gray-500">convId:</span> {conversationId}</div>
           <div className="border-t border-gray-700 mt-1 pt-1">
             {state.entries.length === 0 && <div className="text-gray-600">No requests yet</div>}
             {state.entries.map((e, i) => (
               <div key={i} className={`py-0.5 ${e.direction === "err" ? "text-red-400" : e.direction === "req" ? "text-blue-400" : e.status && e.status >= 400 ? "text-red-400" : "text-green-400"}`}>
                 {e.direction === "req" && (
-                  <span>{">"} {e.method} {e.url.replace(baseUrl, "~")} key={e.headersPresent?.oscarKey ? "Y" : "N"}</span>
+                  <span>{">"} {e.method} {e.url}</span>
                 )}
                 {e.direction === "res" && (
                   <span>{"<"} {e.status} {e.body?.slice(0, 120)}</span>
@@ -93,15 +92,9 @@ export default function Chat() {
   const handleEndSession = async () => {
     storeTranscript(messages);
     try {
-      const VORTEX_API_BASE_URL = import.meta.env.VITE_VORTEX_API_BASE_URL || "";
-      const OSCAR_UI_SHARED_KEY = import.meta.env.VITE_OSCAR_UI_SHARED_KEY || "";
-      
-      await fetch(`${VORTEX_API_BASE_URL}/api/conversations/${id}/complete`, {
+      await fetch(`/api/conversations/${id}/complete`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-OSCAR-UI-KEY": OSCAR_UI_SHARED_KEY,
-        },
+        headers: { "Content-Type": "application/json" },
       });
     } catch {}
     clearActiveSession();

@@ -9,14 +9,6 @@ import { buildUrl, api } from "@shared/routes";
 
 type LandingState = "loading" | "fresh" | "active_session" | "prior_completed";
 
-const VORTEX_API_BASE_URL = import.meta.env.VITE_VORTEX_API_BASE_URL || "";
-const OSCAR_UI_SHARED_KEY = import.meta.env.VITE_OSCAR_UI_SHARED_KEY || "";
-
-const getVortexHeaders = () => ({
-  "Content-Type": "application/json",
-  "X-OSCAR-UI-KEY": OSCAR_UI_SHARED_KEY,
-});
-
 export default function Landing() {
   const createConversation = useCreateConversation();
   const [, setLocation] = useLocation();
@@ -29,9 +21,7 @@ export default function Landing() {
 
     if (storedId) {
       const url = buildUrl(api.conversations.get.path, { id: storedId });
-      fetch(`${VORTEX_API_BASE_URL}${url}`, { 
-        headers: getVortexHeaders() 
-      })
+      fetch(url, { headers: { "Content-Type": "application/json" } })
         .then((res) => {
           if (res.ok) return res.json();
           throw new Error("not found");
@@ -55,8 +45,8 @@ export default function Landing() {
   }, []);
 
   function checkForCompletedSessions() {
-    fetch(`${VORTEX_API_BASE_URL}/api/conversations/latest-completed`, { 
-      headers: getVortexHeaders() 
+    fetch("/api/conversations/latest-completed", { 
+      headers: { "Content-Type": "application/json" } 
     })
       .then((res) => {
         if (res.ok) return res.json();
@@ -251,22 +241,7 @@ export default function Landing() {
                   <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-xl text-left max-w-sm w-full" data-testid="diag-error-banner">
                     <p className="text-sm font-semibold text-red-700 mb-1">Create conversation failed:</p>
                     <p className="text-xs text-red-600 font-mono break-all whitespace-pre-wrap">
-                      {(() => {
-                        const msg = createConversation.error?.message || "Unknown error";
-                        if (msg.startsWith("DIAG_CORS_OR_NETWORK|")) {
-                          const parts = msg.split("|");
-                          return `Network or CORS rejection detected.\n${parts.slice(1).join("\n")}`;
-                        }
-                        if (msg.startsWith("DIAG_HTTP_ERROR|")) {
-                          const parts = msg.split("|");
-                          return `HTTP error from backend.\n${parts.slice(1).join("\n")}`;
-                        }
-                        if (msg.startsWith("DIAG_FETCH_ERROR|")) {
-                          const parts = msg.split("|");
-                          return `Fetch error.\n${parts.slice(1).join("\n")}`;
-                        }
-                        return msg;
-                      })()}
+                      {createConversation.error?.message || "Unknown error"}
                     </p>
                   </div>
                 )}

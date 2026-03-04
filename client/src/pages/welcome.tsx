@@ -4,9 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowRight, ArrowLeft, ShieldCheck, Layers, PauseCircle, Focus } from "lucide-react";
 import { motion } from "framer-motion";
-
-const VORTEX_API_BASE_URL = import.meta.env.VITE_VORTEX_API_BASE_URL || "";
-const OSCAR_UI_SHARED_KEY = import.meta.env.VITE_OSCAR_UI_SHARED_KEY || "";
+import { vortexFetch } from "@/lib/vortex";
+import { setActiveSessionId } from "@/lib/session";
 
 export default function Welcome() {
   const [, setLocation] = useLocation();
@@ -18,35 +17,21 @@ export default function Welcome() {
     setError(null);
 
     try {
-      const res = await fetch(`${VORTEX_API_BASE_URL}/api/oscar/diagnostic/start`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-OSCAR-UI-KEY": OSCAR_UI_SHARED_KEY,
-        },
-        body: JSON.stringify({}),
-      });
+      const { status, bodyText, json } = await vortexFetch("POST", "/api/conversations", {});
 
-      if (!res.ok) {
-        const body = await res.text().catch(() => "");
-        let parsed: any = null;
-        try { parsed = JSON.parse(body); } catch {}
-        const detail = parsed?.message || parsed?.error || body.slice(0, 200) || `Status ${res.status}`;
-        throw new Error(`Vortex returned ${res.status}: ${detail}`);
+      if (status < 200 || status >= 300) {
+        throw new Error(`Vortex returned ${status}: ${bodyText.slice(0, 200)}`);
       }
 
-      const data = await res.json();
-      const conversationId = data.conversationId || data.id;
+      const conversationId = json?.conversationId || json?.id;
       if (!conversationId) {
         throw new Error("No conversationId in response");
       }
 
+      setActiveSessionId(conversationId);
       setLocation(`/chat/${conversationId}`);
     } catch (err: any) {
-      const msg = err instanceof TypeError && err.message.includes("Failed to fetch")
-        ? "Unable to reach the diagnostic service. This may be a network or CORS issue."
-        : err.message || "Unknown error starting diagnostic";
-      setError(msg);
+      setError(err.message || "Unknown error starting diagnostic");
       setIsStarting(false);
     }
   };

@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useCreateConversation } from "@/hooks/use-chat";
-import { ArrowRight, BrainCircuit, Sparkles, RotateCcw, History } from "lucide-react";
+import { ArrowRight, BrainCircuit, Sparkles, RotateCcw } from "lucide-react";
 import { motion } from "framer-motion";
 import { useLocation } from "wouter";
 import { getActiveSessionId, clearActiveSession } from "@/lib/session";
 import { buildUrl, api } from "@shared/routes";
+import { vortexFetch } from "@/lib/vortex";
 
 type LandingState = "loading" | "fresh" | "active_session" | "prior_completed";
 
@@ -20,14 +21,10 @@ export default function Landing() {
     const storedId = getActiveSessionId();
 
     if (storedId) {
-      const url = buildUrl(api.conversations.get.path, { id: storedId });
-      fetch(url, { headers: { "Content-Type": "application/json" } })
-        .then((res) => {
-          if (res.ok) return res.json();
-          throw new Error("not found");
-        })
-        .then((data) => {
-          if (data && !data.isComplete) {
+      const path = buildUrl(api.conversations.get.path, { id: storedId });
+      vortexFetch("GET", path)
+        .then(({ status, json }) => {
+          if (status === 200 && json && !json.isComplete) {
             setActiveSessionIdLocal(storedId);
             setLandingState("active_session");
           } else {
@@ -45,16 +42,10 @@ export default function Landing() {
   }, []);
 
   function checkForCompletedSessions() {
-    fetch("/api/conversations/latest-completed", { 
-      headers: { "Content-Type": "application/json" } 
-    })
-      .then((res) => {
-        if (res.ok) return res.json();
-        throw new Error("none");
-      })
-      .then((data) => {
-        if (data && data.id) {
-          setPriorCompletedId(data.id);
+    vortexFetch("GET", "/api/conversations/latest-completed")
+      .then(({ status, json }) => {
+        if (status === 200 && json && json.id) {
+          setPriorCompletedId(json.id);
           setLandingState("prior_completed");
         } else {
           setLandingState("fresh");

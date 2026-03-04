@@ -27,10 +27,10 @@ Preferred communication style: Simple, everyday language.
 
 ### Backend Architecture
 - **Framework**: Express 5 on Node.js with TypeScript (run via `tsx`)
-- **API Pattern**: REST API with typed contracts defined in `shared/routes.ts` using Zod schemas. Frontend uses same-origin requests (no CORS needed)
-- **AI Integration**: OpenAI SDK configured through Replit AI Integrations (`AI_INTEGRATIONS_OPENAI_API_KEY` and `AI_INTEGRATIONS_OPENAI_BASE_URL` env vars). The AI acts as "Oscar" with a detailed system prompt controlling behavior (progressive disclosure, no commercial language, mandatory closing statement)
-- **Replit Integrations**: Pre-built modules in `server/replit_integrations/` for chat, image generation, audio/voice, and batch processing. These use Replit's OpenAI-compatible API proxy
-- **Vortex Runtime**: Core Vortex Runtime (https://core-vortex-run-time.replit.app) exists as a separate backend but is NOT currently used by the frontend. Vortex has schema mismatches (returns `layer/tier/sentinelVeto/paidUnlocked` instead of `isComplete`), returns empty messages on conversation creation, and its message endpoint returns `503 GOVERNANCE_UNAVAILABLE`. Env vars `VITE_VORTEX_API_BASE_URL` and `VITE_OSCAR_UI_SHARED_KEY` are still set but unused by frontend code
+- **API Pattern**: REST API contracts in `shared/routes.ts` using Zod schemas. Frontend calls Vortex API directly (cross-origin) via centralized client in `client/src/lib/vortex.ts`
+- **Vortex Runtime**: Core Vortex Runtime (https://core-vortex-run-time.replit.app) is the PRIMARY backend. All frontend API calls use `VITE_VORTEX_API_BASE_URL` with `X-OSCAR-UI-KEY` header. Centralized through `client/src/lib/vortex.ts` which provides `vortexFetch()` (JSON) and `vortexFetchSSE()` (streaming) with an HTML response guard. Vortex schema: conversations have `layer/tier/sentinelVeto/paidUnlocked` fields; messages have `mode/sentinelAudit` fields; message send returns SSE stream
+- **AI Integration**: OpenAI SDK configured through Replit AI Integrations — used by local server routes (legacy/fallback), not by Vortex path
+- **Replit Integrations**: Pre-built modules in `server/replit_integrations/` for chat, image generation, audio/voice, and batch processing (legacy)
 - **Build Process**: Custom build script using Vite for client and esbuild for server. Server bundles specific deps to reduce cold start times. Output goes to `dist/`
 
 ### Data Storage

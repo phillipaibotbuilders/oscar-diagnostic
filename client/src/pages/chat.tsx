@@ -10,6 +10,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { setActiveSessionId, clearActiveSession } from "@/lib/session";
 import { storeTranscript } from "@/lib/transcript-store";
 import { getDebugState, subscribeDebug } from "@/lib/debug-store";
+import { vortexFetch, getVortexBaseUrl } from "@/lib/vortex";
 
 function DebugPanel({ conversationId }: { conversationId: number }) {
   const [expanded, setExpanded] = useState(true);
@@ -27,7 +28,7 @@ function DebugPanel({ conversationId }: { conversationId: number }) {
       </div>
       {expanded && (
         <div className="p-2 max-h-48 overflow-y-auto space-y-1">
-          <div><span className="text-gray-500">backend:</span> same-origin (local server)</div>
+          <div><span className="text-gray-500">backend:</span> {getVortexBaseUrl() || "(not set)"}</div>
           <div><span className="text-gray-500">convId:</span> {conversationId}</div>
           <div className="border-t border-gray-700 mt-1 pt-1">
             {state.entries.length === 0 && <div className="text-gray-600">No requests yet</div>}
@@ -92,11 +93,10 @@ export default function Chat() {
   const handleEndSession = async () => {
     storeTranscript(messages);
     try {
-      await fetch(`/api/conversations/${id}/complete`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-      });
-    } catch {}
+      await vortexFetch("POST", `/api/conversations/${id}/complete`);
+    } catch (err) {
+      console.warn("[VORTEX] complete endpoint error (non-blocking):", err);
+    }
     clearActiveSession();
     setLocation(`/summary/${id}`);
   };

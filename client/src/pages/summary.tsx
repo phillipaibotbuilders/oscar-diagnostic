@@ -7,6 +7,7 @@ import { useState, useCallback, useEffect } from "react";
 import { getTranscript, clearTranscript } from "@/lib/transcript-store";
 import type { Message } from "@shared/schema";
 import { buildUrl, api } from "@shared/routes";
+import { vortexFetch } from "@/lib/vortex";
 
 export default function Summary() {
   const params = useParams();
@@ -22,17 +23,11 @@ export default function Summary() {
       clearTranscript();
       setLoading(false);
     } else if (id && !isNaN(id)) {
-      const url = buildUrl(api.conversations.get.path, { id });
-      fetch(url, { 
-        headers: { "Content-Type": "application/json" },
-      })
-        .then((res) => {
-          if (res.ok) return res.json();
-          throw new Error("not found");
-        })
-        .then((data) => {
-          if (data?.messages) {
-            setTranscript(data.messages);
+      const path = buildUrl(api.conversations.get.path, { id });
+      vortexFetch("GET", path)
+        .then(({ status, json }) => {
+          if (status === 200 && json?.messages) {
+            setTranscript(json.messages);
           }
         })
         .catch(() => {})

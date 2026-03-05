@@ -7,6 +7,7 @@ import Landing from "@/pages/landing";
 import Welcome from "@/pages/welcome";
 import Chat from "@/pages/chat";
 import Summary from "@/pages/summary";
+import AIRealityLanding from "@/pages/ai-reality-landing";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -16,6 +17,7 @@ function Router() {
       <Route path="/welcome" component={Welcome} />
       <Route path="/chat/:id" component={Chat} />
       <Route path="/summary/:id" component={Summary} />
+      <Route path="/landing/ai-reality-leadership-diagnostic" component={AIRealityLanding} />
       <Route component={NotFound} />
     </Switch>
   );

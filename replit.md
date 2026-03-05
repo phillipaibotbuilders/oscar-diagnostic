@@ -17,7 +17,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Frontend Architecture
 - **Framework**: React with TypeScript, bundled by Vite
-- **Routing**: Wouter (lightweight router) with four routes: `/` (landing), `/welcome` (consent gate / diagnostic framing), `/chat/:id` (chat), `/summary/:id` (summary)
+- **Routing**: Wouter (lightweight router) with five routes: `/` (landing), `/welcome` (consent gate / diagnostic framing), `/chat/:id` (chat), `/summary/:id` (summary), `/landing/ai-reality-leadership-diagnostic` (product landing page)
 - **State Management**: TanStack React Query for server state, with simple polling (3s interval) for conversation updates
 - **UI Components**: shadcn/ui component library (new-york style) built on Radix UI primitives, styled with Tailwind CSS
 - **Animations**: Framer Motion for page transitions and chat message animations

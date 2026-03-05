@@ -20,7 +20,7 @@ export function useCreateConversation() {
 
   return useMutation({
     mutationFn: async (options?: { title?: string; priorConversationId?: number }) => {
-      const path = api.conversations.create.path;
+      const path = "/api/oscar/diagnostic/start";
       logDiag("req", "POST", vortexUrl(path), { headersPresent: { contentType: true, oscarKey: true } });
 
       const { status, bodyText, json } = await vortexFetch("POST", path, {
@@ -38,7 +38,7 @@ export function useCreateConversation() {
       return json;
     },
     onSuccess: (data) => {
-      const id = data.conversationId || data.id;
+      const id = data.conversation_id || data.conversationId || data.id;
       setActiveSessionId(id);
       setLocation(`/chat/${id}`);
     },

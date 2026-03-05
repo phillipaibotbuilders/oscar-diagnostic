@@ -17,13 +17,13 @@ export default function Welcome() {
     setError(null);
 
     try {
-      const { status, bodyText, json } = await vortexFetch("POST", "/api/conversations", {});
+      const { status, bodyText, json } = await vortexFetch("POST", "/api/oscar/diagnostic/start", {});
 
       if (status < 200 || status >= 300) {
         throw new Error(`Vortex returned ${status}: ${bodyText.slice(0, 200)}`);
       }
 
-      const conversationId = json?.conversationId || json?.id;
+      const conversationId = json?.conversation_id || json?.conversationId || json?.id;
       if (!conversationId) {
         throw new Error("No conversationId in response");
       }

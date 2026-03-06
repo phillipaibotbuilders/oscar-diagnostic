@@ -85,8 +85,8 @@ export default function AIRealityLanding() {
             className="text-lg sm:text-xl text-muted-foreground leading-relaxed max-w-2xl mx-auto mb-12"
             data-testid="text-hero-subheadline"
           >
-            Understand the real influence of artificial intelligence inside your
-            organisation before it becomes impossible to see clearly.
+            Understand how artificial intelligence is already influencing decisions inside your
+            organisation — before that influence becomes difficult to trace, control, or explain.
           </p>
 
           <Button
@@ -124,7 +124,7 @@ export default function AIRealityLanding() {
             </p>
             <p className="text-foreground font-medium">None of this is inherently wrong.</p>
             <p>
-              But most organisations cannot currently answer three simple
+              But most organisations cannot currently answer three critical
               questions:
             </p>
           </div>
@@ -155,14 +155,14 @@ export default function AIRealityLanding() {
       <section className="px-6 sm:px-8 py-20 sm:py-28 bg-secondary/30">
         <motion.div {...fade()} className="max-w-2xl mx-auto">
           <p className="text-lg sm:text-xl text-muted-foreground leading-relaxed mb-10">
-            Responsible organisations must ensure that AI influence is:
+            Responsible organisations must ensure that artificial intelligence operates under three leadership conditions.
           </p>
 
           <div className="space-y-6">
             {[
               { label: "Traceable", desc: "Every AI-influenced output can be identified and its origin understood." },
-              { label: "Stoppable", desc: "Leadership retains the ability to halt AI influence at any point." },
-              { label: "Explainable", desc: "AI-assisted decisions can be communicated clearly to stakeholders." },
+              { label: "Stoppable", desc: "Leadership retains the ability to halt AI influence when risk is detected." },
+              { label: "Explainable", desc: "AI-assisted decisions can be communicated clearly and defended with confidence." },
             ].map((item, i) => (
               <motion.div key={item.label} {...fade(0.1 * (i + 1))} className="flex gap-5">
                 <div className="flex-shrink-0 w-1 bg-primary/30 rounded-full" />
@@ -264,12 +264,20 @@ export default function AIRealityLanding() {
       </section>
 
       <section className="px-6 sm:px-8 py-20 sm:py-28 bg-secondary/30">
+        <motion.div {...fade()} className="max-w-2xl mx-auto text-center">
+          <p className="text-lg sm:text-xl text-muted-foreground leading-relaxed" data-testid="text-report-value">
+            This leadership diagnostic produces a structured executive report designed to surface hidden AI influence before it creates operational, governance, or reputational risk.
+          </p>
+        </motion.div>
+      </section>
+
+      <section className="px-6 sm:px-8 py-20 sm:py-28">
         <motion.div {...fade()} className="max-w-xl mx-auto text-center">
           <h2 className="text-2xl sm:text-3xl font-display font-semibold mb-3" data-testid="text-pricing-heading">
             AI Reality Leadership Diagnostic
           </h2>
           <p className="text-4xl sm:text-5xl font-display font-bold text-foreground mb-2" data-testid="text-pricing-amount">
-            £247
+            £375
             <span className="text-lg sm:text-xl font-normal text-muted-foreground ml-2">+ VAT</span>
           </p>
           <p className="text-muted-foreground text-base mb-8">
@@ -289,8 +297,16 @@ export default function AIRealityLanding() {
         </motion.div>
       </section>
 
-      <section className="px-6 sm:px-8 py-20 sm:py-28">
+      <section className="px-6 sm:px-8 py-20 sm:py-28 bg-secondary/30">
         <motion.div {...fade()} className="max-w-2xl mx-auto text-center">
+          <div className="space-y-5 mb-10">
+            <p className="text-lg sm:text-xl text-muted-foreground leading-relaxed">
+              Most organisations believe they understand how artificial intelligence is being used internally.
+            </p>
+            <p className="text-lg sm:text-xl text-foreground font-medium leading-relaxed">
+              Very few can actually prove it.
+            </p>
+          </div>
           <p className="text-xl sm:text-2xl font-display font-medium leading-relaxed mb-10" data-testid="text-final-cta">
             Are you ready to understand the real AI influence inside your
             organisation?

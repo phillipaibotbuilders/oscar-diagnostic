@@ -154,14 +154,33 @@ export default function AIRealityLanding() {
 
       <section className="px-6 sm:px-8 py-20 sm:py-28 bg-secondary/30">
         <motion.div {...fade()} className="max-w-2xl mx-auto">
+          <h2 className="text-2xl sm:text-3xl font-display font-semibold mb-8" data-testid="text-warning-heading">
+            Leadership Warning
+          </h2>
+          <div className="space-y-5 text-muted-foreground text-base sm:text-lg leading-relaxed">
+            <p>
+              Many organisations assume they understand how artificial intelligence is being used inside their teams.
+            </p>
+            <p>
+              In reality, AI influence often enters through everyday tools and informal experimentation long before leadership becomes aware of it.
+            </p>
+            <p>
+              By the time it is visible, it may already be shaping analysis, recommendations, and decisions.
+            </p>
+          </div>
+        </motion.div>
+      </section>
+
+      <section className="px-6 sm:px-8 py-20 sm:py-28">
+        <motion.div {...fade()} className="max-w-2xl mx-auto">
           <p className="text-lg sm:text-xl text-muted-foreground leading-relaxed mb-10">
-            Responsible organisations must ensure that artificial intelligence operates under three leadership conditions.
+            Responsible organisations ensure artificial intelligence operates under three leadership conditions.
           </p>
 
           <div className="space-y-6">
             {[
               { label: "Traceable", desc: "Every AI-influenced output can be identified and its origin understood." },
-              { label: "Stoppable", desc: "Leadership retains the ability to halt AI influence when risk is detected." },
+              { label: "Stoppable", desc: "Leadership retains the ability to pause, disable, or roll back AI influence when risk is detected." },
               { label: "Explainable", desc: "AI-assisted decisions can be communicated clearly and defended with confidence." },
             ].map((item, i) => (
               <motion.div key={item.label} {...fade(0.1 * (i + 1))} className="flex gap-5">
@@ -264,14 +283,41 @@ export default function AIRealityLanding() {
       </section>
 
       <section className="px-6 sm:px-8 py-20 sm:py-28 bg-secondary/30">
-        <motion.div {...fade()} className="max-w-2xl mx-auto text-center">
-          <p className="text-lg sm:text-xl text-muted-foreground leading-relaxed" data-testid="text-report-value">
-            This leadership diagnostic produces a structured executive report designed to surface hidden AI influence before it creates operational, governance, or reputational risk.
-          </p>
+        <motion.div {...fade()} className="max-w-2xl mx-auto">
+          <h2 className="text-2xl sm:text-3xl font-display font-semibold mb-8" data-testid="text-leadership-reality-heading">
+            Leadership Reality
+          </h2>
+          <div className="space-y-5 text-muted-foreground text-base sm:text-lg leading-relaxed">
+            <p>
+              Most organisations introducing artificial intelligence focus first on what it can do.
+            </p>
+            <p>
+              Responsible organisations first ensure they understand how it is already influencing decisions.
+            </p>
+          </div>
         </motion.div>
       </section>
 
       <section className="px-6 sm:px-8 py-20 sm:py-28">
+        <motion.div {...fade()} className="max-w-2xl mx-auto">
+          <h2 className="text-2xl sm:text-3xl font-display font-semibold mb-8" data-testid="text-report-value-heading">
+            Leadership Report Value
+          </h2>
+          <div className="space-y-5 text-muted-foreground text-base sm:text-lg leading-relaxed" data-testid="text-report-value">
+            <p>
+              The purpose of this diagnostic is not to promote artificial intelligence.
+            </p>
+            <p>
+              It is to surface the reality of how AI may already be influencing decisions, recommendations, and information flows inside your organisation.
+            </p>
+            <p>
+              The resulting leadership report provides a clear view of where that influence exists and whether governance structures are ready to manage it responsibly.
+            </p>
+          </div>
+        </motion.div>
+      </section>
+
+      <section className="px-6 sm:px-8 py-20 sm:py-28 bg-secondary/30">
         <motion.div {...fade()} className="max-w-xl mx-auto text-center">
           <h2 className="text-2xl sm:text-3xl font-display font-semibold mb-3" data-testid="text-pricing-heading">
             AI Reality Leadership Diagnostic
@@ -297,20 +343,20 @@ export default function AIRealityLanding() {
         </motion.div>
       </section>
 
-      <section className="px-6 sm:px-8 py-20 sm:py-28 bg-secondary/30">
+      <section className="px-6 sm:px-8 py-20 sm:py-28">
         <motion.div {...fade()} className="max-w-2xl mx-auto text-center">
+          <p className="text-xl sm:text-2xl font-display font-medium leading-relaxed mb-10" data-testid="text-final-cta">
+            Are you ready to understand the real AI influence inside your
+            organisation?
+          </p>
           <div className="space-y-5 mb-10">
             <p className="text-lg sm:text-xl text-muted-foreground leading-relaxed">
-              Most organisations believe they understand how artificial intelligence is being used internally.
+              Most organisations believe they understand how artificial intelligence is being used inside their teams.
             </p>
             <p className="text-lg sm:text-xl text-foreground font-medium leading-relaxed">
               Very few can actually prove it.
             </p>
           </div>
-          <p className="text-xl sm:text-2xl font-display font-medium leading-relaxed mb-10" data-testid="text-final-cta">
-            Are you ready to understand the real AI influence inside your
-            organisation?
-          </p>
           <Button
             onClick={handleBeginDiagnostic}
             size="lg"

@@ -44,22 +44,22 @@ export default function Welcome() {
     {
       icon: ShieldCheck,
       title: "Governance-first diagnostic",
-      description: "This is not a chatbot. Oscar is a governed diagnostic — every interaction follows a structured protocol designed to protect your decision-making sovereignty. Nothing is automated, forwarded, or acted upon without your explicit consent.",
+      description: "This is not a chatbot. Oscar is a governed diagnostic — every interaction follows a structured protocol designed to protect leadership decision-making sovereignty. Nothing is automated, forwarded, or acted upon without your explicit consent.",
     },
     {
       icon: Layers,
       title: "Staged flow",
-      description: "The diagnostic moves through deliberate stages. Each stage builds on what you share, developing your AI Readiness Score, Revenue Opportunities, Risk Warnings, and 30-Day Immediate Move. The structure exists so nothing important gets skipped or rushed.",
+      description: "The diagnostic moves through deliberate stages. Each stage builds on what you share and contributes to your final leadership report, including governance readiness, hidden AI influence signals, and recommended next steps. The structure exists so nothing important is skipped or rushed.",
     },
     {
       icon: PauseCircle,
       title: "Pause and resume",
-      description: "This is not a stateless conversation. Your session is retained so you can pause at any point and return later without losing context. Nothing disappears when you close the tab.",
+      description: "This is not a stateless conversation. Your session is retained so you can pause at any point and return later without losing context.",
     },
     {
       icon: Focus,
       title: "Clarity over speed",
-      description: "Oscar asks one question at a time. It waits for your answer before moving on. This is intentional — the goal is a clear, usable diagnostic, not a fast one. You control the pace entirely.",
+      description: "Oscar asks one question at a time and waits for your response before continuing. This is intentional — the goal is a clear leadership diagnostic, not a fast one.",
     },
   ];
 
@@ -79,7 +79,7 @@ export default function Welcome() {
             Before we begin
           </h1>
           <p className="text-muted-foreground text-base sm:text-lg max-w-lg mx-auto leading-relaxed">
-            This diagnostic is designed differently from most AI tools. Here is what to expect.
+            This diagnostic operates under a different principle from most AI systems. Here is what to expect.
           </p>
         </div>
 

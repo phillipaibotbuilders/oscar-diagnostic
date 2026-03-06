@@ -318,6 +318,31 @@ export default function AIRealityLanding() {
       </section>
 
       <section className="px-6 sm:px-8 py-20 sm:py-28 bg-secondary/30">
+        <motion.div {...fade()} className="max-w-2xl mx-auto">
+          <h2 className="text-2xl sm:text-3xl font-display font-semibold mb-8" data-testid="text-leadership-note-heading">
+            Leadership Note
+          </h2>
+          <div className="space-y-5 text-muted-foreground text-base sm:text-lg leading-relaxed">
+            <p>
+              Artificial intelligence is becoming embedded inside everyday organisational work faster than most leadership teams realise.
+            </p>
+            <p>
+              The purpose of this diagnostic is not to encourage artificial intelligence adoption.
+            </p>
+            <p>
+              It is to ensure that when artificial intelligence is present inside an organisation, it operates under clear leadership responsibility.
+            </p>
+            <p>
+              That responsibility requires that AI influence can be traced, stopped, and explained.
+            </p>
+            <p>
+              This diagnostic exists to help leadership teams determine whether those conditions currently exist.
+            </p>
+          </div>
+        </motion.div>
+      </section>
+
+      <section className="px-6 sm:px-8 py-20 sm:py-28">
         <motion.div {...fade()} className="max-w-xl mx-auto text-center">
           <h2 className="text-2xl sm:text-3xl font-display font-semibold mb-3" data-testid="text-pricing-heading">
             AI Reality Leadership Diagnostic

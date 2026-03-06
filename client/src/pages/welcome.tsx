@@ -112,6 +112,10 @@ export default function Welcome() {
           transition={{ duration: 0.4, delay: 0.6 }}
           className="text-center space-y-4"
         >
+          <p className="text-sm text-muted-foreground leading-relaxed mb-6" data-testid="text-leadership-sentence">
+            This diagnostic is designed for leadership decision-makers and board-level responsibility — not operational experimentation.
+          </p>
+
           <p className="text-sm text-muted-foreground font-medium mb-6" data-testid="text-consent-prompt">
             Are you ready to begin?
           </p>

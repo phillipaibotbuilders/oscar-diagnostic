@@ -1,0 +1,215 @@
+MASTER IMPLEMENTATION TASK
+Project: OSCAR Diagnostic Experience Alignment
+Scope: Apply all final structural and copy adjustments across the UI experience without altering runtime diagnostic logic.
+
+Important Constraints
+
+Do NOT modify diagnostic runtime logic.
+Do NOT change canon stage structure.
+Do NOT introduce additional questions.
+Do NOT add menus or choice options.
+All changes are presentation layer only.
+
+Repositories
+
+UI Repo: oscar-diagnostic (Agent 3 responsible)
+Runtime Repo: core-vortex-run-time (no changes required)
+
+--------------------------------------------------
+
+PART 1 — LANDING PAGE ALIGNMENT
+
+File:
+client/src/pages/ai-reality-landing.tsx
+
+Ensure the page sections appear in this exact order:
+
+1. Hero
+2. Context
+3. Leadership Warning
+4. Leadership Responsibility
+5. What the Diagnostic Reveals
+6. Four AI Realities
+7. Diagnostic Output
+8. Leadership Reality
+9. Leadership Report Value
+10. Leadership Diagnostic (pricing section)
+11. Final CTA
+12. Signature
+
+Update Hero Title to:
+
+The AI Reality Leadership Diagnostic
+
+Ensure tone is calm, executive, and governance-focused.
+
+Remove any language implying:
+AI tools
+AI platform
+AI-powered automation
+
+The diagnostic must be described as a leadership instrument.
+
+--------------------------------------------------
+
+PART 2 — PRICING SECTION REWRITE
+
+Replace the pricing section lead-in text with:
+
+Leadership Diagnostic
+
+A structured leadership instrument designed to reveal the real influence of artificial intelligence inside your organisation.
+
+Price:
+
+£375 + VAT
+
+Supporting line:
+
+One-time leadership assessment.
+
+Remove any occurrence of:
+£247
+£147
+
+--------------------------------------------------
+
+PART 3 — LEADERSHIP WARNING SECTION
+
+Ensure a section titled:
+
+Leadership Warning
+
+Exists between Context and Leadership Responsibility.
+
+Purpose:
+Explain that AI influence often enters organisations quietly through everyday tools and informal use.
+
+Tone must remain calm and factual.
+
+--------------------------------------------------
+
+PART 4 — SIGNATURE BLOCK
+
+All pages and report previews must end with:
+
+Oscar
+AI Reality Diagnostic
+
+AI with a Human Heartbeat
+
+Remove any phrases such as:
+"In service of"
+or additional taglines.
+
+--------------------------------------------------
+
+PART 5 — FINAL CTA SECTION
+
+Ensure final CTA section reads:
+
+Are you ready to understand the real AI influence inside your organisation?
+
+Most organisations believe they know how AI is being used inside their teams.
+
+Very few can actually prove it.
+
+Button:
+
+Begin Diagnostic
+
+Button must route to:
+
+/welcome
+
+--------------------------------------------------
+
+PART 6 — WELCOME PAGE ADJUSTMENT
+
+File:
+client/src/pages/welcome.tsx
+
+Confirm the structure contains the following sections:
+
+Governance-first diagnostic
+Staged flow
+Pause and resume
+Clarity over speed
+
+Add the following sentence just before the final question:
+
+This diagnostic is designed for leadership decision-makers and board-level responsibility — not operational experimentation.
+
+Final prompt must read:
+
+Are you ready to begin?
+
+Buttons:
+
+I'm ready to begin
+Not now — save and exit
+
+--------------------------------------------------
+
+PART 7 — ROUTING VALIDATION
+
+Confirm routing is:
+
+Landing Page
+→ /welcome
+→ diagnostic runtime
+
+No routing changes required.
+
+--------------------------------------------------
+
+PART 8 — REMOVE LEGACY LANGUAGE
+
+Search entire UI repo for:
+
+dimension
+choose one
+pick a category
+what are we diagnosing today
+
+Confirm these phrases do NOT exist anywhere in the UI.
+
+--------------------------------------------------
+
+PART 9 — DESIGN REQUIREMENTS
+
+Maintain existing visual design:
+
+Minimal executive style
+Professional typography
+Neutral palette
+Mobile responsive
+
+Do not introduce new design elements.
+
+--------------------------------------------------
+
+PART 10 — TEST VERIFICATION
+
+Confirm the following:
+
+Landing page loads correctly
+Price displays £375 + VAT
+CTA navigates to /welcome
+Welcome page displays new leadership sentence
+Diagnostic session begins normally
+No runtime diagnostic behaviour changes
+
+--------------------------------------------------
+
+FINAL OUTPUT REQUIRED
+
+Agent must report:
+
+1. Files modified
+2. Sections verified
+3. Confirmation that runtime diagnostic logic remains untouched
+4. Confirmation that no legacy pricing remains
+5. Confirmation that CTA routing functions correctly
+
+End of implementation.

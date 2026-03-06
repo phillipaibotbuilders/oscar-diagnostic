@@ -76,7 +76,7 @@ export default function AIRealityLanding() {
             className="text-4xl sm:text-5xl md:text-6xl font-display font-semibold tracking-tight leading-[1.1] mb-8"
             data-testid="text-hero-headline"
           >
-            AI Reality Leadership
+            The AI Reality Leadership
             <br />
             Diagnostic
           </h1>
@@ -318,35 +318,13 @@ export default function AIRealityLanding() {
       </section>
 
       <section className="px-6 sm:px-8 py-20 sm:py-28 bg-secondary/30">
-        <motion.div {...fade()} className="max-w-2xl mx-auto">
-          <h2 className="text-2xl sm:text-3xl font-display font-semibold mb-8" data-testid="text-leadership-note-heading">
-            Leadership Note
-          </h2>
-          <div className="space-y-5 text-muted-foreground text-base sm:text-lg leading-relaxed">
-            <p>
-              Artificial intelligence is becoming embedded inside everyday organisational work faster than most leadership teams realise.
-            </p>
-            <p>
-              The purpose of this diagnostic is not to encourage artificial intelligence adoption.
-            </p>
-            <p>
-              It is to ensure that when artificial intelligence is present inside an organisation, it operates under clear leadership responsibility.
-            </p>
-            <p>
-              That responsibility requires that AI influence can be traced, stopped, and explained.
-            </p>
-            <p>
-              This diagnostic exists to help leadership teams determine whether those conditions currently exist.
-            </p>
-          </div>
-        </motion.div>
-      </section>
-
-      <section className="px-6 sm:px-8 py-20 sm:py-28">
         <motion.div {...fade()} className="max-w-xl mx-auto text-center">
-          <h2 className="text-2xl sm:text-3xl font-display font-semibold mb-3" data-testid="text-pricing-heading">
-            AI Reality Leadership Diagnostic
+          <h2 className="text-2xl sm:text-3xl font-display font-semibold mb-4" data-testid="text-pricing-heading">
+            Leadership Diagnostic
           </h2>
+          <p className="text-muted-foreground text-base sm:text-lg leading-relaxed mb-8">
+            A structured leadership instrument designed to reveal the real influence of artificial intelligence inside your organisation.
+          </p>
           <p className="text-4xl sm:text-5xl font-display font-bold text-foreground mb-2" data-testid="text-pricing-amount">
             £375
             <span className="text-lg sm:text-xl font-normal text-muted-foreground ml-2">+ VAT</span>
@@ -376,7 +354,7 @@ export default function AIRealityLanding() {
           </p>
           <div className="space-y-5 mb-10">
             <p className="text-lg sm:text-xl text-muted-foreground leading-relaxed">
-              Most organisations believe they understand how artificial intelligence is being used inside their teams.
+              Most organisations believe they know how AI is being used inside their teams.
             </p>
             <p className="text-lg sm:text-xl text-foreground font-medium leading-relaxed">
               Very few can actually prove it.

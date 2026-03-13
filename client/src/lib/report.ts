@@ -12,6 +12,7 @@ export interface DomainScore {
 export interface ReportData {
   conversationId: number;
   structured: boolean;
+  hasRealDomainScores: boolean;
   executiveNarrative: string;
   keySignals: string[];
   signalDistribution: string;
@@ -33,6 +34,28 @@ const DEFAULT_DOMAINS: DomainScore[] = [
   { domain: "AI Visibility", score: 50, max: 100 },
   { domain: "Operational Controls", score: 50, max: 100 },
 ];
+
+const TRACE_PATTERNS = [
+  /\[trace:[^\]]*\]/gi,
+  /\[sentinel:[^\]]*\]/gi,
+  /\[marker:[^\]]*\]/gi,
+  /\[audit:[^\]]*\]/gi,
+  /\bsentinel_id\s*[:=]\s*\S+/gi,
+  /\btrace_id\s*[:=]\s*\S+/gi,
+  /\bmarker_id\s*[:=]\s*\S+/gi,
+];
+
+function sanitizeString(val: string): string {
+  let result = val;
+  for (const pattern of TRACE_PATTERNS) {
+    result = result.replace(pattern, "");
+  }
+  return result.replace(/\s{2,}/g, " ").trim();
+}
+
+function sanitizeStringArray(arr: string[]): string[] {
+  return arr.map(sanitizeString).filter((s) => s.length > 0);
+}
 
 function isValidDomainScores(val: unknown): val is DomainScore[] {
   if (!Array.isArray(val)) return false;
@@ -163,23 +186,27 @@ export async function fetchReportData(conversationId: number): Promise<ReportDat
 
     if (status === 200 && json && typeof json === "object" && !json.message?.includes?.("not found")) {
       const rawScores = json.domainScores || json.domain_scores;
-      const domainScores = isValidDomainScores(rawScores) ? rawScores : DEFAULT_DOMAINS;
+      const hasRealScores = isValidDomainScores(rawScores);
+      const domainScores = hasRealScores ? rawScores : DEFAULT_DOMAINS;
+
+      const { sentinelAudit, sentinel_audit, sentinelVeto, sentinel_veto, traceId, trace_id, markerId, marker_id, ...safeJson } = json;
 
       return {
         conversationId,
         structured: true,
-        executiveNarrative: json.executiveNarrative || json.executive_narrative || "",
-        keySignals: Array.isArray(json.keySignals || json.key_signals) ? (json.keySignals || json.key_signals) : [],
-        signalDistribution: json.signalDistribution || json.signal_distribution || "",
-        adoptionPersonality: json.adoptionPersonality || json.adoption_personality || "",
-        realitySummary: json.realitySummary || json.reality_summary || "",
+        hasRealDomainScores: hasRealScores,
+        executiveNarrative: sanitizeString(safeJson.executiveNarrative || safeJson.executive_narrative || ""),
+        keySignals: sanitizeStringArray(Array.isArray(safeJson.keySignals || safeJson.key_signals) ? (safeJson.keySignals || safeJson.key_signals) : []),
+        signalDistribution: sanitizeString(safeJson.signalDistribution || safeJson.signal_distribution || ""),
+        adoptionPersonality: sanitizeString(safeJson.adoptionPersonality || safeJson.adoption_personality || ""),
+        realitySummary: sanitizeString(safeJson.realitySummary || safeJson.reality_summary || ""),
         domainScores,
-        highestRiskDomains: Array.isArray(json.highestRiskDomains || json.highest_risk_domains) ? (json.highestRiskDomains || json.highest_risk_domains) : [],
-        governanceTensions: Array.isArray(json.governanceTensions || json.governance_tensions) ? (json.governanceTensions || json.governance_tensions) : [],
-        domainObservations: Array.isArray(json.domainObservations || json.domain_observations) ? (json.domainObservations || json.domain_observations) : [],
-        recommendedActions: Array.isArray(json.recommendedActions || json.recommended_actions) ? (json.recommendedActions || json.recommended_actions) : [],
-        nextGovernanceMove: json.nextGovernanceMove || json.next_governance_move || "",
-        reflectionQuestion: json.reflectionQuestion || json.reflection_question || "",
+        highestRiskDomains: sanitizeStringArray(Array.isArray(safeJson.highestRiskDomains || safeJson.highest_risk_domains) ? (safeJson.highestRiskDomains || safeJson.highest_risk_domains) : []),
+        governanceTensions: sanitizeStringArray(Array.isArray(safeJson.governanceTensions || safeJson.governance_tensions) ? (safeJson.governanceTensions || safeJson.governance_tensions) : []),
+        domainObservations: sanitizeStringArray(Array.isArray(safeJson.domainObservations || safeJson.domain_observations) ? (safeJson.domainObservations || safeJson.domain_observations) : []),
+        recommendedActions: sanitizeStringArray(Array.isArray(safeJson.recommendedActions || safeJson.recommended_actions) ? (safeJson.recommendedActions || safeJson.recommended_actions) : []),
+        nextGovernanceMove: sanitizeString(safeJson.nextGovernanceMove || safeJson.next_governance_move || ""),
+        reflectionQuestion: sanitizeString(safeJson.reflectionQuestion || safeJson.reflection_question || ""),
         transcript: messages,
       };
     }
@@ -208,6 +235,7 @@ export async function fetchReportData(conversationId: number): Promise<ReportDat
   return {
     conversationId,
     structured: false,
+    hasRealDomainScores: false,
     executiveNarrative: extracted.executiveNarrative || "",
     keySignals: extracted.keySignals || [],
     signalDistribution: extracted.signalDistribution || "",

@@ -175,7 +175,9 @@ export default function Report() {
         </motion.div>
 
         <ReportSection title="Executive Summary" icon={FileText} delay={0.05} testId="section-executive" accent>
-          <p className="whitespace-pre-line">{report.executiveNarrative}</p>
+          <p className="whitespace-pre-line">
+            {report.executiveNarrative || "Your diagnostic session has been analysed. The executive summary will detail key governance patterns identified during the conversation."}
+          </p>
         </ReportSection>
 
         <ReportSection title="Key Signals Observed" icon={Eye} delay={0.1} testId="section-signals">
@@ -183,15 +185,21 @@ export default function Report() {
         </ReportSection>
 
         <ReportSection title="Signal Distribution" icon={BarChart3} delay={0.15} testId="section-distribution" accent>
-          <p>{report.signalDistribution}</p>
+          <p>
+            {report.signalDistribution || "Signal distribution was assessed across governance, accountability, visibility, and operational control domains."}
+          </p>
         </ReportSection>
 
         <ReportSection title="AI Adoption Personality" icon={Lightbulb} delay={0.2} testId="section-personality">
-          <p>{report.adoptionPersonality}</p>
+          <p>
+            {report.adoptionPersonality || "Your organisation's AI adoption profile has been assessed based on the patterns identified during the diagnostic conversation."}
+          </p>
         </ReportSection>
 
         <ReportSection title="OSCAR Reality Summary" icon={Shield} delay={0.25} testId="section-reality" accent>
-          <p className="whitespace-pre-line">{report.realitySummary}</p>
+          <p className="whitespace-pre-line">
+            {report.realitySummary || "Based on the diagnostic conversation, a detailed governance assessment has been prepared covering your organisation's AI readiness."}
+          </p>
         </ReportSection>
 
         <motion.div {...fade(0.3)} data-testid="section-radar">
@@ -205,7 +213,7 @@ export default function Report() {
                   Governance Domain Assessment
                 </h2>
               </div>
-              <GovernanceRadar scores={report.domainScores} indicative={!report.structured} />
+              <GovernanceRadar scores={report.domainScores} indicative={!report.hasRealDomainScores} />
             </CardContent>
           </Card>
         </motion.div>
@@ -227,12 +235,14 @@ export default function Report() {
         </ReportSection>
 
         <ReportSection title="Your Next Governance Move" icon={ArrowRight} delay={0.55} testId="section-next-move" accent>
-          <p className="whitespace-pre-line">{report.nextGovernanceMove || "Your next governance move will be informed by the full diagnostic analysis."}</p>
+          <p className="whitespace-pre-line">
+            {report.nextGovernanceMove || "Your next governance move will be informed by the full diagnostic analysis."}
+          </p>
         </ReportSection>
 
         <ReportSection title="Leadership Reflection" icon={HelpCircle} delay={0.6} testId="section-reflection">
           <p className="text-foreground font-display font-medium text-base sm:text-lg italic leading-relaxed">
-            "{report.reflectionQuestion}"
+            "{report.reflectionQuestion || "What would change in your organisation if every AI-influenced decision had to be traceable, stoppable, and explainable?"}"
           </p>
         </ReportSection>
 

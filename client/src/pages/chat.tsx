@@ -148,19 +148,19 @@ export default function Chat() {
   };
 
   const handleEndSession = async () => {
-    storeTranscript(messages);
+    storeTranscript(messages, id);
     try {
       await vortexFetch("POST", `/api/conversations/${id}/complete`);
     } catch (err) {
       console.warn("[VORTEX] complete endpoint error (non-blocking):", err);
     }
     clearActiveSession();
-    setLocation(`/summary/${id}`);
+    setLocation(`/analysis/${id}`);
   };
 
   const handleViewSummary = () => {
     if (conversation?.isComplete) {
-      storeTranscript(messages);
+      storeTranscript(messages, id);
       clearActiveSession();
       setLocation(`/summary/${id}`);
     }

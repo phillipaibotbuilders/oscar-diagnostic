@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useCallback, useSyncExternalStore } from "react";
 import { useParams, useLocation } from "wouter";
 import { useConversation, useSendMessage } from "@/hooks/use-chat";
 import { ChatMessage } from "@/components/chat-message";
 import { TypingIndicator } from "@/components/ui/typing-indicator";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Send, LogOut, ChevronDown, ChevronUp } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { setActiveSessionId, clearActiveSession } from "@/lib/session";
@@ -52,6 +51,64 @@ function DebugPanel({ conversationId }: { conversationId: number }) {
   );
 }
 
+function AutoExpandTextarea({
+  value,
+  onChange,
+  onSubmit,
+  disabled,
+  placeholder,
+}: {
+  value: string;
+  onChange: (val: string) => void;
+  onSubmit: () => void;
+  disabled: boolean;
+  placeholder: string;
+}) {
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const MIN_HEIGHT = 56;
+  const MAX_HEIGHT = 200;
+
+  const adjustHeight = useCallback(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = `${MIN_HEIGHT}px`;
+    const scrollH = el.scrollHeight;
+    el.style.height = `${Math.min(Math.max(scrollH, MIN_HEIGHT), MAX_HEIGHT)}px`;
+  }, []);
+
+  useEffect(() => {
+    adjustHeight();
+  }, [value, adjustHeight]);
+
+  useEffect(() => {
+    if (!disabled) {
+      textareaRef.current?.focus();
+    }
+  }, [disabled]);
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      onSubmit();
+    }
+  };
+
+  return (
+    <textarea
+      ref={textareaRef}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      onKeyDown={handleKeyDown}
+      disabled={disabled}
+      placeholder={placeholder}
+      rows={1}
+      className="flex w-full rounded-2xl border border-border/80 bg-background pl-6 pr-14 py-4 text-base shadow-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 resize-none"
+      style={{ minHeight: `${MIN_HEIGHT}px`, maxHeight: `${MAX_HEIGHT}px` }}
+      data-testid="input-message"
+    />
+  );
+}
+
 export default function Chat() {
   const params = useParams();
   const id = Number(params.id);
@@ -82,8 +139,8 @@ export default function Chat() {
     }
   }, [error]);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!inputValue.trim() || sendMessage.isPending) return;
 
     sendMessage.mutate({ conversationId: id, content: inputValue });
@@ -112,7 +169,7 @@ export default function Chat() {
   if (isLoading) {
     return (
       <div className="h-screen flex flex-col bg-background">
-        <DebugPanel conversationId={id} />
+        {import.meta.env.DEV && <DebugPanel conversationId={id} />}
         <div className="flex-1 flex items-center justify-center">
           <div className="flex flex-col items-center gap-4">
             <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
@@ -128,7 +185,7 @@ export default function Chat() {
   if (!conversation && error) {
     return (
       <div className="h-screen flex flex-col bg-background">
-        <DebugPanel conversationId={id} />
+        {import.meta.env.DEV && <DebugPanel conversationId={id} />}
         <div className="flex-1 flex items-center justify-center p-4">
           <div className="max-w-md w-full p-6 bg-red-50 border border-red-200 rounded-xl" data-testid="conv-load-error">
             <p className="text-sm font-semibold text-red-700 mb-2">Conversation load failed</p>
@@ -144,7 +201,7 @@ export default function Chat() {
 
   return (
     <div className="h-screen flex flex-col bg-background relative overflow-hidden">
-      <DebugPanel conversationId={id} />
+      {import.meta.env.DEV && <DebugPanel conversationId={id} />}
 
       <header className="flex-shrink-0 h-16 border-b border-border/50 bg-white/80 backdrop-blur-sm flex items-center justify-between px-4 sm:px-8 z-20">
         <div className="flex items-center gap-3">
@@ -161,6 +218,7 @@ export default function Chat() {
           size="sm" 
           className="text-muted-foreground hover:text-destructive hover:bg-destructive/5"
           onClick={handleEndSession}
+          data-testid="button-end-session"
         >
           <LogOut className="w-4 h-4 mr-2" />
           End Session
@@ -212,19 +270,19 @@ export default function Chat() {
       <div className="flex-shrink-0 p-4 sm:p-6 bg-white border-t border-border/50 relative z-20">
         <div className="max-w-3xl mx-auto">
           <form onSubmit={handleSubmit} className="relative flex items-center gap-2">
-            <Input
+            <AutoExpandTextarea
               value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              placeholder="Type your response..."
-              className="h-14 pl-6 pr-14 rounded-2xl border-border/80 bg-background shadow-sm focus-visible:ring-primary/20 text-base"
+              onChange={setInputValue}
+              onSubmit={() => handleSubmit()}
               disabled={sendMessage.isPending}
-              autoFocus
+              placeholder="Type your response..."
             />
             <Button 
               type="submit" 
               size="icon"
               disabled={!inputValue.trim() || sendMessage.isPending}
-              className="absolute right-2 top-2 h-10 w-10 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:shadow-none"
+              className="absolute right-2 bottom-2 h-10 w-10 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:shadow-none"
+              data-testid="button-send"
             >
               <Send className="w-4 h-4" />
             </Button>

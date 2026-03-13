@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Copy, Check, Home, FileText, AlertTriangle, Target, BarChart3, Shield, Eye, Lightbulb, ArrowRight, HelpCircle } from "lucide-react";
 import { motion } from "framer-motion";
 import { GovernanceRadar } from "@/components/radar-chart";
-import { fetchReportData, type ReportData } from "@/lib/report";
+import { fetchReportData, type ReportData, CANONICAL_DOMAIN_NAMES } from "@/lib/report";
 
 const fade = (delay = 0) => ({
   initial: { opacity: 0, y: 12 } as const,
@@ -73,10 +73,36 @@ export default function Report() {
       setLoading(false);
       return;
     }
+
     fetchReportData(id)
       .then(setReport)
-      .catch((err) => {
-        console.warn("[REPORT] Failed to load report:", err?.message);
+      .catch((err: Error) => {
+        if (err?.message === "NO_DATA") {
+          setReport({
+            conversationId: id,
+            structured: false,
+            hasRealDomainScores: false,
+            executiveNarrative: "",
+            keySignals: [],
+            signalDistribution: "",
+            adoptionPersonality: "",
+            realitySummary: "",
+            domainScores: CANONICAL_DOMAIN_NAMES.map((domain) => ({
+              domain,
+              score: 50,
+              max: 100,
+            })),
+            highestRiskDomains: [],
+            governanceTensions: [],
+            domainObservations: [],
+            recommendedActions: [],
+            nextGovernanceMove: "",
+            reflectionQuestion: "",
+            transcript: [],
+          });
+        } else {
+          console.warn("[REPORT] Failed to load report:", err?.message);
+        }
       })
       .finally(() => setLoading(false));
   }, [id]);

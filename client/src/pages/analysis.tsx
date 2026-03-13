@@ -25,7 +25,7 @@ export default function Analysis() {
     }
 
     const finalTimer = setTimeout(() => {
-      setLocation(`/report/${id}`);
+      setLocation(`/reveal/${id}`);
     }, STEP_DURATION);
     return () => clearTimeout(finalTimer);
   }, [currentStep, id, setLocation]);

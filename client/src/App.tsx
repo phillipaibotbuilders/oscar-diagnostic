@@ -7,6 +7,7 @@ import Landing from "@/pages/landing";
 import Welcome from "@/pages/welcome";
 import Chat from "@/pages/chat";
 import Analysis from "@/pages/analysis";
+import Reveal from "@/pages/reveal";
 import Report from "@/pages/report";
 import Summary from "@/pages/summary";
 import AIRealityLanding from "@/pages/ai-reality-landing";
@@ -19,6 +20,7 @@ function Router() {
       <Route path="/welcome" component={Welcome} />
       <Route path="/chat/:id" component={Chat} />
       <Route path="/analysis/:id" component={Analysis} />
+      <Route path="/reveal/:id" component={Reveal} />
       <Route path="/report/:id" component={Report} />
       <Route path="/summary/:id" component={Summary} />
       <Route path="/landing/ai-reality-leadership-diagnostic" component={AIRealityLanding} />

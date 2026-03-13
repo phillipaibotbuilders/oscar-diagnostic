@@ -28,12 +28,21 @@ export interface ReportData {
   transcript: Message[];
 }
 
-const DEFAULT_DOMAINS: DomainScore[] = [
-  { domain: "Governance Foundations", score: 50, max: 100 },
-  { domain: "Leadership Accountability", score: 50, max: 100 },
-  { domain: "AI Visibility", score: 50, max: 100 },
-  { domain: "Operational Controls", score: 50, max: 100 },
-];
+export const CANONICAL_DOMAIN_NAMES = [
+  "Executive Accountability",
+  "Decision Accountability",
+  "Governance Framework",
+  "Operational Control",
+  "Governance Discipline",
+  "Shadow AI Activity",
+  "Data Exposure Risk",
+] as const;
+
+const DEFAULT_DOMAINS: DomainScore[] = CANONICAL_DOMAIN_NAMES.map((domain) => ({
+  domain,
+  score: 50,
+  max: 100,
+}));
 
 const TRACE_PATTERNS = [
   /\[trace:[^\]]*\]/gi,

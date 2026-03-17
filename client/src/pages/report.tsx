@@ -1,11 +1,12 @@
 import { useEffect, useState, useCallback } from "react";
-import { useParams, Link } from "wouter";
+import { useParams, Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Copy, Check, Home, FileText, AlertTriangle, Target, BarChart3, Shield, Eye, Lightbulb, ArrowRight, HelpCircle } from "lucide-react";
 import { motion } from "framer-motion";
 import { GovernanceRadar } from "@/components/radar-chart";
 import { fetchReportData, type ReportData, CANONICAL_DOMAIN_NAMES } from "@/lib/report";
+import { getLaneRoute, emitCtaClicked } from "@/lib/cta-router";
 
 const fade = (delay = 0) => ({
   initial: { opacity: 0, y: 12 } as const,
@@ -64,6 +65,7 @@ function BulletList({ items, emptyText }: { items: string[]; emptyText: string }
 export default function Report() {
   const params = useParams();
   const id = Number(params.id);
+  const [, setLocation] = useLocation();
   const [report, setReport] = useState<ReportData | null>(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
@@ -272,33 +274,51 @@ export default function Report() {
           </p>
         </ReportSection>
 
-        {report.nextStep?.message && report.nextStep?.ctaText && (
-          <motion.div {...fade(0.63)} data-testid="section-next-step">
-            <Card className="border-primary/30 border-l-4 border-l-primary shadow-sm overflow-hidden">
-              <CardContent className="p-6 sm:p-8">
-                <p className="text-[10px] font-semibold uppercase tracking-widest text-primary/70 mb-4">
-                  Next Step
-                </p>
-                <p className="text-base sm:text-lg text-foreground leading-relaxed mb-6 whitespace-pre-line">
-                  {report.nextStep.message}
-                </p>
-                {report.nextStep.ctaUrl ? (
-                  <a href={report.nextStep.ctaUrl} target="_blank" rel="noopener noreferrer" data-testid="link-next-step-cta">
-                    <Button size="lg" className="gap-2 shadow-md shadow-primary/15">
-                      {report.nextStep.ctaText}
-                      <ArrowRight className="w-4 h-4" />
-                    </Button>
-                  </a>
-                ) : (
-                  <Button size="lg" className="gap-2 shadow-md shadow-primary/15" data-testid="button-next-step-cta">
+        {(() => {
+          if (!report.nextStep?.message || !report.nextStep?.ctaText) return null;
+          const laneRoute = getLaneRoute(report.nextStep.lane);
+          const hasCtaUrl = !!report.nextStep.ctaUrl;
+          const isRoutable = laneRoute !== null || hasCtaUrl;
+          if (!isRoutable) return null;
+
+          const handleCtaClick = () => {
+            emitCtaClicked({
+              lane: report.nextStep!.lane ?? "UNKNOWN",
+              cta: report.nextStep!.ctaText,
+              conversationId: String(id),
+            });
+            if (laneRoute) {
+              setLocation(laneRoute);
+            } else if (hasCtaUrl) {
+              window.open(report.nextStep!.ctaUrl, "_blank", "noopener,noreferrer");
+            }
+          };
+
+          return (
+            <motion.div {...fade(0.63)} data-testid="section-next-step">
+              <Card className="border-primary/30 border-l-4 border-l-primary shadow-sm overflow-hidden">
+                <CardContent className="p-6 sm:p-8">
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-primary/70 mb-4">
+                    Next Step
+                  </p>
+                  <p className="text-base sm:text-lg text-foreground leading-relaxed mb-6 whitespace-pre-line">
+                    {report.nextStep.message}
+                  </p>
+                  <Button
+                    size="lg"
+                    className="gap-2 shadow-md shadow-primary/15"
+                    onClick={handleCtaClick}
+                    data-testid="button-next-step-cta"
+                    data-lane={report.nextStep.lane ?? ""}
+                  >
                     {report.nextStep.ctaText}
                     <ArrowRight className="w-4 h-4" />
                   </Button>
-                )}
-              </CardContent>
-            </Card>
-          </motion.div>
-        )}
+                </CardContent>
+              </Card>
+            </motion.div>
+          );
+        })()}
 
         <motion.div {...fade(0.65)} className="pt-4">
           <Card className="border-border/50 shadow-sm">

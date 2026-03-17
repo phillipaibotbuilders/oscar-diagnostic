@@ -1,0 +1,117 @@
+AGENT 4 — CTA EXECUTION LAYER
+OSCAR DIAGNOSTIC REPO
+
+CONTEXT
+The runtime now returns:
+
+- leadership_briefing.next_step_text
+- leadership_briefing.closing_sequence (lane, message, cta)
+
+This CTA must now become an actionable UI element.
+
+This is NOT a redesign.
+This is execution wiring.
+
+----------------------------------------------------------------
+
+OBJECTIVE
+
+Convert lane-based CTA into:
+
+→ a clickable action
+→ a routed destination
+→ a trackable event
+
+----------------------------------------------------------------
+
+STEP 1 — CTA BUTTON RENDER
+
+From:
+
+leadership_briefing.closing_sequence.cta
+
+Render:
+
+Primary CTA button
+
+Placement:
+→ directly below NEXT STEP message
+→ highest visual priority
+
+----------------------------------------------------------------
+
+STEP 2 — CTA ROUTING
+
+Map each CTA to destination:
+
+LANE_1:
+"Request your Implementation Blueprint"
+→ route to: /implementation-blueprint
+
+LANE_2:
+"Begin your Governance Preparation Programme"
+→ route to: /governance-preparation
+
+LANE_3:
+"Book a Leadership Governance Briefing"
+→ route to: /book-governance-briefing
+
+If routes do not exist:
+→ create placeholder routes (no redesign required)
+
+----------------------------------------------------------------
+
+STEP 3 — SINGLE CTA RULE
+
+Ensure:
+
+- only one CTA button exists in this section
+- remove or hide any competing CTAs in the same viewport
+
+----------------------------------------------------------------
+
+STEP 4 — TRACKING
+
+On click:
+
+Emit event:
+
+CTA_CLICKED
+{
+  lane: "LANE_X",
+  cta: "CTA_TEXT",
+  conversationId: "..."
+}
+
+----------------------------------------------------------------
+
+STEP 5 — NO FALLBACKS
+
+If CTA missing:
+
+→ do NOT render button
+→ do NOT create generic alternative
+
+----------------------------------------------------------------
+
+STEP 6 — VALIDATION OUTPUT
+
+Return:
+
+- file(s) updated
+- CTA rendering location
+- routing confirmation
+- event tracking confirmation
+
+----------------------------------------------------------------
+
+CONSTRAINTS
+
+- No redesign
+- No styling overhaul
+- No layout restructuring
+- No runtime changes
+
+----------------------------------------------------------------
+
+END TASK

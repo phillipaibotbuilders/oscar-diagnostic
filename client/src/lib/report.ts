@@ -208,12 +208,20 @@ export async function fetchReportData(conversationId: number): Promise<ReportDat
 
       const { sentinelAudit, sentinel_audit, sentinelVeto, sentinel_veto, traceId, trace_id, markerId, marker_id, ...safeJson } = json;
 
-      const rawNextStep = safeJson.nextStep || safeJson.next_step;
+      // Primary: leadership_briefing.closing_sequence (new runtime schema)
+      // Fallback: nextStep / next_step (legacy runtime schema)
+      const closingSeq = safeJson.leadership_briefing?.closing_sequence;
+      const rawNextStep = closingSeq || safeJson.nextStep || safeJson.next_step;
+      const nextStepMessage =
+        safeJson.leadership_briefing?.next_step_text ||
+        rawNextStep?.message ||
+        rawNextStep?.cta_message ||
+        "";
       const nextStep: NextStep | undefined =
-        rawNextStep && (rawNextStep.message || rawNextStep.cta_message)
+        rawNextStep && nextStepMessage
           ? {
-              message: sanitizeString(rawNextStep.message || rawNextStep.cta_message || ""),
-              ctaText: sanitizeString(rawNextStep.ctaText || rawNextStep.cta_text || ""),
+              message: sanitizeString(nextStepMessage),
+              ctaText: sanitizeString(rawNextStep.cta || rawNextStep.ctaText || rawNextStep.cta_text || ""),
               ctaUrl: rawNextStep.ctaUrl || rawNextStep.cta_url || undefined,
               lane: rawNextStep.lane || undefined,
             }

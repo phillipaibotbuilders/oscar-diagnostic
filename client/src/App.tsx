@@ -11,6 +11,9 @@ import Reveal from "@/pages/reveal";
 import Report from "@/pages/report";
 import Summary from "@/pages/summary";
 import AIRealityLanding from "@/pages/ai-reality-landing";
+import ImplementationBlueprint from "@/pages/implementation-blueprint";
+import GovernancePreparation from "@/pages/governance-preparation";
+import BookGovernanceBriefing from "@/pages/book-governance-briefing";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -24,6 +27,9 @@ function Router() {
       <Route path="/report/:id" component={Report} />
       <Route path="/summary/:id" component={Summary} />
       <Route path="/landing/ai-reality-leadership-diagnostic" component={AIRealityLanding} />
+      <Route path="/implementation-blueprint" component={ImplementationBlueprint} />
+      <Route path="/governance-preparation" component={GovernancePreparation} />
+      <Route path="/book-governance-briefing" component={BookGovernanceBriefing} />
       <Route component={NotFound} />
     </Switch>
   );

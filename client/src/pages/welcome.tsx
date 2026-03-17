@@ -83,6 +83,20 @@ export default function Welcome() {
           </p>
         </div>
 
+        <div className="mb-8 px-1">
+          <div className="border-l-2 border-primary/30 pl-5 py-1 space-y-2" data-testid="text-time-commitment">
+            <p className="text-sm sm:text-base text-foreground font-medium leading-relaxed">
+              This is a structured leadership diagnostic.
+            </p>
+            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+              To complete it properly, you should set aside approximately 30 to 40 minutes without interruption.
+            </p>
+            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+              The diagnostic is delivered in stages, and the quality of the outcome depends on the clarity of your responses.
+            </p>
+          </div>
+        </div>
+
         <div className="space-y-4 mb-8">
           {principles.map((p, i) => (
             <motion.div

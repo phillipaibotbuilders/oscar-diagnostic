@@ -326,11 +326,10 @@ export default function AIRealityLanding() {
             A structured leadership instrument designed to reveal the real influence of artificial intelligence inside your organisation.
           </p>
           <p className="text-4xl sm:text-5xl font-display font-bold text-foreground mb-2" data-testid="text-pricing-amount">
-            £375
-            <span className="text-lg sm:text-xl font-normal text-muted-foreground ml-2">+ VAT</span>
+            £397
           </p>
           <p className="text-muted-foreground text-base mb-8">
-            One-time leadership assessment.
+            One-time leadership diagnostic.
           </p>
           <Button
             onClick={handleBeginDiagnostic}

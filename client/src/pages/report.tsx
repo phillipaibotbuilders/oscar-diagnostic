@@ -275,22 +275,22 @@ export default function Report() {
         </ReportSection>
 
         {(() => {
-          if (!report.nextStep?.message || !report.nextStep?.ctaText) return null;
-          const laneRoute = getLaneRoute(report.nextStep.lane);
-          const hasCtaUrl = !!report.nextStep.ctaUrl;
-          const isRoutable = laneRoute !== null || hasCtaUrl;
-          if (!isRoutable) return null;
+          const ns = report.nextStep;
+          if (!ns?.lane || !ns?.message || !ns?.ctaText) return null;
+          const laneRoute = getLaneRoute(ns.lane);
+          const hasCtaUrl = !!ns.ctaUrl;
+          if (!laneRoute && !hasCtaUrl) return null;
 
           const handleCtaClick = () => {
             emitCtaClicked({
-              lane: report.nextStep!.lane ?? "UNKNOWN",
-              cta: report.nextStep!.ctaText,
+              lane: ns.lane,
+              cta: ns.ctaText,
               conversationId: String(id),
             });
             if (laneRoute) {
               setLocation(laneRoute);
             } else if (hasCtaUrl) {
-              window.open(report.nextStep!.ctaUrl, "_blank", "noopener,noreferrer");
+              window.open(ns.ctaUrl, "_blank", "noopener,noreferrer");
             }
           };
 
@@ -301,19 +301,29 @@ export default function Report() {
                   <p className="text-[10px] font-semibold uppercase tracking-widest text-primary/70 mb-4">
                     Next Step
                   </p>
+                  {ns.nextStepText && (
+                    <p className="text-sm text-foreground/60 leading-relaxed mb-3">
+                      {ns.nextStepText}
+                    </p>
+                  )}
                   <p className="text-base sm:text-lg text-foreground leading-relaxed mb-6 whitespace-pre-line">
-                    {report.nextStep.message}
+                    {ns.message}
                   </p>
                   <Button
                     size="lg"
                     className="gap-2 shadow-md shadow-primary/15"
                     onClick={handleCtaClick}
                     data-testid="button-next-step-cta"
-                    data-lane={report.nextStep.lane ?? ""}
+                    data-lane={ns.lane}
                   >
-                    {report.nextStep.ctaText}
+                    {ns.ctaText}
                     <ArrowRight className="w-4 h-4" />
                   </Button>
+                  {ns.subtext && (
+                    <p className="text-xs text-muted-foreground mt-4 leading-relaxed">
+                      {ns.subtext}
+                    </p>
+                  )}
                 </CardContent>
               </Card>
             </motion.div>

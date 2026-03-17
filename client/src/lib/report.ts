@@ -10,10 +10,12 @@ export interface DomainScore {
 }
 
 export interface NextStep {
+  lane: string;
   message: string;
   ctaText: string;
+  subtext?: string;
+  nextStepText?: string;
   ctaUrl?: string;
-  lane?: string;
 }
 
 export interface ReportData {
@@ -212,18 +214,20 @@ export async function fetchReportData(conversationId: number): Promise<ReportDat
       // Fallback: nextStep / next_step (legacy runtime schema)
       const closingSeq = safeJson.leadership_briefing?.closing_sequence;
       const rawNextStep = closingSeq || safeJson.nextStep || safeJson.next_step;
-      const nextStepMessage =
-        safeJson.leadership_briefing?.next_step_text ||
-        rawNextStep?.message ||
-        rawNextStep?.cta_message ||
-        "";
+      const rawLane: string = rawNextStep?.lane || "";
+      const rawCtaText = sanitizeString(rawNextStep?.cta || rawNextStep?.ctaText || rawNextStep?.cta_text || "");
+      const rawMessage = sanitizeString(rawNextStep?.message || rawNextStep?.cta_message || "");
+      const rawSubtext = sanitizeString(rawNextStep?.subtext || "");
+      const rawNextStepText = sanitizeString(safeJson.leadership_briefing?.next_step_text || "");
       const nextStep: NextStep | undefined =
-        rawNextStep && nextStepMessage
+        rawLane && rawCtaText && rawMessage
           ? {
-              message: sanitizeString(nextStepMessage),
-              ctaText: sanitizeString(rawNextStep.cta || rawNextStep.ctaText || rawNextStep.cta_text || ""),
-              ctaUrl: rawNextStep.ctaUrl || rawNextStep.cta_url || undefined,
-              lane: rawNextStep.lane || undefined,
+              lane: rawLane,
+              message: rawMessage,
+              ctaText: rawCtaText,
+              subtext: rawSubtext || undefined,
+              nextStepText: rawNextStepText || undefined,
+              ctaUrl: rawNextStep?.ctaUrl || rawNextStep?.cta_url || undefined,
             }
           : undefined;
 

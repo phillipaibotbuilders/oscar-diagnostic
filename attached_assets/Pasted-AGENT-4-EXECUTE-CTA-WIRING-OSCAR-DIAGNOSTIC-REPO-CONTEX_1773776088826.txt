@@ -1,0 +1,153 @@
+AGENT 4 — EXECUTE CTA WIRING
+OSCAR DIAGNOSTIC REPO
+
+CONTEXT
+The implementation plan is approved in principle.
+
+You are now to execute the CTA wiring exactly as follows.
+
+Do NOT redesign anything.
+Do NOT change layout beyond what is necessary to render the CTA block.
+Do NOT rename the lane CTAs.
+Do NOT alter any existing report content except to append the CTA block in the correct place.
+
+----------------------------------------------------------------
+
+OBJECTIVE
+
+Wire the runtime-provided lane-specific next step into the report UI as:
+
+→ one visible primary CTA
+→ one deterministic destination
+→ one tracked click event
+
+----------------------------------------------------------------
+
+FILES TO UPDATE
+
+1. cta-router.ts
+2. report.ts
+3. report.tsx
+
+Do not change any other files unless strictly required for route registration.
+
+----------------------------------------------------------------
+
+STEP 1 — cta-router.ts
+
+Create deterministic lane/CTA → route mapping.
+
+Use EXACT CTA text already provided by runtime:
+
+LANE_1
+"Request your Implementation Blueprint"
+→ /implementation-blueprint
+
+LANE_2
+"Begin your Governance Preparation Programme"
+→ /governance-preparation
+
+LANE_3
+"Book a Leadership Governance Briefing"
+→ /book-governance-briefing
+
+Also include click-event payload builder:
+
+CTA_CLICKED
+{
+  lane,
+  cta,
+  conversationId
+}
+
+Do not introduce alternative labels.
+Do not add fallback routes.
+
+----------------------------------------------------------------
+
+STEP 2 — report.ts
+
+Extract from the Vortex payload:
+
+leadership_briefing.closing_sequence
+leadership_briefing.next_step_text
+
+Parse and expose to report.tsx as structured UI data:
+
+{
+  lane,
+  message,
+  cta,
+  subtext,
+  nextStepText
+}
+
+Do not modify report content.
+Do not generate anything dynamically.
+
+----------------------------------------------------------------
+
+STEP 3 — report.tsx
+
+Render the NEXT STEP block:
+
+Placement:
+→ immediately after the leadership interpretation / briefing
+→ before any secondary or lower-priority content
+
+Render:
+- heading: NEXT STEP
+- message
+- primary CTA button
+
+Rules:
+- only one CTA button
+- no competing CTA in same viewport
+- if no valid closing_sequence exists, do not render CTA block
+- do not create generic fallback language
+
+CTA button click must:
+- route to mapped destination
+- emit CTA_CLICKED event with lane, cta, conversationId
+
+----------------------------------------------------------------
+
+STEP 4 — ROUTE HANDLING
+
+If the three destinations do not already exist, create placeholder routes only.
+
+Placeholder routes must be minimal:
+- title only
+- no design work
+- no new product copy
+- enough to verify routing works
+
+Do not build the pages yet.
+
+----------------------------------------------------------------
+
+STEP 5 — VALIDATION
+
+Return confirmation of:
+
+1. files updated
+2. exact render location of CTA block
+3. routing works for all 3 lanes
+4. event tracking fires on click
+5. only one CTA is shown
+
+----------------------------------------------------------------
+
+CONSTRAINTS
+
+- No redesign
+- No copy rewrites
+- No layout overhaul
+- No extra CTAs
+- No generic alternatives
+
+This is execution wiring only.
+
+----------------------------------------------------------------
+
+END TASK

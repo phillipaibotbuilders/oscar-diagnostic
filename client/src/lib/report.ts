@@ -9,6 +9,13 @@ export interface DomainScore {
   max: number;
 }
 
+export interface NextStep {
+  message: string;
+  ctaText: string;
+  ctaUrl?: string;
+  lane?: string;
+}
+
 export interface ReportData {
   conversationId: number;
   structured: boolean;
@@ -25,6 +32,7 @@ export interface ReportData {
   recommendedActions: string[];
   nextGovernanceMove: string;
   reflectionQuestion: string;
+  nextStep?: NextStep;
   transcript: Message[];
 }
 
@@ -200,6 +208,17 @@ export async function fetchReportData(conversationId: number): Promise<ReportDat
 
       const { sentinelAudit, sentinel_audit, sentinelVeto, sentinel_veto, traceId, trace_id, markerId, marker_id, ...safeJson } = json;
 
+      const rawNextStep = safeJson.nextStep || safeJson.next_step;
+      const nextStep: NextStep | undefined =
+        rawNextStep && (rawNextStep.message || rawNextStep.cta_message)
+          ? {
+              message: sanitizeString(rawNextStep.message || rawNextStep.cta_message || ""),
+              ctaText: sanitizeString(rawNextStep.ctaText || rawNextStep.cta_text || ""),
+              ctaUrl: rawNextStep.ctaUrl || rawNextStep.cta_url || undefined,
+              lane: rawNextStep.lane || undefined,
+            }
+          : undefined;
+
       return {
         conversationId,
         structured: true,
@@ -216,6 +235,7 @@ export async function fetchReportData(conversationId: number): Promise<ReportDat
         recommendedActions: sanitizeStringArray(Array.isArray(safeJson.recommendedActions || safeJson.recommended_actions) ? (safeJson.recommendedActions || safeJson.recommended_actions) : []),
         nextGovernanceMove: sanitizeString(safeJson.nextGovernanceMove || safeJson.next_governance_move || ""),
         reflectionQuestion: sanitizeString(safeJson.reflectionQuestion || safeJson.reflection_question || ""),
+        nextStep,
         transcript: messages,
       };
     }

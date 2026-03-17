@@ -272,6 +272,34 @@ export default function Report() {
           </p>
         </ReportSection>
 
+        {report.nextStep?.message && report.nextStep?.ctaText && (
+          <motion.div {...fade(0.63)} data-testid="section-next-step">
+            <Card className="border-primary/30 border-l-4 border-l-primary shadow-sm overflow-hidden">
+              <CardContent className="p-6 sm:p-8">
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-primary/70 mb-4">
+                  Next Step
+                </p>
+                <p className="text-base sm:text-lg text-foreground leading-relaxed mb-6 whitespace-pre-line">
+                  {report.nextStep.message}
+                </p>
+                {report.nextStep.ctaUrl ? (
+                  <a href={report.nextStep.ctaUrl} target="_blank" rel="noopener noreferrer" data-testid="link-next-step-cta">
+                    <Button size="lg" className="gap-2 shadow-md shadow-primary/15">
+                      {report.nextStep.ctaText}
+                      <ArrowRight className="w-4 h-4" />
+                    </Button>
+                  </a>
+                ) : (
+                  <Button size="lg" className="gap-2 shadow-md shadow-primary/15" data-testid="button-next-step-cta">
+                    {report.nextStep.ctaText}
+                    <ArrowRight className="w-4 h-4" />
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+
         <motion.div {...fade(0.65)} className="pt-4">
           <Card className="border-border/50 shadow-sm">
             <CardContent className="p-6">

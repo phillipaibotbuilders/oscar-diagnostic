@@ -82,24 +82,12 @@ export default function AIRealityLanding() {
           </h1>
 
           <p
-            className="text-lg sm:text-xl text-muted-foreground leading-relaxed max-w-2xl mx-auto mb-12"
+            className="text-lg sm:text-xl text-muted-foreground leading-relaxed max-w-2xl mx-auto"
             data-testid="text-hero-subheadline"
           >
             Understand how artificial intelligence is already influencing decisions inside your
             organisation — before that influence becomes difficult to trace, control, or explain.
           </p>
-
-          <Button
-            onClick={handleBeginDiagnostic}
-            size="lg"
-            className="group text-base px-8 py-6 rounded-xl shadow-lg shadow-primary/20"
-            data-testid="button-hero-cta"
-          >
-            <span className="flex items-center gap-2.5">
-              Begin Diagnostic
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </span>
-          </Button>
         </motion.div>
       </section>
 
@@ -317,41 +305,13 @@ export default function AIRealityLanding() {
         </motion.div>
       </section>
 
-      <section className="px-6 sm:px-8 py-20 sm:py-28 bg-secondary/30">
-        <motion.div {...fade()} className="max-w-xl mx-auto text-center">
-          <h2 className="text-2xl sm:text-3xl font-display font-semibold mb-4" data-testid="text-pricing-heading">
-            Leadership Diagnostic
-          </h2>
-          <p className="text-muted-foreground text-base sm:text-lg leading-relaxed mb-8">
-            A structured leadership instrument designed to reveal the real influence of artificial intelligence inside your organisation.
-          </p>
-          <p className="text-4xl sm:text-5xl font-display font-bold text-foreground mb-2" data-testid="text-pricing-amount">
-            £397
-          </p>
-          <p className="text-muted-foreground text-base mb-8">
-            One-time leadership diagnostic.
-          </p>
-          <Button
-            onClick={handleBeginDiagnostic}
-            size="lg"
-            className="group text-base px-8 py-6 rounded-xl shadow-lg shadow-primary/20"
-            data-testid="button-pricing-cta"
-          >
-            <span className="flex items-center gap-2.5">
-              Begin Diagnostic
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </span>
-          </Button>
-        </motion.div>
-      </section>
-
       <section className="px-6 sm:px-8 py-20 sm:py-28">
         <motion.div {...fade()} className="max-w-2xl mx-auto text-center">
           <p className="text-xl sm:text-2xl font-display font-medium leading-relaxed mb-10" data-testid="text-final-cta">
             Are you ready to understand the real AI influence inside your
             organisation?
           </p>
-          <div className="space-y-5 mb-10">
+          <div className="space-y-5 mb-16">
             <p className="text-lg sm:text-xl text-muted-foreground leading-relaxed">
               Most organisations believe they know how AI is being used inside their teams.
             </p>
@@ -359,11 +319,30 @@ export default function AIRealityLanding() {
               Very few can actually prove it.
             </p>
           </div>
+
+          <motion.div
+            {...fade(0.2)}
+            className="border border-border/60 rounded-xl p-8 sm:p-10 mb-10 text-left"
+            data-testid="block-onboarding-confirmation"
+          >
+            <h3 className="text-xl sm:text-2xl font-display font-semibold text-foreground mb-5" data-testid="text-onboarding-heading">
+              Your diagnostic session is ready
+            </h3>
+            <div className="space-y-4 text-muted-foreground text-base sm:text-lg leading-relaxed">
+              <p data-testid="text-onboarding-body-1">
+                You are about to begin a structured leadership diagnostic designed to reveal how artificial intelligence is influencing decisions inside your organisation.
+              </p>
+              <p data-testid="text-onboarding-body-2">
+                This process is deliberate, sequential, and requires considered input.
+              </p>
+            </div>
+          </motion.div>
+
           <Button
             onClick={handleBeginDiagnostic}
             size="lg"
             className="group text-base px-8 py-6 rounded-xl shadow-lg shadow-primary/20"
-            data-testid="button-final-cta"
+            data-testid="button-begin-diagnostic"
           >
             <span className="flex items-center gap-2.5">
               Begin Diagnostic

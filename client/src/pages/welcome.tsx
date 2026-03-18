@@ -17,7 +17,7 @@ export default function Welcome() {
     setError(null);
 
     try {
-      const { status, bodyText, json } = await vortexFetch("POST", "/api/oscar/diagnostic/start", {});
+      const { status, bodyText, json } = await vortexFetch("POST", "/api/oscar/diagnostic/start", { origin: "WELCOME_GATE" });
 
       if (status < 200 || status >= 300) {
         throw new Error(`Vortex returned ${status}: ${bodyText.slice(0, 200)}`);

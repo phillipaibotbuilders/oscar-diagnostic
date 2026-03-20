@@ -10,6 +10,7 @@ import { setActiveSessionId, clearActiveSession } from "@/lib/session";
 import { storeTranscript } from "@/lib/transcript-store";
 import { getDebugState, subscribeDebug } from "@/lib/debug-store";
 import { vortexFetch, getVortexBaseUrl } from "@/lib/vortex";
+import { logEvent } from "@/lib/telemetry";
 
 function DebugPanel({ conversationId }: { conversationId: number }) {
   const [expanded, setExpanded] = useState(true);
@@ -115,17 +116,28 @@ export default function Chat() {
   const [, setLocation] = useLocation();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [inputValue, setInputValue] = useState("");
+  const questionStartTime = useRef<number | null>(null);
 
   const { data: conversation, isLoading, error } = useConversation(id);
   const sendMessage = useSendMessage();
 
   const messages = conversation?.messages || [];
 
+  const lastAssistantMsg = [...messages].reverse().find((m) => m.role === "assistant");
+  const currentQuestionId = lastAssistantMsg ? String(lastAssistantMsg.id) : null;
+
   useEffect(() => {
     if (id && !isNaN(id)) {
       setActiveSessionId(id);
     }
   }, [id]);
+
+  useEffect(() => {
+    if (currentQuestionId) {
+      questionStartTime.current = Date.now();
+      logEvent(id, "question_rendered", { questionId: currentQuestionId });
+    }
+  }, [currentQuestionId]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -142,6 +154,12 @@ export default function Chat() {
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!inputValue.trim() || sendMessage.isPending) return;
+
+    const timeSpent = questionStartTime.current ? Date.now() - questionStartTime.current : undefined;
+    logEvent(id, "question_answered", {
+      questionId: currentQuestionId ?? undefined,
+      timeSpentMs: timeSpent,
+    });
 
     sendMessage.mutate({ conversationId: id, content: inputValue });
     setInputValue("");

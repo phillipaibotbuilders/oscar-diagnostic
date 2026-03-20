@@ -227,5 +227,25 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/events", async (req, res) => {
+    try {
+      const { conversationId, eventType, questionId, sectionId, timeSpentMs, metadata } = req.body;
+      if (!conversationId || !eventType) {
+        return res.status(400).json({ ok: false, error: "conversationId and eventType required" });
+      }
+      await storage.logEvent({
+        conversationId: String(conversationId),
+        eventType: String(eventType),
+        questionId: questionId ? String(questionId) : undefined,
+        sectionId: sectionId ? String(sectionId) : undefined,
+        timeSpentMs: typeof timeSpentMs === "number" ? timeSpentMs : undefined,
+        metadata: metadata ?? undefined,
+      });
+    } catch {
+      // swallow — never let telemetry errors reach the caller
+    }
+    res.json({ ok: true });
+  });
+
   return httpServer;
 }

@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import { GovernanceRadar } from "@/components/radar-chart";
 import { fetchReportData, type ReportData, CANONICAL_DOMAIN_NAMES } from "@/lib/report";
 import { getLaneRoute, emitCtaClicked } from "@/lib/cta-router";
+import { logEvent } from "@/lib/telemetry";
 
 const fade = (delay = 0) => ({
   initial: { opacity: 0, y: 12 } as const,
@@ -108,6 +109,12 @@ export default function Report() {
       })
       .finally(() => setLoading(false));
   }, [id]);
+
+  useEffect(() => {
+    if (report) {
+      logEvent(report.conversationId, "report_opened", { sectionId: "governance_report" });
+    }
+  }, [report?.conversationId]);
 
   const handleCopy = useCallback(() => {
     if (!report) return;
@@ -282,6 +289,7 @@ export default function Report() {
           if (!laneRoute && !hasCtaUrl) return null;
 
           const handleCtaClick = () => {
+            logEvent(id, "cta_clicked", { sectionId: ns.lane, metadata: { cta: ns.ctaText } });
             emitCtaClicked({
               lane: ns.lane,
               cta: ns.ctaText,

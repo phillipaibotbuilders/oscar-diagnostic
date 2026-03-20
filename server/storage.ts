@@ -1,6 +1,6 @@
 
 import { db } from "./db";
-import { conversations, messages, type CreateConversationRequest, type Conversation, type Message } from "@shared/schema";
+import { conversations, messages, conversationEvents, type CreateConversationRequest, type Conversation, type Message } from "@shared/schema";
 import { eq, asc, desc } from "drizzle-orm";
 
 export interface IStorage {
@@ -10,6 +10,14 @@ export interface IStorage {
   addMessage(conversationId: number, role: string, content: string): Promise<Message>;
   markConversationComplete(id: number): Promise<void>;
   getLatestCompletedConversation(): Promise<Conversation | undefined>;
+  logEvent(event: {
+    conversationId: string;
+    eventType: string;
+    questionId?: string;
+    sectionId?: string;
+    timeSpentMs?: number;
+    metadata?: any;
+  }): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -52,6 +60,28 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(conversations.createdAt))
       .limit(1);
     return conversation;
+  }
+
+  async logEvent(event: {
+    conversationId: string;
+    eventType: string;
+    questionId?: string;
+    sectionId?: string;
+    timeSpentMs?: number;
+    metadata?: any;
+  }): Promise<void> {
+    try {
+      await db.insert(conversationEvents).values({
+        conversationId: event.conversationId,
+        eventType: event.eventType,
+        questionId: event.questionId ?? null,
+        sectionId: event.sectionId ?? null,
+        timeSpentMs: event.timeSpentMs ?? null,
+        metadata: event.metadata ?? null,
+      });
+    } catch {
+      // fail silently — telemetry must never break the main flow
+    }
   }
 }
 

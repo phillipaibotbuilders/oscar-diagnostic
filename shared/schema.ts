@@ -1,5 +1,5 @@
 
-import { pgTable, text, serial, integer, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, uuid, jsonb, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -18,6 +18,19 @@ export const messages = pgTable("messages", {
   content: text("content").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
+
+export const conversationEvents = pgTable("conversation_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  conversationId: text("conversation_id").notNull(),
+  eventType: text("event_type").notNull(),
+  questionId: text("question_id"),
+  sectionId: text("section_id"),
+  timeSpentMs: integer("time_spent_ms"),
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => [
+  index("idx_conversation_events_conversation_id").on(table.conversationId),
+]);
 
 // === BASE SCHEMAS ===
 export const insertConversationSchema = createInsertSchema(conversations).omit({ id: true, createdAt: true });

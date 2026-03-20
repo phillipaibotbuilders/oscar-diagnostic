@@ -227,6 +227,15 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/events/:conversationId", async (req, res) => {
+    try {
+      const events = await storage.getEvents(req.params.conversationId);
+      res.json({ events });
+    } catch (err) {
+      res.status(500).json({ events: [], error: "Failed to load events" });
+    }
+  });
+
   app.post("/api/events", async (req, res) => {
     try {
       const { conversationId, eventType, questionId, sectionId, timeSpentMs, metadata } = req.body;

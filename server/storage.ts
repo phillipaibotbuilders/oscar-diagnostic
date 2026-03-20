@@ -1,6 +1,6 @@
 
 import { db } from "./db";
-import { conversations, messages, conversationEvents, type CreateConversationRequest, type Conversation, type Message } from "@shared/schema";
+import { conversations, messages, conversationEvents, type CreateConversationRequest, type Conversation, type Message, type ConversationEvent } from "@shared/schema";
 import { eq, asc, desc } from "drizzle-orm";
 
 export interface IStorage {
@@ -10,6 +10,7 @@ export interface IStorage {
   addMessage(conversationId: number, role: string, content: string): Promise<Message>;
   markConversationComplete(id: number): Promise<void>;
   getLatestCompletedConversation(): Promise<Conversation | undefined>;
+  getEvents(conversationId: string): Promise<ConversationEvent[]>;
   logEvent(event: {
     conversationId: string;
     eventType: string;
@@ -60,6 +61,14 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(conversations.createdAt))
       .limit(1);
     return conversation;
+  }
+
+  async getEvents(conversationId: string): Promise<ConversationEvent[]> {
+    return await db
+      .select()
+      .from(conversationEvents)
+      .where(eq(conversationEvents.conversationId, conversationId))
+      .orderBy(asc(conversationEvents.createdAt));
   }
 
   async logEvent(event: {

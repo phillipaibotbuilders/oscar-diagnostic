@@ -39,6 +39,7 @@ export const insertMessageSchema = createInsertSchema(messages).omit({ id: true,
 // === EXPLICIT API CONTRACT TYPES ===
 export type Conversation = typeof conversations.$inferSelect;
 export type Message = typeof messages.$inferSelect;
+export type ConversationEvent = typeof conversationEvents.$inferSelect;
 
 export type CreateConversationRequest = {
   title?: string;

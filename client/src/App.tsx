@@ -14,6 +14,7 @@ import AIRealityLanding from "@/pages/ai-reality-landing";
 import ImplementationBlueprint from "@/pages/implementation-blueprint";
 import GovernancePreparation from "@/pages/governance-preparation";
 import BookGovernanceBriefing from "@/pages/book-governance-briefing";
+import AdminSession from "@/pages/admin-session";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -30,6 +31,7 @@ function Router() {
       <Route path="/implementation-blueprint" component={ImplementationBlueprint} />
       <Route path="/governance-preparation" component={GovernancePreparation} />
       <Route path="/book-governance-briefing" component={BookGovernanceBriefing} />
+      <Route path="/admin/session/:conversationId" component={AdminSession} />
       <Route component={NotFound} />
     </Switch>
   );

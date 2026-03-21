@@ -76,10 +76,13 @@ export default function Welcome() {
             <span className="font-display font-bold text-2xl text-primary">O</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-bold font-display text-foreground mb-3 tracking-tight" data-testid="text-welcome-title">
-            Before we begin
+            Your diagnostic starts now
           </h1>
-          <p className="text-muted-foreground text-base sm:text-lg max-w-lg mx-auto leading-relaxed">
+          <p className="text-muted-foreground text-base sm:text-lg max-w-lg mx-auto leading-relaxed mb-2">
             This diagnostic operates under a different principle from most AI systems. Here is what to expect.
+          </p>
+          <p className="text-sm text-foreground/70 font-medium max-w-md mx-auto" data-testid="text-answer-guidance">
+            Answer directly. Don't overthink. Clarity comes from honesty.
           </p>
         </div>
 
@@ -149,7 +152,7 @@ export default function Welcome() {
                 </span>
               ) : (
                 <span className="flex items-center gap-2">
-                  I'm ready to begin
+                  Start Diagnostic
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </span>
               )}

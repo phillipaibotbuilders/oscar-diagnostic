@@ -39,17 +39,25 @@ export default function Landing() {
               A structured leadership diagnostic designed to assess your organisation's AI reality.
             </p>
 
+            <p className="text-sm text-muted-foreground/60 mb-6">
+              This is a structured diagnostic. Set aside 15–30 minutes.
+            </p>
+
             <Button
               onClick={handleView}
               size="lg"
               className="group text-lg px-8 py-6 rounded-xl shadow-lg shadow-primary/20"
-              data-testid="button-view-diagnostic"
+              data-testid="button-start-diagnostic"
             >
               <span className="flex items-center gap-2">
-                View Diagnostic
+                Start Diagnostic
                 <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </span>
             </Button>
+
+            <p className="text-xs text-muted-foreground/40 mt-4">
+              £397 diagnostic — full visibility into how decisions are actually being shaped
+            </p>
           </div>
         </motion.div>
       </div>

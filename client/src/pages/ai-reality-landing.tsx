@@ -338,6 +338,10 @@ export default function AIRealityLanding() {
             </div>
           </motion.div>
 
+          <p className="text-sm text-muted-foreground/60 mb-6" data-testid="text-access-confirmation">
+            You now have access. This diagnostic will show you what's actually happening inside your business.
+          </p>
+
           <Button
             onClick={handleBeginDiagnostic}
             size="lg"
@@ -345,7 +349,7 @@ export default function AIRealityLanding() {
             data-testid="button-begin-diagnostic"
           >
             <span className="flex items-center gap-2.5">
-              Begin Diagnostic
+              Start Diagnostic
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </span>
           </Button>

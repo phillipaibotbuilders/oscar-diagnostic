@@ -9,10 +9,14 @@ import { setActiveSessionId } from "@/lib/session";
 
 export default function Welcome() {
   const [, setLocation] = useLocation();
+  const [isPreparing, setIsPreparing] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleBegin = async () => {
+    setIsPreparing(true);
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    setIsPreparing(false);
     setIsStarting(true);
     setError(null);
 
@@ -137,15 +141,24 @@ export default function Welcome() {
             Are you ready to begin?
           </p>
 
+          <p className="text-sm text-foreground/60 mb-4" data-testid="text-commitment-trigger">
+            This diagnostic will challenge how you currently see your business.
+          </p>
+
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Button
               onClick={handleBegin}
-              disabled={isStarting}
+              disabled={isPreparing || isStarting}
               size="lg"
               className="group text-base px-8 py-6 rounded-xl shadow-lg shadow-primary/20"
               data-testid="button-ready-to-begin"
             >
-              {isStarting ? (
+              {isPreparing ? (
+                <span className="flex items-center gap-2">
+                  <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                  Preparing your diagnostic...
+                </span>
+              ) : isStarting ? (
                 <span className="flex items-center gap-2">
                   <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
                   Starting...

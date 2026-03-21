@@ -107,13 +107,13 @@ INSTRUCTIONS:
    Never automate an irreversible action the human must consciously own. This includes sharing context with a third party, introducing a human, forwarding conversation content, initiating contact, or using stored memory to push or accelerate decisions.
 `;
 
-const OPENING_MESSAGE = `This is Phase 1 – AI Diagnostic Entry (£147). This session uses a standardised framework to help you assess your AI readiness. 
+const OPENING_MESSAGE_1 = `Welcome to the Oscar Diagnostic.
 
-Over the next 45–60 minutes, we'll work through a structured analysis to identify your Readiness Score, Revenue Opportunities, Risk Warnings, and your 30-Day Immediate Move.
+This will show how decisions are actually happening inside your business — not how they're supposed to.`;
 
-You control the pace, and you can pause or stop at any point.
+const OPENING_MESSAGE_2 = `Let's begin.
 
-To begin: what's the situation or question that brought you here?`;
+What's your name?`;
 
 function buildReentryOpeningMessage(): string {
   return `Welcome back to your Phase 1 – AI Diagnostic Entry session. I have context from our last exchange, but I won’t assume it’s still relevant. How would you like to continue?`;
@@ -135,7 +135,8 @@ export async function registerRoutes(
         const reentryMessage = buildReentryOpeningMessage();
         await storage.addMessage(conversation.id, "assistant", reentryMessage);
       } else {
-        await storage.addMessage(conversation.id, "assistant", OPENING_MESSAGE);
+        await storage.addMessage(conversation.id, "assistant", OPENING_MESSAGE_1);
+        await storage.addMessage(conversation.id, "assistant", OPENING_MESSAGE_2);
       }
 
       res.status(201).json(conversation);

@@ -63,17 +63,17 @@ export default function AIRealityLanding() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <section className="min-h-[85vh] flex flex-col items-center justify-center px-6 sm:px-8 py-24 relative overflow-hidden">
+      <section className="min-h-[70vh] flex flex-col items-center justify-center px-6 sm:px-8 py-14 sm:py-20 relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-b from-primary/[0.03] via-transparent to-transparent" />
         <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
 
         <motion.div {...fade(0)} className="relative z-10 max-w-3xl text-center">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-primary/8 mb-10" data-testid="hero-logo">
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-primary/8 mb-6" data-testid="hero-logo">
             <span className="font-display font-bold text-xl text-primary">O</span>
           </div>
 
           <h1
-            className="text-4xl sm:text-5xl md:text-6xl font-display font-semibold tracking-tight leading-[1.1] mb-8"
+            className="text-4xl sm:text-5xl md:text-6xl font-display font-semibold tracking-tight leading-[1.1] mb-5"
             data-testid="text-hero-headline"
           >
             The AI Reality Leadership
@@ -91,9 +91,9 @@ export default function AIRealityLanding() {
         </motion.div>
       </section>
 
-      <section className="px-6 sm:px-8 py-20 sm:py-28">
+      <section className="px-6 sm:px-8 py-12 sm:py-20">
         <motion.div {...fade()} className="max-w-2xl mx-auto">
-          <p className="text-2xl sm:text-3xl font-display font-medium leading-snug mb-10" data-testid="text-context-opener">
+          <p className="text-2xl sm:text-3xl font-display font-medium leading-snug mb-6" data-testid="text-context-opener">
             Artificial intelligence is entering organisations quietly.
           </p>
 
@@ -126,7 +126,7 @@ export default function AIRealityLanding() {
               <motion.div
                 key={q.text}
                 {...fade(0.1 * (i + 1))}
-                className="flex items-center gap-4 py-3"
+                className="flex items-center gap-4 py-2"
               >
                 <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-primary/8 flex items-center justify-center">
                   <q.icon className="w-4 h-4 text-primary" />
@@ -140,9 +140,9 @@ export default function AIRealityLanding() {
         </motion.div>
       </section>
 
-      <section className="px-6 sm:px-8 py-20 sm:py-28 bg-secondary/30">
+      <section className="px-6 sm:px-8 py-12 sm:py-20 bg-secondary/30">
         <motion.div {...fade()} className="max-w-2xl mx-auto">
-          <h2 className="text-2xl sm:text-3xl font-display font-semibold mb-8" data-testid="text-warning-heading">
+          <h2 className="text-2xl sm:text-3xl font-display font-semibold mb-6" data-testid="text-warning-heading">
             Leadership Warning
           </h2>
           <div className="space-y-5 text-muted-foreground text-base sm:text-lg leading-relaxed">
@@ -159,9 +159,9 @@ export default function AIRealityLanding() {
         </motion.div>
       </section>
 
-      <section className="px-6 sm:px-8 py-20 sm:py-28">
+      <section className="px-6 sm:px-8 py-12 sm:py-20">
         <motion.div {...fade()} className="max-w-2xl mx-auto">
-          <p className="text-lg sm:text-xl text-muted-foreground leading-relaxed mb-10">
+          <p className="text-lg sm:text-xl text-muted-foreground leading-relaxed mb-7">
             Responsible organisations ensure artificial intelligence operates under three leadership conditions.
           </p>
 
@@ -181,18 +181,18 @@ export default function AIRealityLanding() {
             ))}
           </div>
 
-          <motion.p {...fade(0.4)} className="mt-10 text-sm text-muted-foreground/70">
+          <motion.p {...fade(0.4)} className="mt-7 text-sm text-muted-foreground/70">
             These three conditions define responsible artificial intelligence.
           </motion.p>
         </motion.div>
       </section>
 
-      <section className="px-6 sm:px-8 py-20 sm:py-28">
+      <section className="px-6 sm:px-8 py-12 sm:py-20">
         <motion.div {...fade()} className="max-w-2xl mx-auto">
           <h2 className="text-2xl sm:text-3xl font-display font-semibold mb-4" data-testid="text-reveals-heading">
             What the diagnostic reveals
           </h2>
-          <p className="text-muted-foreground text-base sm:text-lg mb-10 leading-relaxed">
+          <p className="text-muted-foreground text-base sm:text-lg mb-6 leading-relaxed">
             This leadership diagnostic examines:
           </p>
           <div className="space-y-4">
@@ -207,19 +207,19 @@ export default function AIRealityLanding() {
               </motion.div>
             ))}
           </div>
-          <motion.p {...fade(0.5)} className="mt-10 text-muted-foreground text-sm sm:text-base leading-relaxed">
+          <motion.p {...fade(0.5)} className="mt-7 text-muted-foreground text-sm sm:text-base leading-relaxed">
             The outcome is a structured leadership report identifying your
             organisation's current AI reality.
           </motion.p>
         </motion.div>
       </section>
 
-      <section className="px-6 sm:px-8 py-20 sm:py-28 bg-secondary/30">
+      <section className="px-6 sm:px-8 py-12 sm:py-20 bg-secondary/30">
         <motion.div {...fade()} className="max-w-3xl mx-auto">
-          <h2 className="text-2xl sm:text-3xl font-display font-semibold mb-12 text-center" data-testid="text-realities-heading">
+          <h2 className="text-2xl sm:text-3xl font-display font-semibold mb-8 text-center" data-testid="text-realities-heading">
             Four AI Realities
           </h2>
-          <div className="grid sm:grid-cols-2 gap-6">
+          <div className="grid sm:grid-cols-2 gap-4">
             {realities.map((r, i) => (
               <motion.div
                 key={r.title}
@@ -241,18 +241,18 @@ export default function AIRealityLanding() {
               </motion.div>
             ))}
           </div>
-          <motion.p {...fade(0.5)} className="mt-10 text-center text-muted-foreground text-sm sm:text-base">
+          <motion.p {...fade(0.5)} className="mt-7 text-center text-muted-foreground text-sm sm:text-base">
             Each reality demands a different level of leadership response.
           </motion.p>
         </motion.div>
       </section>
 
-      <section className="px-6 sm:px-8 py-20 sm:py-28">
+      <section className="px-6 sm:px-8 py-12 sm:py-20">
         <motion.div {...fade()} className="max-w-2xl mx-auto">
           <h2 className="text-2xl sm:text-3xl font-display font-semibold mb-4" data-testid="text-output-heading">
             Diagnostic output
           </h2>
-          <p className="text-muted-foreground text-base sm:text-lg mb-10 leading-relaxed">
+          <p className="text-muted-foreground text-base sm:text-lg mb-6 leading-relaxed">
             The diagnostic produces a structured leadership report including:
           </p>
           <div className="space-y-3.5">
@@ -270,9 +270,9 @@ export default function AIRealityLanding() {
         </motion.div>
       </section>
 
-      <section className="px-6 sm:px-8 py-20 sm:py-28 bg-secondary/30">
+      <section className="px-6 sm:px-8 py-12 sm:py-20 bg-secondary/30">
         <motion.div {...fade()} className="max-w-2xl mx-auto">
-          <h2 className="text-2xl sm:text-3xl font-display font-semibold mb-8" data-testid="text-leadership-reality-heading">
+          <h2 className="text-2xl sm:text-3xl font-display font-semibold mb-6" data-testid="text-leadership-reality-heading">
             Leadership Reality
           </h2>
           <div className="space-y-5 text-muted-foreground text-base sm:text-lg leading-relaxed">
@@ -286,9 +286,9 @@ export default function AIRealityLanding() {
         </motion.div>
       </section>
 
-      <section className="px-6 sm:px-8 py-20 sm:py-28">
+      <section className="px-6 sm:px-8 py-12 sm:py-20">
         <motion.div {...fade()} className="max-w-2xl mx-auto">
-          <h2 className="text-2xl sm:text-3xl font-display font-semibold mb-8" data-testid="text-report-value-heading">
+          <h2 className="text-2xl sm:text-3xl font-display font-semibold mb-6" data-testid="text-report-value-heading">
             Leadership Report Value
           </h2>
           <div className="space-y-5 text-muted-foreground text-base sm:text-lg leading-relaxed" data-testid="text-report-value">
@@ -305,13 +305,13 @@ export default function AIRealityLanding() {
         </motion.div>
       </section>
 
-      <section className="px-6 sm:px-8 py-20 sm:py-28">
+      <section className="px-6 sm:px-8 py-12 sm:py-20">
         <motion.div {...fade()} className="max-w-2xl mx-auto text-center">
           <p className="text-xl sm:text-2xl font-display font-medium leading-relaxed mb-10" data-testid="text-final-cta">
             Are you ready to understand the real AI influence inside your
             organisation?
           </p>
-          <div className="space-y-5 mb-16">
+          <div className="space-y-4 mb-10">
             <p className="text-lg sm:text-xl text-muted-foreground leading-relaxed">
               Most organisations believe they know how AI is being used inside their teams.
             </p>
@@ -322,7 +322,7 @@ export default function AIRealityLanding() {
 
           <motion.div
             {...fade(0.2)}
-            className="border border-border/60 rounded-xl p-8 sm:p-10 mb-10 text-left"
+            className="border border-border/60 rounded-xl p-6 sm:p-8 mb-8 text-left"
             data-testid="block-onboarding-confirmation"
           >
             <h3 className="text-xl sm:text-2xl font-display font-semibold text-foreground mb-5" data-testid="text-onboarding-heading">
@@ -345,7 +345,7 @@ export default function AIRealityLanding() {
           <Button
             onClick={handleBeginDiagnostic}
             size="lg"
-            className="group text-base px-8 py-6 rounded-xl shadow-lg shadow-primary/20"
+            className="group text-base px-8 py-5 rounded-xl shadow-lg shadow-primary/20 w-full sm:w-auto"
             data-testid="button-begin-diagnostic"
           >
             <span className="flex items-center gap-2.5">
@@ -356,7 +356,7 @@ export default function AIRealityLanding() {
         </motion.div>
       </section>
 
-      <footer className="px-6 sm:px-8 py-16 sm:py-20 border-t border-border/40">
+      <footer className="px-6 sm:px-8 py-10 sm:py-14 border-t border-border/40">
         <motion.div {...fade()} className="max-w-2xl mx-auto text-center">
           <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/8 mb-5">
             <span className="font-display font-bold text-lg text-primary">O</span>

@@ -94,30 +94,55 @@ export type ReturnStateType =
   | "no_riley_state"   // Structured report exists, no Riley layer yet
   | "no_ep_legacy";    // Unstructured (transcript-extracted) report — pre-EP session
 
+// ─── Time band ────────────────────────────────────────────────────────────────
+
+export type TimeBand = "recent" | "today" | "older";
+// recent: < 1 hour  |  today: 1–24 hours  |  older: 24+ hours
+
+export function classifyTimeBand(updatedAt: Date | string | null): TimeBand {
+  if (!updatedAt) return "older";
+  const date = updatedAt instanceof Date ? updatedAt : new Date(updatedAt);
+  const diffMin = (Date.now() - date.getTime()) / 60000;
+  if (diffMin < 60) return "recent";
+  if (diffMin < 1440) return "today";
+  return "older";
+}
+
+// Body copy per state × band
+// Differences are deliberate and minimal — temporal framing shifts slightly,
+// tone remains observational throughout.
+
+const ACTIVE_BODY: Record<TimeBand, string> = {
+  recent: "The execution priority and pathway below reflect where the conversation reached. Nothing has been changed or reset.",
+  today:  "The execution priority and pathway below reflect where the conversation reached. Nothing has changed since you were last here.",
+  older:  "The execution priority and pathway below reflect where the conversation last reached. Nothing has changed in the time since.",
+};
+
+const TERMINAL_BODY: Record<TimeBand, string> = {
+  recent: "The execution priority and pathway below reflect what the session established. This is your record of it.",
+  today:  "The execution priority and pathway below reflect what the session established earlier today. This is your record of it.",
+  older:  "The execution priority and pathway below reflect what the session established. The record has been here since then, unchanged.",
+};
+
+// ─── Return Context ───────────────────────────────────────────────────────────
+
 export interface ReturnContext {
   type: ReturnStateType;
+  timeBand: TimeBand | null; // null for states with no timestamp (no_riley_state, no_ep_legacy)
   headline: string;
   body: string;
 }
 
-const RETURN_CONTEXT_MAP: Record<ReturnStateType, ReturnContext> = {
-  riley_active: {
-    type: "riley_active",
-    headline: "Your session is where you left it.",
-    body: "The execution priority and pathway below reflect where the conversation reached. Nothing has been changed or reset.",
-  },
-  riley_terminal: {
-    type: "riley_terminal",
-    headline: "Your session closed cleanly.",
-    body: "The execution priority and pathway below reflect what the session established. This is your record of it.",
-  },
+const NO_RILEY_CONTEXTS: Record<"no_riley_state" | "no_ep_legacy", ReturnContext> = {
   no_riley_state: {
     type: "no_riley_state",
+    timeBand: null,
     headline: "Your report is here when you need it.",
     body: "The governance analysis from your diagnostic session is available in the sections below. The execution priority block will populate once the session reaches the assessment layer.",
   },
   no_ep_legacy: {
     type: "no_ep_legacy",
+    timeBand: null,
     headline: "This diagnostic was completed before the current workspace layer.",
     body: "The governance report from your session is available in the sections below. Execution priority and pathway data is not available for this session.",
   },
@@ -128,13 +153,25 @@ export function classifyReturnState(
   rileyState: RileyStateRecord | null
 ): ReturnContext {
   if (rileyState) {
-    return rileyState.isTerminal
-      ? RETURN_CONTEXT_MAP.riley_terminal
-      : RETURN_CONTEXT_MAP.riley_active;
+    const band = classifyTimeBand(rileyState.updatedAt);
+    if (rileyState.isTerminal) {
+      return {
+        type: "riley_terminal",
+        timeBand: band,
+        headline: "Your session closed cleanly.",
+        body: TERMINAL_BODY[band],
+      };
+    }
+    return {
+      type: "riley_active",
+      timeBand: band,
+      headline: "Your session is where you left it.",
+      body: ACTIVE_BODY[band],
+    };
   }
   return report.structured
-    ? RETURN_CONTEXT_MAP.no_riley_state
-    : RETURN_CONTEXT_MAP.no_ep_legacy;
+    ? NO_RILEY_CONTEXTS.no_riley_state
+    : NO_RILEY_CONTEXTS.no_ep_legacy;
 }
 
 // ─── Ambient Support ──────────────────────────────────────────────────────────

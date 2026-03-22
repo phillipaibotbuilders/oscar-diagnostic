@@ -1,4 +1,4 @@
-import type { ReturnContext, ReturnStateType } from "@/lib/workspace-view-model";
+import type { ReturnContext, ReturnStateType, TimeBand } from "@/lib/workspace-view-model";
 
 const STATE_STYLES: Record<ReturnStateType, { container: string; eyebrowColor: string; eyebrow: string }> = {
   riley_active: {
@@ -35,6 +35,7 @@ export function ReturnContextBanner({ vm }: Props) {
       className={`rounded-lg px-5 py-4 ${styles.container}`}
       data-testid="banner-return-context"
       data-return-state={vm.type}
+      data-time-band={vm.timeBand ?? "none"}
     >
       <p className={`text-[10px] font-semibold uppercase tracking-widest mb-1.5 ${styles.eyebrowColor}`}>
         {styles.eyebrow}

@@ -5,6 +5,8 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import { openai } from "./replit_integrations/image/client";
+import { orchestrate } from "./modules/riley";
+import type { RileyInput } from "./modules/riley";
 
 const SYSTEM_PROMPT = `You are Oscar (Open Diagnostic), an AI diagnostic tool.
 Your goal is to help the user navigate Phase 1 – AI Diagnostic Entry (£147).
@@ -255,6 +257,36 @@ export async function registerRoutes(
       // swallow — never let telemetry errors reach the caller
     }
     res.json({ ok: true });
+  });
+
+  // ── RILEY RESPONSE LAYER ────────────────────────────────────────────────────
+  // POST /api/riley/respond
+  // Triggered immediately after Mini-Radar completion.
+  // Accepts RileyInput, returns a deterministic outcome-specific response + 3 options.
+  // No CRM, no booking logic, no pricing — continuation layer only.
+  app.post("/api/riley/respond", (req, res) => {
+    try {
+      const input = req.body as RileyInput;
+
+      if (
+        typeof input?.conversationId !== "number" ||
+        !["A", "B", "C"].includes(input?.outcome)
+      ) {
+        return res.status(400).json({
+          error: "conversationId (number) and outcome ('A' | 'B' | 'C') are required",
+        });
+      }
+
+      if (!input.commercial || typeof input.commercial !== "object") {
+        return res.status(400).json({ error: "commercial field is required" });
+      }
+
+      const result = orchestrate(input);
+      res.json(result);
+    } catch (err: any) {
+      console.error("[RILEY] orchestrator error:", err);
+      res.status(500).json({ error: err.message || "Riley orchestrator error" });
+    }
   });
 
   return httpServer;

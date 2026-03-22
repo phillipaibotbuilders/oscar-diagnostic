@@ -384,6 +384,20 @@ export default function Report() {
           </Link>
         </motion.div>
 
+        <motion.div {...fade(0.72)} className="pt-2 pb-2 text-center" data-testid="block-workspace-entry">
+          <p className="text-xs text-muted-foreground/60 mb-1.5">
+            Your execution priority and pathway are in the workspace.
+          </p>
+          <Link href={`/workspace/${id}`}>
+            <a
+              className="text-xs text-primary hover:text-primary/75 font-medium transition-colors"
+              data-testid="link-open-workspace"
+            >
+              Open workspace →
+            </a>
+          </Link>
+        </motion.div>
+
         <motion.div {...fade(0.75)} className="pt-6 pb-8">
           <div className="text-center">
             <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/8 mb-3">

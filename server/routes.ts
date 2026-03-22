@@ -5,8 +5,8 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import { openai } from "./replit_integrations/image/client";
-import { orchestrate, routeChoice } from "./modules/riley";
-import type { RileyInput, RileyChoiceInput } from "./modules/riley";
+import { orchestrate, routeChoice, routeContinuation, getRileyState, upsertRileyState } from "./modules/riley";
+import type { RileyInput, RileyChoiceInput, RileyContinuationInput } from "./modules/riley";
 
 const SYSTEM_PROMPT = `You are Oscar (Open Diagnostic), an AI diagnostic tool.
 Your goal is to help the user navigate Phase 1 – AI Diagnostic Entry (£147).
@@ -291,31 +291,127 @@ export async function registerRoutes(
 
   // ── RILEY CHOICE RESPONSE LAYER ─────────────────────────────────────────────
   // POST /api/riley/choice
-  // Triggered when user selects one of the 3 Riley options.
+  // Triggered when user selects one of the 3 Riley options (A / B / C).
   // Returns the deterministic next response for that outcome × choice path.
   // 9 paths total (A-A, A-B, A-C, B-A, B-B, B-C, C-A, C-B, C-C).
   // isTerminal: true for all "Leave it here" paths.
-  app.post("/api/riley/choice", (req, res) => {
+  //
+  // State guards:
+  //   — If a persisted state is TERMINAL → 422 (session concluded)
+  //   — If persisted outcome ≠ requested outcome → 409 (out-of-sequence)
+  //   — Repeated identical submission → idempotent (processes normally, deterministic result)
+  app.post("/api/riley/choice", async (req, res) => {
     try {
       const input = req.body as RileyChoiceInput;
 
       if (typeof input?.conversationId !== "number") {
         return res.status(400).json({ error: "conversationId (number) is required" });
       }
-
       if (!["A", "B", "C"].includes(input?.outcome)) {
         return res.status(400).json({ error: "outcome must be 'A', 'B', or 'C'" });
       }
-
       if (!["A", "B", "C"].includes(input?.choice)) {
         return res.status(400).json({ error: "choice must be 'A', 'B', or 'C'" });
       }
 
+      // ── Transition guards ──────────────────────────────────────────────────
+      const existing = await getRileyState(input.conversationId);
+
+      if (existing?.isTerminal) {
+        return res.status(422).json({
+          error: "riley.state.terminal — this session has concluded; no further transitions allowed",
+        });
+      }
+
+      if (existing && existing.outcome !== input.outcome) {
+        return res.status(409).json({
+          error: `riley.state.out_of_sequence — outcome mismatch (persisted: ${existing.outcome}, requested: ${input.outcome})`,
+        });
+      }
+
+      // ── Route + persist ────────────────────────────────────────────────────
       const result = routeChoice(input);
+
+      await upsertRileyState({
+        conversationId: input.conversationId,
+        nextStateKey: result.nextStateKey,
+        outcome: input.outcome,
+        latestChoice: input.choice,
+        isTerminal: result.isTerminal,
+      });
+
       res.json(result);
     } catch (err: any) {
       console.error("[RILEY] choice router error:", err);
       res.status(500).json({ error: err.message || "Riley choice router error" });
+    }
+  });
+
+  // ── RILEY CONTINUATION LAYER ─────────────────────────────────────────────
+  // POST /api/riley/continuation
+  // Handles nested sub-choices returned inside options[] on preview_shown states.
+  // Currently only active state: riley.outcome_a.choice_b.preview_shown
+  //   continuationKey "continue" → begin detailed walkthrough
+  //   continuationKey "leave"    → graceful close (isTerminal: true)
+  //
+  // State guards:
+  //   — No persisted state → 422 (must have called /choice first)
+  //   — isTerminal → 422 (session concluded)
+  //   — stateKey mismatch → 409 (caller is out of sync with server state)
+  app.post("/api/riley/continuation", async (req, res) => {
+    try {
+      const input = req.body as RileyContinuationInput;
+
+      if (typeof input?.conversationId !== "number") {
+        return res.status(400).json({ error: "conversationId (number) is required" });
+      }
+      if (!input?.stateKey || typeof input.stateKey !== "string") {
+        return res.status(400).json({ error: "stateKey (string) is required" });
+      }
+      if (!input?.continuationKey || typeof input.continuationKey !== "string") {
+        return res.status(400).json({ error: "continuationKey (string) is required" });
+      }
+
+      // ── Transition guards ──────────────────────────────────────────────────
+      const existing = await getRileyState(input.conversationId);
+
+      if (!existing) {
+        return res.status(422).json({
+          error: "riley.state.not_found — no state persisted for this conversation; call /api/riley/choice first",
+        });
+      }
+
+      if (existing.isTerminal) {
+        return res.status(422).json({
+          error: "riley.state.terminal — this session has concluded; no further transitions allowed",
+        });
+      }
+
+      if (existing.nextStateKey !== input.stateKey) {
+        return res.status(409).json({
+          error: `riley.state.stale — stateKey mismatch (server: ${existing.nextStateKey}, provided: ${input.stateKey})`,
+        });
+      }
+
+      // ── Route + persist ────────────────────────────────────────────────────
+      const routeResult = routeContinuation(input);
+
+      if (!routeResult.ok) {
+        return res.status(routeResult.status).json({ error: routeResult.error });
+      }
+
+      await upsertRileyState({
+        conversationId: input.conversationId,
+        nextStateKey: routeResult.output.nextStateKey,
+        outcome: existing.outcome,
+        latestChoice: existing.latestChoice,
+        isTerminal: routeResult.output.isTerminal,
+      });
+
+      res.json(routeResult.output);
+    } catch (err: any) {
+      console.error("[RILEY] continuation error:", err);
+      res.status(500).json({ error: err.message || "Riley continuation error" });
     }
   });
 

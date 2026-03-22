@@ -1,5 +1,6 @@
 
 import { pgTable, text, serial, integer, boolean, timestamp, uuid, jsonb, index } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -31,6 +32,18 @@ export const conversationEvents = pgTable("conversation_events", {
 }, (table) => [
   index("idx_conversation_events_conversation_id").on(table.conversationId),
 ]);
+
+// Riley state — one row per conversation, upserted on each choice/continuation
+export const rileyState = pgTable("riley_state", {
+  conversationId: integer("conversation_id").primaryKey(),
+  nextStateKey: text("next_state_key").notNull(),
+  outcome: text("outcome").notNull(),
+  latestChoice: text("latest_choice"),
+  isTerminal: boolean("is_terminal").notNull().default(false),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export type RileyStateRecord = typeof rileyState.$inferSelect;
 
 // === BASE SCHEMAS ===
 export const insertConversationSchema = createInsertSchema(conversations).omit({ id: true, createdAt: true });

@@ -36,8 +36,8 @@ export function handleOutcomeAChoices(input: RileyChoiceInput): RileyChoiceOutpu
           "joins between them visible. The diagnostic suggests yours is close to being there.\n\n" +
           "Do you want to work through where the joins are currently unclear?",
         options: [
-          { key: "A", label: "Yes — walk me through it" },
-          { key: "B", label: "Leave it here for now" },
+          { key: "continue", label: "Yes — walk me through it" },
+          { key: "leave", label: "Leave it here for now" },
         ],
         nextStateKey: "riley.outcome_a.choice_b.preview_shown",
         isTerminal: false,

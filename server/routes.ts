@@ -5,8 +5,8 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import { openai } from "./replit_integrations/image/client";
-import { orchestrate } from "./modules/riley";
-import type { RileyInput } from "./modules/riley";
+import { orchestrate, routeChoice } from "./modules/riley";
+import type { RileyInput, RileyChoiceInput } from "./modules/riley";
 
 const SYSTEM_PROMPT = `You are Oscar (Open Diagnostic), an AI diagnostic tool.
 Your goal is to help the user navigate Phase 1 – AI Diagnostic Entry (£147).
@@ -286,6 +286,36 @@ export async function registerRoutes(
     } catch (err: any) {
       console.error("[RILEY] orchestrator error:", err);
       res.status(500).json({ error: err.message || "Riley orchestrator error" });
+    }
+  });
+
+  // ── RILEY CHOICE RESPONSE LAYER ─────────────────────────────────────────────
+  // POST /api/riley/choice
+  // Triggered when user selects one of the 3 Riley options.
+  // Returns the deterministic next response for that outcome × choice path.
+  // 9 paths total (A-A, A-B, A-C, B-A, B-B, B-C, C-A, C-B, C-C).
+  // isTerminal: true for all "Leave it here" paths.
+  app.post("/api/riley/choice", (req, res) => {
+    try {
+      const input = req.body as RileyChoiceInput;
+
+      if (typeof input?.conversationId !== "number") {
+        return res.status(400).json({ error: "conversationId (number) is required" });
+      }
+
+      if (!["A", "B", "C"].includes(input?.outcome)) {
+        return res.status(400).json({ error: "outcome must be 'A', 'B', or 'C'" });
+      }
+
+      if (!["A", "B", "C"].includes(input?.choice)) {
+        return res.status(400).json({ error: "choice must be 'A', 'B', or 'C'" });
+      }
+
+      const result = routeChoice(input);
+      res.json(result);
+    } catch (err: any) {
+      console.error("[RILEY] choice router error:", err);
+      res.status(500).json({ error: err.message || "Riley choice router error" });
     }
   });
 

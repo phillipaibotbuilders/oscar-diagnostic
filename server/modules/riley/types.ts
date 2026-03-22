@@ -31,3 +31,21 @@ export type RileyOutput = {
   conversationId: number;
   outcome: OutcomeKey;
 } & RileyHandlerOutput;
+
+// ── Choice Layer ────────────────────────────────────────────────────────────
+
+export type RileyChoiceInput = {
+  conversationId: number;
+  outcome: OutcomeKey;  // which Riley outcome was assigned (A / B / C)
+  choice: OutcomeKey;   // which option the user selected (A / B / C)
+};
+
+export type RileyChoiceOutput = {
+  conversationId: number;
+  outcome: OutcomeKey;
+  choice: OutcomeKey;
+  message: string;
+  options?: RileyOption[];  // present only when the path continues with a next step
+  nextStateKey: string;
+  isTerminal: boolean;      // true for "Leave it here" paths — no further action expected
+};

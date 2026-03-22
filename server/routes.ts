@@ -259,6 +259,27 @@ export async function registerRoutes(
     res.json({ ok: true });
   });
 
+  // ── RILEY STATE READ ─────────────────────────────────────────────────────────
+  // GET /api/riley/state/:conversationId
+  // Returns the persisted Riley state for the workspace surface.
+  // Returns 404 if no state exists for this conversation.
+  app.get("/api/riley/state/:conversationId", async (req, res) => {
+    try {
+      const conversationId = Number(req.params.conversationId);
+      if (isNaN(conversationId)) {
+        return res.status(400).json({ error: "conversationId must be a number" });
+      }
+      const state = await getRileyState(conversationId);
+      if (!state) {
+        return res.status(404).json({ error: "riley.state.not_found" });
+      }
+      res.json(state);
+    } catch (err: any) {
+      console.error("[RILEY] state read error:", err);
+      res.status(500).json({ error: err.message || "Riley state read error" });
+    }
+  });
+
   // ── RILEY RESPONSE LAYER ────────────────────────────────────────────────────
   // POST /api/riley/respond
   // Triggered immediately after Mini-Radar completion.

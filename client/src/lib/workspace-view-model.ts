@@ -86,6 +86,57 @@ function formatUpdatedAt(d: Date | string): string {
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
+// ─── Return State ─────────────────────────────────────────────────────────────
+
+export type ReturnStateType =
+  | "riley_active"     // Riley state exists, isTerminal: false — session in progress
+  | "riley_terminal"   // Riley state exists, isTerminal: true  — session closed cleanly
+  | "no_riley_state"   // Structured report exists, no Riley layer yet
+  | "no_ep_legacy";    // Unstructured (transcript-extracted) report — pre-EP session
+
+export interface ReturnContext {
+  type: ReturnStateType;
+  headline: string;
+  body: string;
+}
+
+const RETURN_CONTEXT_MAP: Record<ReturnStateType, ReturnContext> = {
+  riley_active: {
+    type: "riley_active",
+    headline: "Your session is where you left it.",
+    body: "The execution priority and pathway below reflect where the conversation reached. Nothing has been changed or reset.",
+  },
+  riley_terminal: {
+    type: "riley_terminal",
+    headline: "Your session closed cleanly.",
+    body: "The execution priority and pathway below reflect what the session established. This is your record of it.",
+  },
+  no_riley_state: {
+    type: "no_riley_state",
+    headline: "Your report is here when you need it.",
+    body: "The governance analysis from your diagnostic session is available in the sections below. The execution priority block will populate once the session reaches the assessment layer.",
+  },
+  no_ep_legacy: {
+    type: "no_ep_legacy",
+    headline: "This diagnostic was completed before the current workspace layer.",
+    body: "The governance report from your session is available in the sections below. Execution priority and pathway data is not available for this session.",
+  },
+};
+
+export function classifyReturnState(
+  report: ReportData,
+  rileyState: RileyStateRecord | null
+): ReturnContext {
+  if (rileyState) {
+    return rileyState.isTerminal
+      ? RETURN_CONTEXT_MAP.riley_terminal
+      : RETURN_CONTEXT_MAP.riley_active;
+  }
+  return report.structured
+    ? RETURN_CONTEXT_MAP.no_riley_state
+    : RETURN_CONTEXT_MAP.no_ep_legacy;
+}
+
 // ─── Ambient Support ──────────────────────────────────────────────────────────
 
 export type AmbientTone = "confident" | "grounded" | "supportive" | "neutral";
@@ -96,7 +147,8 @@ export interface AmbientSupportVM {
   tone: AmbientTone;
 }
 
-const AMBIENT_COPY: Record<OutcomeKey, AmbientSupportVM> = {
+// Active-session ambient copy: forward-looking, oriented to next action
+const AMBIENT_ACTIVE: Record<OutcomeKey, AmbientSupportVM> = {
   A: {
     headline: "The picture is clear enough to move.",
     body: "The diagnostic has found that your foundations are sufficiently stable. The priority is working through the execution sequence — starting at the first join that isn't visible yet. This is not a planning exercise. It is an execution one.",
@@ -114,11 +166,39 @@ const AMBIENT_COPY: Record<OutcomeKey, AmbientSupportVM> = {
   },
 };
 
+// Terminal-session ambient copy: backward-looking, acknowledges the close
+const AMBIENT_TERMINAL: Record<OutcomeKey, AmbientSupportVM> = {
+  A: {
+    headline: "The execution sequence was recorded.",
+    body: "The session established the priority clearly. The pathway steps below are what was identified during the conversation. The record is here when you return to it.",
+    tone: "confident",
+  },
+  B: {
+    headline: "The sequence was identified.",
+    body: "The session established the three foundational priorities and the order they need to be addressed. That record is here. When you return to this, the starting point is already clear.",
+    tone: "grounded",
+  },
+  C: {
+    headline: "The starting point was identified.",
+    body: "The session established what needs to come first. The three orienting questions below are what the diagnostic found. The record is here when you return to it.",
+    tone: "supportive",
+  },
+};
+
 const AMBIENT_FALLBACK: AmbientSupportVM = {
   headline: "Your diagnostic is complete.",
   body: "The full governance analysis is available in the report below. Review the sections for the detailed breakdown of signals, risk domains, and recommended actions.",
   tone: "neutral",
 };
+
+function resolveAmbientCopy(
+  outcome: OutcomeKey | null,
+  isTerminal: boolean
+): AmbientSupportVM {
+  if (!outcome) return AMBIENT_FALLBACK;
+  const source = isTerminal ? AMBIENT_TERMINAL : AMBIENT_ACTIVE;
+  return source[outcome] ?? AMBIENT_FALLBACK;
+}
 
 // ─── Report Sections ──────────────────────────────────────────────────────────
 
@@ -156,6 +236,7 @@ function sectionHasContent(field: keyof ReportData | null, report: ReportData): 
 
 export interface WorkspaceViewModel {
   conversationId: number;
+  returnContext: ReturnContext;
   executionPriority: ExecutionPriorityVM | null;
   stateAnchor: StateAnchorVM | null;
   ambientSupport: AmbientSupportVM;
@@ -168,7 +249,10 @@ export function buildWorkspaceViewModel(
   rileyState: RileyStateRecord | null
 ): WorkspaceViewModel {
   const outcome = rileyState?.outcome as OutcomeKey | null;
+  const isTerminal = rileyState?.isTerminal ?? false;
   const meta = outcome && OUTCOME_META[outcome] ? OUTCOME_META[outcome] : null;
+
+  const returnContext = classifyReturnState(report, rileyState);
 
   const executionPriority: ExecutionPriorityVM | null = meta && outcome
     ? {
@@ -176,7 +260,7 @@ export function buildWorkspaceViewModel(
         label: meta.label,
         sublabel: meta.sublabel,
         pathway: meta.pathway,
-        isTerminal: rileyState?.isTerminal ?? false,
+        isTerminal,
         currentStateKey: rileyState?.nextStateKey ?? "",
         latestChoice: rileyState?.latestChoice ?? null,
       }
@@ -186,15 +270,14 @@ export function buildWorkspaceViewModel(
     ? {
         outcome,
         currentStateKey: rileyState.nextStateKey,
-        isTerminal: rileyState.isTerminal,
+        isTerminal,
         latestChoice: rileyState.latestChoice ?? null,
         updatedAt: formatUpdatedAt(rileyState.updatedAt),
         readableState: formatStateKey(rileyState.nextStateKey),
       }
     : null;
 
-  const ambientSupport: AmbientSupportVM =
-    outcome && AMBIENT_COPY[outcome] ? AMBIENT_COPY[outcome] : AMBIENT_FALLBACK;
+  const ambientSupport = resolveAmbientCopy(outcome, isTerminal);
 
   const reportSections: ReportSectionVM[] = REPORT_SECTION_DEFS.map((def) => ({
     id: def.id,
@@ -205,6 +288,7 @@ export function buildWorkspaceViewModel(
 
   return {
     conversationId: report.conversationId,
+    returnContext,
     executionPriority,
     stateAnchor,
     ambientSupport,

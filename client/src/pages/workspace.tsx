@@ -9,9 +9,11 @@ import { ExecutionPriorityBlock } from "@/components/workspace/ExecutionPriority
 import { ReportSectionsList } from "@/components/workspace/ReportSectionsList";
 import { StateAnchorPanel } from "@/components/workspace/StateAnchorPanel";
 import { AmbientSupportPanel } from "@/components/workspace/AmbientSupportPanel";
+import { ReturnContextBanner } from "@/components/workspace/ReturnContextBanner";
 import { RileyResumePanel } from "@/components/workspace/RileyResumePanel";
 import { OscarClarifierPanel } from "@/components/workspace/OscarClarifierPanel";
 import type { RileyStateRecord } from "@shared/schema";
+import type { ReturnContext } from "@/lib/workspace-view-model";
 
 // ─── Data fetching ─────────────────────────────────────────────────────────────
 
@@ -117,7 +119,22 @@ function WorkspaceHeader({ conversationId }: { conversationId: number }) {
 
 // ─── No-EP fallback ────────────────────────────────────────────────────────────
 
-function NoExecutionPriorityNote({ conversationId }: { conversationId: number }) {
+const NO_EP_COPY: Record<string, string> = {
+  no_riley_state:
+    "The execution priority and pathway will appear here once the session has reached the assessment layer. The governance report is available below.",
+  no_ep_legacy:
+    "This session was completed before the execution priority layer was available. The governance report below contains the full diagnostic output.",
+};
+
+function NoExecutionPriorityNote({
+  conversationId,
+  returnState,
+}: {
+  conversationId: number;
+  returnState: ReturnContext["type"];
+}) {
+  const body = NO_EP_COPY[returnState] ?? NO_EP_COPY.no_riley_state;
+
   return (
     <div
       className="rounded-xl border border-border/60 bg-muted/30 p-6"
@@ -126,11 +143,7 @@ function NoExecutionPriorityNote({ conversationId }: { conversationId: number })
       <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-2">
         Execution Priority
       </p>
-      <p className="text-sm text-muted-foreground leading-relaxed">
-        No Riley session state has been recorded for this conversation yet.
-        The execution priority and pathway will appear here once the Riley
-        diagnostic layer has been completed.
-      </p>
+      <p className="text-sm text-muted-foreground leading-relaxed">{body}</p>
       <Link href={`/report/${conversationId}`}>
         <a className="inline-block mt-4 text-xs text-primary hover:text-primary/80 font-medium transition-colors">
           View governance report →
@@ -182,11 +195,17 @@ export default function PostDiagnosticWorkspacePage() {
       header={<WorkspaceHeader conversationId={id} />}
       main={
         <>
+          {/* Return state context — always shown, state-differentiated */}
+          <ReturnContextBanner vm={vm.returnContext} />
+
           {/* EP + Pathway — combined visual container */}
           {vm.executionPriority ? (
             <ExecutionPriorityBlock vm={vm.executionPriority} />
           ) : (
-            <NoExecutionPriorityNote conversationId={id} />
+            <NoExecutionPriorityNote
+              conversationId={id}
+              returnState={vm.returnContext.type}
+            />
           )}
 
           {/* Report sections index */}

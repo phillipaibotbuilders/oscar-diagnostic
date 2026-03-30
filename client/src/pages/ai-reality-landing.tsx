@@ -79,7 +79,7 @@ export default function AIRealityLanding() {
         data-testid={testId}
       >
         <span className="flex items-center justify-center gap-2.5">
-          Begin Diagnostic — £397
+          Begin Diagnostic
           <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
         </span>
       </Button>
@@ -99,13 +99,16 @@ export default function AIRealityLanding() {
             className="text-2xl sm:text-3xl font-display font-semibold tracking-tight mb-3"
             data-testid="text-entry-headline"
           >
-            You're Exactly Where You Need to Be
+            You've Taken the First Step — Now We Do This Properly
           </h2>
           <p className="text-base text-muted-foreground leading-relaxed mb-3" data-testid="text-entry-subtext">
             You've taken the correct first step. This diagnostic will show how decisions are actually happening inside your organisation — before anything changes.
           </p>
           <p className="text-sm text-muted-foreground/60" data-testid="text-entry-clarity">
             Nothing will be implemented. Nothing will change. This is purely clarity.
+          </p>
+          <p className="text-sm text-muted-foreground/60 mt-2" data-testid="text-entry-control">
+            You remain in control at every stage.
           </p>
         </motion.div>
       </section>
@@ -155,7 +158,14 @@ export default function AIRealityLanding() {
           className="text-sm text-muted-foreground/70"
           data-testid="text-duration"
         >
-          This takes around 20–30 minutes. You can complete it in one sitting, or return at any time.
+          Set aside around 40–45 minutes. Not for speed — but for clarity.
+        </motion.p>
+        <motion.p
+          {...fade(0.1)}
+          className="text-sm text-muted-foreground/60 mt-3"
+          data-testid="text-guidance-signal"
+        >
+          You'll be guided through this step-by-step. You won't need to figure anything out alone.
         </motion.p>
       </div>
 

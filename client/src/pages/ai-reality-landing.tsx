@@ -69,6 +69,9 @@ export default function AIRealityLanding() {
 
   const CtaBlock = ({ testId }: { testId: string }) => (
     <div className="text-center">
+      <p className="text-sm text-muted-foreground/60 mb-4" data-testid="text-momentum-signal">
+        You'll receive a structured outcome — not generic advice.
+      </p>
       <Button
         onClick={handleBeginDiagnostic}
         size="lg"
@@ -76,18 +79,36 @@ export default function AIRealityLanding() {
         data-testid={testId}
       >
         <span className="flex items-center justify-center gap-2.5">
-          Start your diagnostic — £397
+          Begin Diagnostic — £397
           <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
         </span>
       </Button>
       <p className="text-xs text-muted-foreground/50 mt-3">
-        One diagnostic. One clear picture. One decision.
+        Self-serve… but supported.
       </p>
     </div>
   );
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+
+      {/* ── ENTRY CONFIRMATION ────────────────────────────────── */}
+      <section className="px-6 sm:px-8 pt-12 pb-8 text-center" data-testid="block-entry-confirmation">
+        <motion.div {...fade(0)} className="max-w-2xl mx-auto">
+          <h2
+            className="text-2xl sm:text-3xl font-display font-semibold tracking-tight mb-3"
+            data-testid="text-entry-headline"
+          >
+            You're Exactly Where You Need to Be
+          </h2>
+          <p className="text-base text-muted-foreground leading-relaxed mb-3" data-testid="text-entry-subtext">
+            You've taken the correct first step. This diagnostic will show how decisions are actually happening inside your organisation — before anything changes.
+          </p>
+          <p className="text-sm text-muted-foreground/60" data-testid="text-entry-clarity">
+            Nothing will be implemented. Nothing will change. This is purely clarity.
+          </p>
+        </motion.div>
+      </section>
 
       {/* ── HERO ──────────────────────────────────────────────── */}
       <section className="min-h-[70vh] flex flex-col items-center justify-center px-6 sm:px-8 py-14 sm:py-20 relative overflow-hidden">
@@ -124,6 +145,19 @@ export default function AIRealityLanding() {
           </p>
         </motion.div>
       </section>
+
+      <SectionDivider />
+
+      {/* ── TRANSITION INSERT ─────────────────────────────────── */}
+      <div className="px-6 sm:px-8 py-6 text-center">
+        <motion.p
+          {...fade()}
+          className="text-sm text-muted-foreground/70"
+          data-testid="text-duration"
+        >
+          This takes around 20–30 minutes. You can complete it in one sitting, or return at any time.
+        </motion.p>
+      </div>
 
       <SectionDivider />
 
@@ -408,6 +442,17 @@ export default function AIRealityLanding() {
           <CtaBlock testId="button-begin-diagnostic" />
         </motion.div>
       </section>
+
+      {/* ── MICRO SUPPORT SIGNAL ──────────────────────────────── */}
+      <div className="px-6 sm:px-8 py-8 text-center border-t border-border/20">
+        <motion.p
+          {...fade()}
+          className="text-sm text-muted-foreground/60 max-w-md mx-auto leading-relaxed"
+          data-testid="text-support-signal"
+        >
+          If at any point something feels unclear, you can request guidance. You're not expected to figure this out alone.
+        </motion.p>
+      </div>
 
       {/* ── FOOTER ────────────────────────────────────────────── */}
       <footer className="px-6 sm:px-8 py-10 sm:py-14 border-t border-border/40">

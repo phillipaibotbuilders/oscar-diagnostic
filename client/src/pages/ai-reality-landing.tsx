@@ -69,13 +69,13 @@ export default function AIRealityLanding() {
 
   const CtaBlock = ({ testId }: { testId: string }) => (
     <div className="text-center">
-      <p className="text-sm text-muted-foreground/60 mb-4" data-testid="text-momentum-signal">
+      <p className="text-sm text-muted-foreground mb-4" data-testid="text-momentum-signal">
         You'll receive a structured outcome — not generic advice.
       </p>
       <Button
         onClick={handleBeginDiagnostic}
         size="lg"
-        className="group text-base px-10 py-5 rounded-xl shadow-lg shadow-primary/20 w-full sm:w-auto"
+        className="group text-base font-semibold px-10 py-5 rounded-xl shadow-lg shadow-primary/20 w-full sm:w-auto"
         data-testid={testId}
       >
         <span className="flex items-center justify-center gap-2.5">
@@ -83,7 +83,7 @@ export default function AIRealityLanding() {
           <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
         </span>
       </Button>
-      <p className="text-xs text-muted-foreground/50 mt-3">
+      <p className="text-xs text-muted-foreground/80 mt-3">
         Self-serve… but supported.
       </p>
     </div>
@@ -96,18 +96,18 @@ export default function AIRealityLanding() {
       <section className="px-6 sm:px-8 pt-12 pb-8 text-center" data-testid="block-entry-confirmation">
         <motion.div {...fade(0)} className="max-w-2xl mx-auto">
           <h2
-            className="text-2xl sm:text-3xl font-display font-semibold tracking-tight mb-3"
+            className="text-2xl sm:text-3xl font-display font-bold tracking-tight mb-3"
             data-testid="text-entry-headline"
           >
             You've Taken the First Step — Now We Do This Properly
           </h2>
-          <p className="text-base text-muted-foreground leading-relaxed mb-3" data-testid="text-entry-subtext">
+          <p className="text-base text-foreground/80 leading-relaxed mb-3" data-testid="text-entry-subtext">
             You've taken the correct first step. This diagnostic will show how decisions are actually happening inside your organisation — before anything changes.
           </p>
-          <p className="text-sm text-muted-foreground/60" data-testid="text-entry-clarity">
+          <p className="text-sm text-muted-foreground" data-testid="text-entry-clarity">
             Nothing will be implemented. Nothing will change. This is purely clarity.
           </p>
-          <p className="text-sm text-muted-foreground/60 mt-2" data-testid="text-entry-control">
+          <p className="text-sm text-muted-foreground mt-2" data-testid="text-entry-control">
             You remain in control at every stage.
           </p>
         </motion.div>
@@ -123,13 +123,13 @@ export default function AIRealityLanding() {
             <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary/10">
               <span className="font-display font-bold text-sm text-primary">O</span>
             </div>
-            <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground/60 font-medium">
+            <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground font-medium">
               Oscar — Leadership Diagnostic
             </span>
           </div>
 
           <h1
-            className="text-4xl sm:text-5xl md:text-6xl font-display font-semibold tracking-tight leading-[1.08] mb-6"
+            className="text-4xl sm:text-5xl md:text-6xl font-display font-bold tracking-tight leading-[1.08] mb-6"
             data-testid="text-hero-headline"
           >
             The AI Reality Leadership
@@ -140,7 +140,7 @@ export default function AIRealityLanding() {
           <div className="w-12 h-px bg-primary/30 mx-auto mb-6" />
 
           <p
-            className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-xl mx-auto"
+            className="text-base sm:text-lg text-foreground/75 leading-relaxed max-w-xl mx-auto"
             data-testid="text-hero-subheadline"
           >
             See how AI is already influencing decisions inside your organisation —
@@ -155,14 +155,14 @@ export default function AIRealityLanding() {
       <div className="px-6 sm:px-8 py-6 text-center">
         <motion.p
           {...fade()}
-          className="text-sm text-muted-foreground/70"
+          className="text-sm text-muted-foreground"
           data-testid="text-duration"
         >
           Set aside around 40–45 minutes. Not for speed — but for clarity.
         </motion.p>
         <motion.p
           {...fade(0.1)}
-          className="text-sm text-muted-foreground/60 mt-3"
+          className="text-sm text-muted-foreground mt-3"
           data-testid="text-guidance-signal"
         >
           You'll be guided through this step-by-step. You won't need to figure anything out alone.
@@ -175,11 +175,11 @@ export default function AIRealityLanding() {
       <section className="px-6 sm:px-8 py-12 sm:py-20">
         <motion.div {...fade()} className="max-w-2xl mx-auto">
           <Eyebrow text="The Problem" />
-          <p className="text-2xl sm:text-3xl font-display font-semibold tracking-tight leading-snug mb-6" data-testid="text-context-opener">
+          <p className="text-2xl sm:text-3xl font-display font-bold tracking-tight leading-snug mb-6" data-testid="text-context-opener">
             AI is entering organisations quietly.
           </p>
 
-          <div className="space-y-3 text-muted-foreground text-base leading-relaxed mb-8">
+          <div className="space-y-3 text-foreground/80 text-base leading-relaxed mb-8">
             <p>
               Through everyday tools. Not official systems.
               Well-meaning teams using AI to draft, analyse, and decide.
@@ -202,7 +202,7 @@ export default function AIRealityLanding() {
                 <span className="text-[11px] font-mono text-primary/40 font-semibold w-6 flex-shrink-0">
                   {q.num}
                 </span>
-                <p className="text-xl sm:text-2xl font-display font-semibold tracking-tight" data-testid={`text-question-${i}`}>
+                <p className="text-xl sm:text-2xl font-display font-bold tracking-tight" data-testid={`text-question-${i}`}>
                   {q.text}
                 </p>
               </motion.div>
@@ -217,10 +217,10 @@ export default function AIRealityLanding() {
       <section className="px-6 sm:px-8 py-12 sm:py-20 bg-secondary/40">
         <motion.div {...fade()} className="max-w-2xl mx-auto">
           <Eyebrow text="Leadership Warning" />
-          <h2 className="text-2xl sm:text-3xl font-display font-semibold tracking-tight mb-5" data-testid="text-warning-heading">
+          <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight mb-5" data-testid="text-warning-heading">
             The gap between assumption and reality
           </h2>
-          <div className="space-y-3 text-muted-foreground text-base leading-relaxed">
+          <div className="space-y-3 text-foreground/80 text-base leading-relaxed">
             <p>
               Most leadership teams assume they know how AI is being used inside their business.
             </p>
@@ -237,7 +237,7 @@ export default function AIRealityLanding() {
       {/* ── EARLY DECISION TRIGGER ────────────────────────────── */}
       <section className="px-6 sm:px-8 py-12 sm:py-16 bg-primary/[0.02]">
         <motion.div {...fade()} className="max-w-xl mx-auto text-center">
-          <p className="text-base sm:text-lg font-display font-medium text-foreground mb-8 leading-snug" data-testid="text-early-trigger">
+          <p className="text-base sm:text-lg font-display font-semibold text-foreground mb-8 leading-snug" data-testid="text-early-trigger">
             At this point, you already know if something isn't fully visible inside your business.
           </p>
           <CtaBlock testId="button-early-cta" />
@@ -250,7 +250,7 @@ export default function AIRealityLanding() {
       <section className="px-6 sm:px-8 py-12 sm:py-20">
         <motion.div {...fade()} className="max-w-2xl mx-auto">
           <Eyebrow text="Three Conditions" />
-          <p className="text-2xl sm:text-3xl font-display font-semibold tracking-tight leading-snug mb-8">
+          <p className="text-2xl sm:text-3xl font-display font-bold tracking-tight leading-snug mb-8">
             Responsible AI operates under three conditions.
           </p>
 
@@ -266,7 +266,7 @@ export default function AIRealityLanding() {
                   <p className="font-display font-bold text-xl tracking-tight mb-1" data-testid={`text-able-${i}`}>
                     {item.label}
                   </p>
-                  <p className="text-muted-foreground text-sm leading-relaxed">{item.desc}</p>
+                  <p className="text-foreground/75 text-sm leading-relaxed">{item.desc}</p>
                 </div>
               </motion.div>
             ))}
@@ -280,10 +280,10 @@ export default function AIRealityLanding() {
       <section className="px-6 sm:px-8 py-12 sm:py-20 bg-secondary/40">
         <motion.div {...fade()} className="max-w-2xl mx-auto">
           <Eyebrow text="Diagnostic Scope" />
-          <h2 className="text-2xl sm:text-3xl font-display font-semibold tracking-tight mb-3" data-testid="text-reveals-heading">
+          <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight mb-3" data-testid="text-reveals-heading">
             What the diagnostic reveals
           </h2>
-          <p className="text-muted-foreground text-sm mb-6">
+          <p className="text-foreground/75 text-sm mb-6">
             This diagnostic examines:
           </p>
           <div className="border-l-2 border-primary/20 pl-6 space-y-3">
@@ -298,7 +298,7 @@ export default function AIRealityLanding() {
               </motion.p>
             ))}
           </div>
-          <motion.p {...fade(0.5)} className="mt-6 text-muted-foreground text-sm leading-relaxed">
+          <motion.p {...fade(0.5)} className="mt-6 text-foreground/75 text-sm leading-relaxed">
             The outcome is a structured leadership report identifying your organisation's current AI reality.
           </motion.p>
         </motion.div>
@@ -311,7 +311,7 @@ export default function AIRealityLanding() {
         <motion.div {...fade()} className="max-w-3xl mx-auto">
           <div className="text-center mb-8">
             <Eyebrow text="Your Current Position" />
-            <h2 className="text-2xl sm:text-3xl font-display font-semibold tracking-tight" data-testid="text-realities-heading">
+            <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight" data-testid="text-realities-heading">
               Four AI Realities
             </h2>
           </div>
@@ -327,9 +327,9 @@ export default function AIRealityLanding() {
                       <div className="w-8 h-8 rounded-lg bg-primary/8 flex items-center justify-center flex-shrink-0">
                         <r.icon className="w-3.5 h-3.5 text-primary" />
                       </div>
-                      <h3 className="font-display font-semibold text-sm tracking-tight">{r.title}</h3>
+                      <h3 className="font-display font-bold text-sm tracking-tight">{r.title}</h3>
                     </div>
-                    <p className="text-muted-foreground text-sm leading-relaxed">
+                    <p className="text-foreground/75 text-sm leading-relaxed">
                       {r.description}
                     </p>
                   </CardContent>
@@ -337,7 +337,7 @@ export default function AIRealityLanding() {
               </motion.div>
             ))}
           </div>
-          <motion.p {...fade(0.5)} className="mt-6 text-center text-xs uppercase tracking-[0.15em] text-muted-foreground/50 font-medium">
+          <motion.p {...fade(0.5)} className="mt-6 text-center text-xs uppercase tracking-[0.15em] text-muted-foreground/80 font-medium">
             Each reality demands a different leadership response.
           </motion.p>
         </motion.div>
@@ -349,10 +349,10 @@ export default function AIRealityLanding() {
       <section className="px-6 sm:px-8 py-12 sm:py-20 bg-secondary/40">
         <motion.div {...fade()} className="max-w-2xl mx-auto">
           <Eyebrow text="What You Receive" />
-          <h2 className="text-2xl sm:text-3xl font-display font-semibold tracking-tight mb-3" data-testid="text-output-heading">
+          <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight mb-3" data-testid="text-output-heading">
             Diagnostic output
           </h2>
-          <p className="text-muted-foreground text-sm mb-6">
+          <p className="text-foreground/75 text-sm mb-6">
             Your leadership report includes:
           </p>
           <div className="space-y-3">
@@ -378,10 +378,10 @@ export default function AIRealityLanding() {
       <section className="px-6 sm:px-8 py-12 sm:py-20">
         <motion.div {...fade()} className="max-w-2xl mx-auto">
           <Eyebrow text="Leadership Reality" />
-          <h2 className="text-2xl sm:text-3xl font-display font-semibold tracking-tight mb-5" data-testid="text-leadership-reality-heading">
+          <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight mb-5" data-testid="text-leadership-reality-heading">
             The priority that gets reversed
           </h2>
-          <div className="space-y-3 text-muted-foreground text-base leading-relaxed mb-10">
+          <div className="space-y-3 text-foreground/80 text-base leading-relaxed mb-10">
             <p>
               Most organisations focus first on what AI can do.
             </p>
@@ -390,7 +390,7 @@ export default function AIRealityLanding() {
             </p>
           </div>
 
-          <p className="text-sm text-muted-foreground/70 mb-6" data-testid="text-authority-line">
+          <p className="text-sm text-foreground/75 mb-6" data-testid="text-authority-line">
             Built for SME founders, operators, and decision-makers.
           </p>
           <CtaBlock testId="button-mid-cta" />
@@ -403,10 +403,10 @@ export default function AIRealityLanding() {
       <section className="px-6 sm:px-8 py-12 sm:py-20 bg-secondary/40">
         <motion.div {...fade()} className="max-w-2xl mx-auto">
           <Eyebrow text="The Report" />
-          <h2 className="text-2xl sm:text-3xl font-display font-semibold tracking-tight mb-5" data-testid="text-report-value-heading">
+          <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight mb-5" data-testid="text-report-value-heading">
             What this diagnostic is for
           </h2>
-          <div className="space-y-3 text-muted-foreground text-base leading-relaxed" data-testid="text-report-value">
+          <div className="space-y-3 text-foreground/80 text-base leading-relaxed" data-testid="text-report-value">
             <p>
               This diagnostic surfaces how AI is already influencing decisions, recommendations,
               and information flows inside your organisation.
@@ -427,25 +427,25 @@ export default function AIRealityLanding() {
           <Eyebrow text="Your Decision" />
 
           <p
-            className="text-2xl sm:text-3xl font-display font-semibold tracking-tight leading-snug mb-6"
+            className="text-2xl sm:text-3xl font-display font-bold tracking-tight leading-snug mb-6"
             data-testid="text-final-cta"
           >
             The question is no longer whether AI is influencing your business.
           </p>
 
           <div className="mb-10" data-testid="block-onboarding-confirmation">
-            <p className="text-lg sm:text-xl text-muted-foreground leading-relaxed mb-2">
+            <p className="text-lg sm:text-xl text-foreground/75 leading-relaxed mb-2">
               It already is.
             </p>
             <p
-              className="text-xl sm:text-2xl font-display font-semibold text-primary"
+              className="text-xl sm:text-2xl font-display font-bold text-primary"
               data-testid="text-onboarding-heading"
             >
               The question is whether you can see it clearly.
             </p>
           </div>
 
-          <p className="text-sm text-muted-foreground/60 mb-8" data-testid="text-access-confirmation">
+          <p className="text-sm text-muted-foreground mb-8" data-testid="text-access-confirmation">
             You now have access. This diagnostic will show you what's actually happening inside your business.
           </p>
 
@@ -457,7 +457,7 @@ export default function AIRealityLanding() {
       <div className="px-6 sm:px-8 py-8 text-center border-t border-border/20">
         <motion.p
           {...fade()}
-          className="text-sm text-muted-foreground/60 max-w-md mx-auto leading-relaxed"
+          className="text-sm text-muted-foreground max-w-md mx-auto leading-relaxed"
           data-testid="text-support-signal"
         >
           If at any point something feels unclear, you can request guidance. You're not expected to figure this out alone.
@@ -470,9 +470,9 @@ export default function AIRealityLanding() {
           <div className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-primary/8 mb-4">
             <span className="font-display font-bold text-base text-primary">O</span>
           </div>
-          <p className="font-display font-semibold text-base mb-0.5" data-testid="text-signature-name">Oscar</p>
+          <p className="font-display font-bold text-base mb-0.5" data-testid="text-signature-name">Oscar</p>
           <p className="text-muted-foreground text-xs tracking-wide mb-4">AI Reality Diagnostic</p>
-          <p className="text-xs text-muted-foreground/40 uppercase tracking-[0.15em]" data-testid="text-signature-tagline">
+          <p className="text-xs text-muted-foreground/60 uppercase tracking-[0.15em]" data-testid="text-signature-tagline">
             AI with a Human Heartbeat
           </p>
         </motion.div>

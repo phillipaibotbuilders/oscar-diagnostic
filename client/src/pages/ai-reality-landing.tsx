@@ -2,7 +2,7 @@ import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { motion } from "framer-motion";
-import { ArrowRight, Eye, Hand, FileText, Shield, Layers, EyeOff, User } from "lucide-react";
+import { Eye, Hand, FileText, Shield, Layers, EyeOff, User } from "lucide-react";
 
 const fade = (delay = 0) => ({
   initial: { opacity: 0, y: 16 },
@@ -78,10 +78,7 @@ export default function AIRealityLanding() {
         className="group text-base font-semibold py-5 rounded-xl shadow-lg shadow-primary/20 w-full"
         data-testid={testId}
       >
-        <span className="flex items-center justify-center gap-2.5">
-          Start now
-          <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-        </span>
+        Start now
       </Button>
       <button
         onClick={() => setLocation("/book-governance-briefing")}
@@ -91,7 +88,7 @@ export default function AIRealityLanding() {
         Or schedule properly
       </button>
       <p className="text-xs text-muted-foreground/50 mt-1.5">
-        Set a time you can give this your full attention.
+        This requires your full attention.
       </p>
     </div>
   );

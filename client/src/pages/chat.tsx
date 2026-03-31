@@ -4,13 +4,14 @@ import { useConversation, useSendMessage } from "@/hooks/use-chat";
 import { ChatMessage } from "@/components/chat-message";
 import { TypingIndicator } from "@/components/ui/typing-indicator";
 import { Button } from "@/components/ui/button";
-import { Send, LogOut, ChevronDown, ChevronUp } from "lucide-react";
+import { Send, LogOut, ChevronDown, ChevronUp, Bot, User } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { setActiveSessionId, clearActiveSession } from "@/lib/session";
 import { storeTranscript } from "@/lib/transcript-store";
 import { getDebugState, subscribeDebug } from "@/lib/debug-store";
 import { vortexFetch, getVortexBaseUrl } from "@/lib/vortex";
 import { logEvent } from "@/lib/telemetry";
+import { cn } from "@/lib/utils";
 
 function DebugPanel({ conversationId }: { conversationId: number }) {
   const [expanded, setExpanded] = useState(true);
@@ -120,6 +121,8 @@ export default function Chat() {
 
   const { data: conversation, isLoading, error } = useConversation(id);
   const sendMessage = useSendMessage();
+  const [pendingUserMessage, setPendingUserMessage] = useState<string | null>(null);
+  const [streamingContent, setStreamingContent] = useState<string>("");
 
   const messages = conversation?.messages || [];
 
@@ -143,7 +146,7 @@ export default function Chat() {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages.length, sendMessage.isPending]);
+  }, [messages.length, sendMessage.isPending, pendingUserMessage, streamingContent.length]);
 
   useEffect(() => {
     if (error) {
@@ -153,7 +156,8 @@ export default function Chat() {
 
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (!inputValue.trim() || sendMessage.isPending) return;
+    const userMsg = inputValue.trim();
+    if (!userMsg || sendMessage.isPending) return;
 
     const timeSpent = questionStartTime.current ? Date.now() - questionStartTime.current : undefined;
     logEvent(id, "question_answered", {
@@ -161,8 +165,23 @@ export default function Chat() {
       timeSpentMs: timeSpent,
     });
 
-    sendMessage.mutate({ conversationId: id, content: inputValue });
+    setPendingUserMessage(userMsg);
+    setStreamingContent("");
     setInputValue("");
+
+    sendMessage.mutate(
+      {
+        conversationId: id,
+        content: userMsg,
+        onChunk: (chunk) => setStreamingContent((prev) => prev + chunk),
+      },
+      {
+        onSettled: () => {
+          setPendingUserMessage(null);
+          setStreamingContent("");
+        },
+      }
+    );
   };
 
   const handleEndSession = async () => {
@@ -259,26 +278,73 @@ export default function Chat() {
             <ChatMessage key={msg.id} message={msg} />
           ))}
 
+          {/* Optimistic user bubble — visible instantly on submit */}
+          <AnimatePresence>
+            {pendingUserMessage && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                className="flex gap-4 w-full max-w-3xl mx-auto mb-6 flex-row-reverse"
+                data-testid="optimistic-user-message"
+              >
+                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
+                  <User size={16} />
+                </div>
+                <div className="flex flex-col gap-1 max-w-[85%] sm:max-w-[80%] items-end">
+                  <div className="flex items-center gap-2 px-1">
+                    <span className="text-xs font-medium text-muted-foreground">You</span>
+                  </div>
+                  <div className="px-4 sm:px-5 py-4 text-sm leading-[1.75] message-bubble-user">
+                    {pendingUserMessage.split('\n').map((line, i) => (
+                      <p key={i} className={cn(line.trim() === "" ? "h-3" : "mb-3 last:mb-0")}>{line}</p>
+                    ))}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           {sendMessage.isError && (
             <div className="mx-auto max-w-3xl mb-4 p-3 bg-red-50 border border-red-200 rounded-lg" data-testid="send-error-banner">
               <p className="text-xs font-mono text-red-600 break-all">Send failed: {sendMessage.error?.message}</p>
             </div>
           )}
 
+          {/* Assistant response area — acknowledgement → streaming → done */}
           <AnimatePresence>
             {sendMessage.isPending && (
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.9 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ duration: 0.2 }}
                 className="flex gap-4 w-full max-w-3xl mx-auto mb-6 flex-row"
+                data-testid="assistant-response-area"
               >
-                 <div className="flex-shrink-0 w-8 h-8 rounded-full bg-white border border-border text-primary flex items-center justify-center shadow-sm">
-                   <div className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
-                 </div>
-                 <div className="message-bubble-oscar flex items-center">
-                   <TypingIndicator />
-                 </div>
+                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-white border border-border text-primary flex items-center justify-center shadow-sm">
+                  {streamingContent ? (
+                    <Bot size={16} />
+                  ) : (
+                    <div className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+                  )}
+                </div>
+                <div className="message-bubble-oscar">
+                  {streamingContent ? (
+                    <div className="text-sm leading-[1.75]" data-testid="streaming-content">
+                      {streamingContent.split('\n').map((line, i) => (
+                        <p key={i} className={cn(line.trim() === "" ? "h-3" : "mb-3 last:mb-0")}>{line}</p>
+                      ))}
+                      <span className="inline-block w-[2px] h-[1.1em] bg-primary/50 animate-pulse align-middle ml-0.5" />
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-2.5" data-testid="acknowledgement-state">
+                      <p className="text-sm text-muted-foreground">Understood — analysing this.</p>
+                      <TypingIndicator />
+                    </div>
+                  )}
+                </div>
               </motion.div>
             )}
           </AnimatePresence>

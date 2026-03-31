@@ -73,13 +73,17 @@ export function useSendMessage() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ conversationId, content }: { conversationId: number } & SendMessageInput) => {
+    mutationFn: async ({
+      conversationId,
+      content,
+      onChunk,
+    }: { conversationId: number; onChunk?: (chunk: string) => void } & SendMessageInput) => {
       const path = buildUrl(api.conversations.sendMessage.path, { id: conversationId });
       const validated = api.conversations.sendMessage.input.parse({ content });
 
       logDiag("req", "POST", vortexUrl(path), { headersPresent: { contentType: true, oscarKey: true } });
 
-      const fullContent = await vortexFetchSSE("POST", path, validated);
+      const fullContent = await vortexFetchSSE("POST", path, validated, onChunk);
 
       logDiag("res", "POST", vortexUrl(path), { status: 200, body: fullContent.slice(0, 200) });
 

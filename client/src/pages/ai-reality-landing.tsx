@@ -68,23 +68,30 @@ export default function AIRealityLanding() {
   };
 
   const CtaBlock = ({ testId }: { testId: string }) => (
-    <div className="text-center">
-      <p className="text-sm text-muted-foreground mb-4" data-testid="text-momentum-signal">
+    <div className="flex flex-col items-center gap-0 text-center w-full">
+      <p className="text-sm text-muted-foreground mb-5" data-testid="text-momentum-signal">
         You'll receive a structured outcome — not generic advice.
       </p>
       <Button
         onClick={handleBeginDiagnostic}
         size="lg"
-        className="group text-base font-semibold px-10 py-5 rounded-xl shadow-lg shadow-primary/20 w-full sm:w-auto"
+        className="group text-base font-semibold py-5 rounded-xl shadow-lg shadow-primary/20 w-full"
         data-testid={testId}
       >
         <span className="flex items-center justify-center gap-2.5">
-          Begin Diagnostic
+          Start now
           <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
         </span>
       </Button>
-      <p className="text-xs text-muted-foreground/80 mt-3">
-        Self-serve… but supported.
+      <button
+        onClick={() => setLocation("/book-governance-briefing")}
+        className="mt-4 text-sm text-muted-foreground hover:text-foreground transition-colors underline-offset-4 hover:underline"
+        data-testid="button-schedule"
+      >
+        Or schedule properly
+      </button>
+      <p className="text-xs text-muted-foreground/50 mt-1.5">
+        Set a time you can give this your full attention.
       </p>
     </div>
   );

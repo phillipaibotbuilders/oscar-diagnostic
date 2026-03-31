@@ -129,6 +129,23 @@ export default function Chat() {
   const lastAssistantMsg = [...messages].reverse().find((m) => m.role === "assistant");
   const currentQuestionId = lastAssistantMsg ? String(lastAssistantMsg.id) : null;
 
+  // Clear the optimistic bubble as soon as the refetch delivers the real message.
+  // This avoids the gap that occurs when onSettled fires before the refetch resolves.
+  useEffect(() => {
+    if (
+      pendingUserMessage &&
+      messages.some((m) => m.role === "user" && m.content === pendingUserMessage)
+    ) {
+      setPendingUserMessage(null);
+    }
+  }, [messages, pendingUserMessage]);
+
+  // Suppress the optimistic bubble if the real message is already in the list.
+  // Prevents duplication when polling returns the message before onSettled fires.
+  const showOptimisticUser =
+    pendingUserMessage !== null &&
+    !messages.some((m) => m.role === "user" && m.content === pendingUserMessage);
+
   useEffect(() => {
     if (id && !isNaN(id)) {
       setActiveSessionId(id);
@@ -177,7 +194,9 @@ export default function Chat() {
       },
       {
         onSettled: () => {
-          setPendingUserMessage(null);
+          // streamingContent is always cleared when the mutation completes.
+          // pendingUserMessage is cleared by the useEffect watching messages,
+          // ensuring it only disappears once the real message is confirmed.
           setStreamingContent("");
         },
       }
@@ -278,9 +297,9 @@ export default function Chat() {
             <ChatMessage key={msg.id} message={msg} />
           ))}
 
-          {/* Optimistic user bubble — visible instantly on submit */}
+          {/* Optimistic user bubble — hidden the moment the real message arrives */}
           <AnimatePresence>
-            {pendingUserMessage && (
+            {showOptimisticUser && (
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -297,7 +316,7 @@ export default function Chat() {
                     <span className="text-xs font-medium text-muted-foreground">You</span>
                   </div>
                   <div className="px-4 sm:px-5 py-4 text-sm leading-[1.75] message-bubble-user">
-                    {pendingUserMessage.split('\n').map((line, i) => (
+                    {(pendingUserMessage ?? "").split('\n').map((line, i) => (
                       <p key={i} className={cn(line.trim() === "" ? "h-3" : "mb-3 last:mb-0")}>{line}</p>
                     ))}
                   </div>

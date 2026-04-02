@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { useSearch } from "wouter";
-import { vortexFetch } from "@/lib/vortex";
+
+// Public token-based endpoint — must NOT send X-OSCAR-UI-KEY.
+// Uses the same Vortex base URL as the rest of the app but calls fetch directly.
+const VORTEX_BASE = import.meta.env.VITE_VORTEX_API_BASE_URL || "";
 
 type DeploymentStatus =
   | "awaiting_manual_deploy"
@@ -42,19 +45,24 @@ export default function ExecutionProgress() {
     let cancelled = false;
 
     async function fetchStatus() {
-      try {
-        const { status, json } = await vortexFetch(
-          "GET",
-          `/api/orchestrator/deployment-status?id=${encodeURIComponent(deploymentId!)}&token=${encodeURIComponent(token!)}`
-        );
+      const url =
+        `${VORTEX_BASE}/api/orchestrator/deployment-status` +
+        `?id=${encodeURIComponent(deploymentId!)}&token=${encodeURIComponent(token!)}`;
 
+      try {
+        const res = await fetch(url);
         if (cancelled) return;
 
-        if (status === 200 && json) {
+        let json: any = null;
+        try {
+          json = await res.json();
+        } catch {}
+
+        if (res.status === 200 && json) {
           setData(json as DeploymentData);
-        } else if (status === 403) {
+        } else if (res.status === 403) {
           setErrorMessage("Access invalid.");
-        } else if (status === 404) {
+        } else if (res.status === 404) {
           setErrorMessage("Not found.");
         } else {
           setErrorMessage("Unable to retrieve status right now.");

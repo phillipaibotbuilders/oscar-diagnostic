@@ -16,6 +16,7 @@ import GovernancePreparation from "@/pages/governance-preparation";
 import BookGovernanceBriefing from "@/pages/book-governance-briefing";
 import AdminSession from "@/pages/admin-session";
 import PostDiagnosticWorkspace from "@/pages/workspace";
+import ExecutionProgress from "@/pages/ExecutionProgress";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -34,6 +35,7 @@ function Router() {
       <Route path="/book-governance-briefing" component={BookGovernanceBriefing} />
       <Route path="/workspace/:id" component={PostDiagnosticWorkspace} />
       <Route path="/admin/session/:conversationId" component={AdminSession} />
+      <Route path="/progress" component={ExecutionProgress} />
       <Route component={NotFound} />
     </Switch>
   );

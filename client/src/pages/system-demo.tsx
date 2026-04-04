@@ -1,0 +1,135 @@
+import { useEffect, useState, useCallback } from "react";
+import { useLocation, useSearch } from "wouter";
+import { Button } from "@/components/ui/button";
+import { vortexFetch } from "@/lib/vortex";
+import { setActiveSessionId } from "@/lib/session";
+
+type DemoStatus = "initialising" | "error";
+
+export default function SystemDemo() {
+  const [, setLocation] = useLocation();
+  const search = useSearch();
+  const params = new URLSearchParams(search);
+  const pillar = params.get("pillar") ?? undefined;
+
+  const [status, setStatus] = useState<DemoStatus>("initialising");
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  const startSession = useCallback(async () => {
+    setStatus("initialising");
+    setErrorDetail(null);
+
+    try {
+      console.log("[SYSTEM-DEMO] Starting diagnostic session. pillar =", pillar ?? "(none)");
+
+      const payload: Record<string, string> = {
+        origin: "SYSTEM_DEMO",
+        ...(pillar ? { pillar } : {}),
+      };
+
+      const { status: httpStatus, bodyText, json } = await vortexFetch(
+        "POST",
+        "/api/oscar/diagnostic/start",
+        payload
+      );
+
+      console.log("[SYSTEM-DEMO] API response:", httpStatus, json);
+
+      // Guard 1: HTTP success range
+      if (httpStatus < 200 || httpStatus >= 300) {
+        throw new Error(`API returned ${httpStatus}: ${bodyText.slice(0, 200)}`);
+      }
+
+      // Guard 2: conversationId must resolve to a truthy value
+      const conversationId: number | string | undefined =
+        json?.conversation_id ?? json?.conversationId ?? json?.id;
+
+      console.log("[SYSTEM-DEMO] Resolved conversationId:", conversationId);
+
+      if (conversationId === null || conversationId === undefined || conversationId === "") {
+        throw new Error(
+          `No valid conversationId in response. Raw payload: ${JSON.stringify(json)}`
+        );
+      }
+
+      // All guards passed — store and navigate
+      setActiveSessionId(Number(conversationId));
+      console.log("[SYSTEM-DEMO] Navigating to /chat/" + conversationId);
+      setLocation(`/chat/${conversationId}`);
+
+    } catch (err: any) {
+      console.error("[SYSTEM-DEMO] Session start failed:", err.message);
+      setErrorDetail(err.message ?? "Unknown error");
+      setStatus("error");
+    }
+  }, [pillar, setLocation]);
+
+  useEffect(() => {
+    startSession();
+  }, [attempt]);
+
+  const retry = () => setAttempt((n) => n + 1);
+
+  if (status === "error") {
+    return (
+      <div
+        className="min-h-screen bg-background text-foreground flex items-center justify-center px-6"
+        data-testid="page-system-demo-error"
+      >
+        <div className="max-w-sm w-full flex flex-col items-center gap-5 text-center">
+          <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10">
+            <span className="font-display font-bold text-base text-primary">O</span>
+          </div>
+          <p className="text-sm text-foreground/80 font-medium" data-testid="status-error-title">
+            Could not start this session.
+          </p>
+          {errorDetail && (
+            <p className="text-xs text-muted-foreground font-mono break-all" data-testid="status-error-detail">
+              {errorDetail}
+            </p>
+          )}
+          <Button
+            onClick={retry}
+            size="sm"
+            className="mt-2"
+            data-testid="button-retry"
+          >
+            Try again
+          </Button>
+          <button
+            onClick={() => setLocation("/")}
+            className="text-xs text-muted-foreground hover:text-foreground transition-colors underline-offset-4 hover:underline"
+            data-testid="button-exit"
+          >
+            Return to start
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Initialising state — auto-starting
+  return (
+    <div
+      className="min-h-screen bg-background text-foreground flex items-center justify-center px-6"
+      data-testid="page-system-demo-loading"
+    >
+      <div className="max-w-sm w-full flex flex-col items-center gap-5 text-center">
+        <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10">
+          <span className="font-display font-bold text-base text-primary">O</span>
+        </div>
+        <div
+          className="w-6 h-6 border-2 border-primary/20 border-t-primary rounded-full animate-spin"
+          data-testid="status-loading-spinner"
+        />
+        <p
+          className="text-sm text-muted-foreground"
+          data-testid="status-loading-text"
+        >
+          Preparing your session…
+        </p>
+      </div>
+    </div>
+  );
+}

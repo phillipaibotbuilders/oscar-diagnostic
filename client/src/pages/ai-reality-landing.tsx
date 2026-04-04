@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
+import { vortexFetch } from "@/lib/vortex";
+import { setActiveSessionId } from "@/lib/session";
 
 const fade = (delay = 0) => ({
   initial: { opacity: 0, y: 16 },
@@ -10,9 +13,42 @@ const fade = (delay = 0) => ({
 
 export default function AIRealityLanding() {
   const [, setLocation] = useLocation();
+  const [isPreparing, setIsPreparing] = useState(false);
+  const [isStarting, setIsStarting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleBeginDiagnostic = () => {
-    setLocation("/welcome");
+  const busy = isPreparing || isStarting;
+
+  const handleBeginDiagnostic = async () => {
+    setIsPreparing(true);
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    setIsPreparing(false);
+    setIsStarting(true);
+    setError(null);
+
+    try {
+      const { status, bodyText, json } = await vortexFetch(
+        "POST",
+        "/api/oscar/diagnostic/start",
+        { origin: "LANDING_ACTIVATION" }
+      );
+
+      if (status < 200 || status >= 300) {
+        throw new Error(`Vortex returned ${status}: ${bodyText.slice(0, 200)}`);
+      }
+
+      const conversationId =
+        json?.conversation_id || json?.conversationId || json?.id;
+      if (!conversationId) {
+        throw new Error("No conversationId in response");
+      }
+
+      setActiveSessionId(conversationId);
+      setLocation(`/chat/${conversationId}`);
+    } catch (err: any) {
+      setError(err.message || "Unknown error starting diagnostic");
+      setIsStarting(false);
+    }
   };
 
   const handleExit = () => {
@@ -94,21 +130,46 @@ export default function AIRealityLanding() {
           <motion.div {...fade(0.25)} className="w-full flex flex-col items-center gap-0">
             <Button
               onClick={handleBeginDiagnostic}
+              disabled={busy}
               size="lg"
               className="text-base font-semibold py-5 rounded-xl shadow-lg shadow-primary/20 w-full"
               data-testid="button-begin-diagnostic"
             >
-              Begin Diagnostic
+              {isPreparing ? (
+                <span className="flex items-center justify-center gap-2">
+                  <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                  Preparing your diagnostic…
+                </span>
+              ) : isStarting ? (
+                <span className="flex items-center justify-center gap-2">
+                  <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                  Starting…
+                </span>
+              ) : (
+                "Begin Diagnostic"
+              )}
             </Button>
 
             {/* Secondary CTA */}
             <button
               onClick={handleExit}
-              className="mt-5 text-sm text-muted-foreground hover:text-foreground transition-colors underline-offset-4 hover:underline"
+              disabled={busy}
+              className="mt-5 text-sm text-muted-foreground hover:text-foreground transition-colors underline-offset-4 hover:underline disabled:opacity-40"
               data-testid="button-save-exit"
             >
               Save and exit
             </button>
+
+            {/* Error state */}
+            {error && (
+              <div
+                className="mt-6 p-4 bg-red-50 border border-red-200 rounded-xl text-left w-full"
+                data-testid="landing-error-banner"
+              >
+                <p className="text-sm font-semibold text-red-700 mb-1">Could not start diagnostic</p>
+                <p className="text-xs text-red-600 font-mono break-all whitespace-pre-wrap">{error}</p>
+              </div>
+            )}
           </motion.div>
         </motion.div>
       </main>

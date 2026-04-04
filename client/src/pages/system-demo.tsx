@@ -10,7 +10,13 @@ export default function SystemDemo() {
   const [, setLocation] = useLocation();
   const search = useSearch();
   const params = new URLSearchParams(search);
-  const pillar = params.get("pillar") ?? undefined;
+
+  // Read all supported seed params — empty strings treated as absent
+  const pillar       = params.get("pillar")       || undefined;
+  const firstName    = params.get("firstName")    || undefined;
+  const organisation = params.get("organisation") || undefined;
+  const sector       = params.get("sector")       || undefined;
+  const website      = params.get("website")      || undefined;
 
   const [status, setStatus] = useState<DemoStatus>("initialising");
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
@@ -21,11 +27,18 @@ export default function SystemDemo() {
     setErrorDetail(null);
 
     try {
-      console.log("[SYSTEM-DEMO] Starting diagnostic session. pillar =", pillar ?? "(none)");
+      console.log("[SYSTEM-DEMO] Starting diagnostic session.", {
+        pillar, firstName, organisation, sector, website,
+      });
 
+      // Build payload — only include fields that have a value
       const payload: Record<string, string> = {
         origin: "SYSTEM_DEMO",
-        ...(pillar ? { pillar } : {}),
+        ...(pillar       ? { pillar }       : {}),
+        ...(firstName    ? { firstName }    : {}),
+        ...(organisation ? { organisation } : {}),
+        ...(sector       ? { sector }       : {}),
+        ...(website      ? { website }      : {}),
       };
 
       const { status: httpStatus, bodyText, json } = await vortexFetch(
@@ -63,7 +76,7 @@ export default function SystemDemo() {
       setErrorDetail(err.message ?? "Unknown error");
       setStatus("error");
     }
-  }, [pillar, setLocation]);
+  }, [pillar, firstName, organisation, sector, website, setLocation]);
 
   useEffect(() => {
     startSession();

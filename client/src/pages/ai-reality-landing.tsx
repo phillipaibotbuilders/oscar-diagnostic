@@ -1,6 +1,10 @@
 import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { motion } from "framer-motion";
 import { vortexFetch } from "@/lib/vortex";
 import { setActiveSessionId } from "@/lib/session";
@@ -11,6 +15,15 @@ const fade = (delay = 0) => ({
   transition: { duration: 0.5, delay, ease: "easeOut" },
 });
 
+const contextSchema = z.object({
+  firstName: z.string().min(1, "Required"),
+  organisation: z.string().min(1, "Required"),
+  sector: z.string().min(1, "Required"),
+  website: z.string().optional(),
+});
+
+type ContextValues = z.infer<typeof contextSchema>;
+
 export default function AIRealityLanding() {
   const [, setLocation] = useLocation();
   const [isPreparing, setIsPreparing] = useState(false);
@@ -19,7 +32,16 @@ export default function AIRealityLanding() {
 
   const busy = isPreparing || isStarting;
 
-  const handleBeginDiagnostic = async () => {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ContextValues>({
+    resolver: zodResolver(contextSchema),
+    defaultValues: { firstName: "", organisation: "", sector: "", website: "" },
+  });
+
+  const onSubmit = async (values: ContextValues) => {
     setIsPreparing(true);
     await new Promise((resolve) => setTimeout(resolve, 800));
     setIsPreparing(false);
@@ -30,7 +52,13 @@ export default function AIRealityLanding() {
       const { status, bodyText, json } = await vortexFetch(
         "POST",
         "/api/oscar/diagnostic/start",
-        { origin: "LANDING_ACTIVATION" }
+        {
+          origin: "LANDING_ACTIVATION",
+          firstName: values.firstName,
+          organisation: values.organisation,
+          sector: values.sector,
+          ...(values.website ? { website: values.website } : {}),
+        }
       );
 
       if (status < 200 || status >= 300) {
@@ -117,60 +145,121 @@ export default function AIRealityLanding() {
             </div>
           </motion.div>
 
-          {/* Optional orientation line */}
-          <motion.p
+          {/* Context capture form */}
+          <motion.form
             {...fade(0.2)}
-            className="text-xs text-muted-foreground/60 mb-8 leading-relaxed"
-            data-testid="text-orientation-line"
+            onSubmit={handleSubmit(onSubmit)}
+            className="w-full text-left"
+            data-testid="form-context"
+            noValidate
           >
-            This will show how decisions are actually being made inside your business.
-          </motion.p>
+            <p className="text-xs text-muted-foreground mb-4" data-testid="text-form-microcopy">
+              This gives Oscar context.
+            </p>
 
-          {/* Primary CTA */}
-          <motion.div {...fade(0.25)} className="w-full flex flex-col items-center gap-0">
-            <Button
-              onClick={handleBeginDiagnostic}
-              disabled={busy}
-              size="lg"
-              className="text-base font-semibold py-5 rounded-xl shadow-lg shadow-primary/20 w-full"
-              data-testid="button-begin-diagnostic"
-            >
-              {isPreparing ? (
-                <span className="flex items-center justify-center gap-2">
-                  <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
-                  Preparing your diagnostic…
-                </span>
-              ) : isStarting ? (
-                <span className="flex items-center justify-center gap-2">
-                  <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
-                  Starting…
-                </span>
-              ) : (
-                "Begin Diagnostic"
-              )}
-            </Button>
-
-            {/* Secondary CTA */}
-            <button
-              onClick={handleExit}
-              disabled={busy}
-              className="mt-5 text-sm text-muted-foreground hover:text-foreground transition-colors underline-offset-4 hover:underline disabled:opacity-40"
-              data-testid="button-save-exit"
-            >
-              Save and exit
-            </button>
-
-            {/* Error state */}
-            {error && (
-              <div
-                className="mt-6 p-4 bg-red-50 border border-red-200 rounded-xl text-left w-full"
-                data-testid="landing-error-banner"
-              >
-                <p className="text-sm font-semibold text-red-700 mb-1">Could not start diagnostic</p>
-                <p className="text-xs text-red-600 font-mono break-all whitespace-pre-wrap">{error}</p>
+            <div className="space-y-3 mb-8">
+              <div>
+                <Input
+                  {...register("firstName")}
+                  placeholder="First name"
+                  disabled={busy}
+                  className="bg-background"
+                  data-testid="input-first-name"
+                />
+                {errors.firstName && (
+                  <p className="text-xs text-red-500 mt-1 pl-1" data-testid="error-first-name">
+                    {errors.firstName.message}
+                  </p>
+                )}
               </div>
-            )}
-          </motion.div>
+
+              <div>
+                <Input
+                  {...register("organisation")}
+                  placeholder="Organisation"
+                  disabled={busy}
+                  className="bg-background"
+                  data-testid="input-organisation"
+                />
+                {errors.organisation && (
+                  <p className="text-xs text-red-500 mt-1 pl-1" data-testid="error-organisation">
+                    {errors.organisation.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <Input
+                  {...register("sector")}
+                  placeholder="Sector"
+                  disabled={busy}
+                  className="bg-background"
+                  data-testid="input-sector"
+                />
+                {errors.sector && (
+                  <p className="text-xs text-red-500 mt-1 pl-1" data-testid="error-sector">
+                    {errors.sector.message}
+                  </p>
+                )}
+              </div>
+
+              <Input
+                {...register("website")}
+                placeholder="Website (optional)"
+                disabled={busy}
+                className="bg-background"
+                data-testid="input-website"
+              />
+            </div>
+
+            {/* Primary CTA */}
+            <div className="flex flex-col items-center gap-0 text-center">
+              <Button
+                type="submit"
+                disabled={busy}
+                size="lg"
+                className="text-base font-semibold py-5 rounded-xl shadow-lg shadow-primary/20 w-full"
+                data-testid="button-begin-diagnostic"
+              >
+                {isPreparing ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                    Preparing your diagnostic…
+                  </span>
+                ) : isStarting ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                    Starting…
+                  </span>
+                ) : (
+                  "Begin Diagnostic"
+                )}
+              </Button>
+
+              {/* Secondary CTA */}
+              <button
+                type="button"
+                onClick={handleExit}
+                disabled={busy}
+                className="mt-5 text-sm text-muted-foreground hover:text-foreground transition-colors underline-offset-4 hover:underline disabled:opacity-40"
+                data-testid="button-save-exit"
+              >
+                Save and exit
+              </button>
+
+              {/* API error */}
+              {error && (
+                <div
+                  className="mt-6 p-4 bg-red-50 border border-red-200 rounded-xl text-left w-full"
+                  data-testid="landing-error-banner"
+                >
+                  <p className="text-sm font-semibold text-red-700 mb-1">Could not start diagnostic</p>
+                  <p className="text-xs text-red-600 font-mono break-all whitespace-pre-wrap">{error}</p>
+                </div>
+              )}
+            </div>
+          </motion.form>
+
         </motion.div>
       </main>
 

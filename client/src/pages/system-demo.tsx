@@ -11,8 +11,13 @@ export default function SystemDemo() {
   const search = useSearch();
   const params = new URLSearchParams(search);
 
-  // Read all supported seed params — empty strings treated as absent
-  const pillar       = params.get("pillar")       || undefined;
+  // Pillar must be from the exact allowed set — anything else is silently dropped
+  const VALID_PILLARS = new Set([
+    "capture", "control", "sense", "respond",
+    "admin", "allocate", "schedule", "commercial", "knowledge",
+  ]);
+  const rawPillar = params.get("pillar") || undefined;
+  const pillar    = rawPillar && VALID_PILLARS.has(rawPillar) ? rawPillar : undefined;
   const firstName    = params.get("firstName")    || undefined;
   const organisation = params.get("organisation") || undefined;
   const sector       = params.get("sector")       || undefined;

@@ -22,6 +22,9 @@ export default function SystemDemo() {
   const organisation = params.get("organisation") || undefined;
   const sector       = params.get("sector")       || undefined;
   const website      = params.get("website")      || undefined;
+  const mode         = params.get("mode")         || undefined;
+
+  const origin = mode === "futuredrive" ? "FUTUREDRIVE_RESTRICTED" : "SYSTEM_DEMO_RESTRICTED";
 
   const [status, setStatus] = useState<DemoStatus>("initialising");
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
@@ -34,7 +37,7 @@ export default function SystemDemo() {
     try {
       // Build payload — only include fields that have a value
       const payload: Record<string, string> = {
-        origin: "SYSTEM_DEMO_RESTRICTED",
+        origin,
         ...(pillar       ? { pillar }       : {}),
         ...(firstName    ? { firstName }    : {}),
         ...(organisation ? { organisation } : {}),
@@ -91,7 +94,7 @@ export default function SystemDemo() {
       setErrorDetail(err.message ?? "Unknown error");
       setStatus("error");
     }
-  }, [pillar, firstName, organisation, sector, website, setLocation]);
+  }, [origin, pillar, firstName, organisation, sector, website, setLocation]);
 
   useEffect(() => {
     startSession();

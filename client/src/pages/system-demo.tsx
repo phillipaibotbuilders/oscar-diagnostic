@@ -32,10 +32,6 @@ export default function SystemDemo() {
     setErrorDetail(null);
 
     try {
-      console.log("[SYSTEM-DEMO] Starting diagnostic session.", {
-        pillar, firstName, organisation, sector, website,
-      });
-
       // Build payload — only include fields that have a value
       const payload: Record<string, string> = {
         origin: "SYSTEM_DEMO",
@@ -46,34 +42,48 @@ export default function SystemDemo() {
         ...(website      ? { website }      : {}),
       };
 
+      console.log("[SYSTEM-DEMO] starting session with payload:", JSON.stringify(payload));
+
       const { status: httpStatus, bodyText, json } = await vortexFetch(
         "POST",
         "/api/oscar/diagnostic/start",
         payload
       );
 
-      console.log("[SYSTEM-DEMO] API response:", httpStatus, json);
+      console.log("[SYSTEM-DEMO] API status:", httpStatus);
+      console.log("[SYSTEM-DEMO] API body:", bodyText.slice(0, 500));
 
       // Guard 1: HTTP success range
       if (httpStatus < 200 || httpStatus >= 300) {
+        console.log("[SYSTEM-DEMO] navigation allowed: false (non-2xx status)");
         throw new Error(`API returned ${httpStatus}: ${bodyText.slice(0, 200)}`);
       }
 
-      // Guard 2: conversationId must resolve to a truthy value
-      const conversationId: number | string | undefined =
-        json?.conversation_id ?? json?.conversationId ?? json?.id;
+      // Guard 2: response body must parse to an object
+      if (!json || typeof json !== "object") {
+        console.log("[SYSTEM-DEMO] navigation allowed: false (unparseable body)");
+        throw new Error(`Response body could not be parsed. Raw: ${bodyText.slice(0, 200)}`);
+      }
 
-      console.log("[SYSTEM-DEMO] Resolved conversationId:", conversationId);
+      // Guard 3: conversationId field must exist
+      const rawId = json.conversation_id ?? json.conversationId ?? json.id;
+      console.log("[SYSTEM-DEMO] resolved conversationId:", rawId);
 
-      if (conversationId === null || conversationId === undefined || conversationId === "") {
-        throw new Error(
-          `No valid conversationId in response. Raw payload: ${JSON.stringify(json)}`
-        );
+      if (rawId === null || rawId === undefined || rawId === "") {
+        console.log("[SYSTEM-DEMO] navigation allowed: false (no conversationId field)");
+        throw new Error(`No conversationId in response. Body: ${JSON.stringify(json)}`);
+      }
+
+      // Guard 4: must be a finite number
+      const conversationId = Number(rawId);
+      if (!Number.isFinite(conversationId)) {
+        console.log("[SYSTEM-DEMO] navigation allowed: false (non-finite conversationId:", rawId, ")");
+        throw new Error(`conversationId is not a valid number: ${rawId}`);
       }
 
       // All guards passed — store and navigate
-      setActiveSessionId(Number(conversationId));
-      console.log("[SYSTEM-DEMO] Navigating to /chat/" + conversationId);
+      console.log("[SYSTEM-DEMO] navigation allowed: true → /chat/" + conversationId);
+      setActiveSessionId(conversationId);
       setLocation(`/chat/${conversationId}`);
 
     } catch (err: any) {
@@ -100,7 +110,7 @@ export default function SystemDemo() {
             <span className="font-display font-bold text-base text-primary">O</span>
           </div>
           <p className="text-sm text-foreground/80 font-medium" data-testid="status-error-title">
-            Could not start this session.
+            Session could not be started. Try again.
           </p>
           {errorDetail && (
             <p className="text-xs text-muted-foreground font-mono break-all" data-testid="status-error-detail">

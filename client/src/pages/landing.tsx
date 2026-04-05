@@ -3,31 +3,16 @@ import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, BrainCircuit } from "lucide-react";
 import { motion } from "framer-motion";
-import { getActiveSessionId } from "@/lib/session";
 
 // ─── Workspace target detection ────────────────────────────────────────────────
 //
-// Two-signal detection — sync localStorage first (zero network cost),
-// then async latest-completed API fallback. Only a *completed* conversation
-// qualifies as a workspace target; in-progress sessions are excluded.
+// Single-signal detection via the local latest-completed endpoint.
+// Conversations are issued by Vortex and do not exist in the local database,
+// so we do NOT validate localStorage IDs against the local Express server.
+// The latest-completed endpoint is the canonical source for completed sessions.
 
 async function detectWorkspaceTarget(): Promise<number | null> {
-  // 1. localStorage — fast, covers the common returning-user case.
-  //    Verify it's completed before surfacing it.
-  const localId = getActiveSessionId();
-  if (localId) {
-    try {
-      const res = await fetch(`/api/conversations/${localId}`);
-      if (res.ok) {
-        const data = await res.json();
-        if (data?.isComplete) return localId;
-      }
-    } catch {
-      // fall through to API check
-    }
-  }
-
-  // 2. Latest-completed API — covers cleared localStorage, other browsers.
+  // Latest-completed — canonical source for completed diagnostic sessions.
   try {
     const res = await fetch("/api/conversations/latest-completed");
     if (res.ok) {

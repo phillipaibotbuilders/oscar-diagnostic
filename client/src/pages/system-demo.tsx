@@ -34,7 +34,7 @@ export default function SystemDemo() {
     try {
       // Build payload — only include fields that have a value
       const payload: Record<string, string> = {
-        origin: "SYSTEM_DEMO",
+        origin: "SYSTEM_DEMO_RESTRICTED",
         ...(pillar       ? { pillar }       : {}),
         ...(firstName    ? { firstName }    : {}),
         ...(organisation ? { organisation } : {}),

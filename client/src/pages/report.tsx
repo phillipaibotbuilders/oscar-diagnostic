@@ -2,10 +2,13 @@ import { useEffect, useState, useCallback } from "react";
 import { useParams, Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Copy, Check, Home, FileText, AlertTriangle, Target, BarChart3, Shield, Eye, Lightbulb, ArrowRight, HelpCircle } from "lucide-react";
+import {
+  Copy, Check, Home, FileText, AlertTriangle, Target,
+  BarChart3, Shield, Eye, Lightbulb, ArrowRight, HelpCircle, Layers,
+} from "lucide-react";
 import { motion } from "framer-motion";
 import { GovernanceRadar } from "@/components/radar-chart";
-import { fetchReportData, type ReportData, CANONICAL_DOMAIN_NAMES } from "@/lib/report";
+import { fetchReportData, type ReportData } from "@/lib/report";
 import { getLaneRoute, emitCtaClicked } from "@/lib/cta-router";
 import { logEvent } from "@/lib/telemetry";
 
@@ -32,7 +35,11 @@ function ReportSection({
 }) {
   return (
     <motion.div {...fade(delay)} data-testid={testId}>
-      <Card className={`border-border/50 shadow-sm overflow-hidden ${accent ? "border-l-4 border-l-primary/40" : ""}`}>
+      <Card
+        className={`border-border/50 shadow-sm overflow-hidden ${
+          accent ? "border-l-4 border-l-primary/40" : ""
+        }`}
+      >
         <CardContent className="p-6 sm:p-8">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-8 h-8 rounded-lg bg-primary/8 flex items-center justify-center flex-shrink-0">
@@ -40,17 +47,16 @@ function ReportSection({
             </div>
             <h2 className="text-lg font-display font-semibold text-foreground">{title}</h2>
           </div>
-          <div className="text-sm sm:text-base text-foreground/80 leading-relaxed">{children}</div>
+          <div className="text-sm sm:text-base text-foreground/80 leading-relaxed">
+            {children}
+          </div>
         </CardContent>
       </Card>
     </motion.div>
   );
 }
 
-function BulletList({ items, emptyText }: { items: string[]; emptyText: string }) {
-  if (!items || items.length === 0) {
-    return <p className="text-muted-foreground italic">{emptyText}</p>;
-  }
+function BulletList({ items }: { items: string[] }) {
   return (
     <ul className="space-y-2.5">
       {items.map((item, i) => (
@@ -80,32 +86,8 @@ export default function Report() {
     fetchReportData(id)
       .then(setReport)
       .catch((err: Error) => {
-        if (err?.message === "NO_DATA") {
-          setReport({
-            conversationId: id,
-            structured: false,
-            hasRealDomainScores: false,
-            executiveNarrative: "",
-            keySignals: [],
-            signalDistribution: "",
-            adoptionPersonality: "",
-            realitySummary: "",
-            domainScores: CANONICAL_DOMAIN_NAMES.map((domain) => ({
-              domain,
-              score: 50,
-              max: 100,
-            })),
-            highestRiskDomains: [],
-            governanceTensions: [],
-            domainObservations: [],
-            recommendedActions: [],
-            nextGovernanceMove: "",
-            reflectionQuestion: "",
-            transcript: [],
-          });
-        } else {
-          console.warn("[REPORT] Failed to load report:", err?.message);
-        }
+        console.warn("[REPORT] Report not available:", err?.message);
+        // report stays null — incomplete state rendered
       })
       .finally(() => setLoading(false));
   }, [id]);
@@ -119,47 +101,59 @@ export default function Report() {
   const handleCopy = useCallback(() => {
     if (!report) return;
 
-    const sections = [
-      "OSCAR GOVERNANCE REPORT",
-      "",
-      "Executive Summary",
-      report.executiveNarrative,
-      "",
-      "Key Signals Observed",
-      ...report.keySignals.map((s) => `• ${s}`),
-      "",
-      "Signal Distribution",
-      report.signalDistribution,
-      "",
-      "AI Adoption Personality",
-      report.adoptionPersonality,
-      "",
-      "OSCAR Reality Summary",
-      report.realitySummary,
-      "",
-      "Domain Scores",
-      ...report.domainScores.map((d) => `• ${d.domain}: ${d.score}/${d.max}`),
-      "",
-      "Highest-Risk Domains",
-      ...report.highestRiskDomains.map((d) => `• ${d}`),
-      "",
-      "Governance Tensions",
-      ...report.governanceTensions.map((t) => `• ${t}`),
-      "",
-      "Domain Observations",
-      ...report.domainObservations.map((o) => `• ${o}`),
-      "",
-      "Recommended Actions",
-      ...report.recommendedActions.map((a) => `• ${a}`),
-      "",
-      "Your Next Governance Move",
-      report.nextGovernanceMove,
-      "",
-      "Leadership Reflection",
-      report.reflectionQuestion,
-    ];
+    const lines: string[] = ["OSCAR GOVERNANCE REPORT", ""];
 
-    navigator.clipboard.writeText(sections.join("\n")).then(() => {
+    if (report.executiveNarrative) {
+      lines.push("Executive Summary", report.executiveNarrative, "");
+    }
+    if (report.keySignals.length > 0) {
+      lines.push("Key Signals Observed", ...report.keySignals.map((s) => `• ${s}`), "");
+    }
+    if (report.signalDistribution) {
+      lines.push("Signal Distribution", report.signalDistribution, "");
+    }
+    if (report.adoptionPersonality) {
+      lines.push("AI Adoption Personality", report.adoptionPersonality, "");
+    }
+    if (report.realitySummary) {
+      lines.push("OSCAR Reality Summary", report.realitySummary, "");
+    }
+    if (report.positioning) {
+      lines.push("Positioning", report.positioning, "");
+    }
+    if (report.hasRealDomainScores && report.domainScores.length > 0) {
+      lines.push(
+        "Domain Scores",
+        ...report.domainScores.map((d) => `• ${d.domain}: ${d.score}/${d.max}`),
+        ""
+      );
+    }
+    if (report.highestRiskDomains.length > 0) {
+      lines.push("Highest-Risk Domains", ...report.highestRiskDomains.map((d) => `• ${d}`), "");
+    }
+    if (report.governanceTensions.length > 0) {
+      lines.push("Governance Tensions", ...report.governanceTensions.map((t) => `• ${t}`), "");
+    }
+    if (report.domainObservations.length > 0) {
+      lines.push("Domain Observations", ...report.domainObservations.map((o) => `• ${o}`), "");
+    }
+    if (report.structuralPatternAlignment) {
+      lines.push("Structural Pattern Alignment", report.structuralPatternAlignment, "");
+    }
+    if (report.recommendedActions.length > 0) {
+      lines.push("Recommended Actions", ...report.recommendedActions.map((a) => `• ${a}`), "");
+    }
+    if (report.nextGovernanceMove) {
+      lines.push("Your Next Governance Move", report.nextGovernanceMove, "");
+    }
+    if (report.reflectionQuestion) {
+      lines.push("Leadership Reflection", report.reflectionQuestion, "");
+    }
+    if (report.nextStep?.message) {
+      lines.push("Next Step", report.nextStep.message, "");
+    }
+
+    navigator.clipboard.writeText(lines.join("\n")).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     });
@@ -173,22 +167,49 @@ export default function Report() {
     );
   }
 
+  // ─── Incomplete state ──────────────────────────────────────────────────────
+  // Shown when runtime has not returned a complete report.
+  // DO NOT generate report content. DO NOT fill gaps.
   if (!report) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-6">
-        <div className="text-center">
-          <p className="text-muted-foreground mb-4">Report data could not be loaded.</p>
-          <Link href="/">
-            <Button variant="outline">Return Home</Button>
-          </Link>
+      <div
+        className="min-h-screen bg-background flex items-center justify-center p-6"
+        data-testid="page-report-incomplete"
+      >
+        <div className="max-w-md w-full text-center space-y-6">
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/8">
+            <span className="font-display font-bold text-2xl text-primary">O</span>
+          </div>
+          <p
+            className="text-foreground/80 leading-relaxed"
+            data-testid="text-incomplete-state"
+          >
+            The diagnostic has not reached a complete state yet.
+          </p>
+          {id && !isNaN(id) ? (
+            <Button
+              onClick={() => setLocation(`/chat/${id}`)}
+              data-testid="button-continue-diagnostic"
+            >
+              Continue diagnostic
+            </Button>
+          ) : (
+            <Link href="/">
+              <Button variant="outline" data-testid="button-return-home-incomplete">
+                Return Home
+              </Button>
+            </Link>
+          )}
         </div>
       </div>
     );
   }
 
+  // ─── Report ────────────────────────────────────────────────────────────────
   return (
     <div className="min-h-screen bg-background py-10 sm:py-16 px-4 sm:px-8">
       <div className="max-w-3xl mx-auto space-y-6">
+
         <motion.div {...fade(0)} className="text-center mb-10">
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/8 mb-5">
             <span className="font-display font-bold text-2xl text-primary">O</span>
@@ -199,88 +220,121 @@ export default function Report() {
           >
             OSCAR Governance Report
           </h1>
-          <p className="text-muted-foreground text-sm">
-            Your diagnostic session has been analysed. This report exists for you alone.
-          </p>
-          {!report.structured && (
-            <p className="text-[10px] text-muted-foreground/40 mt-2 uppercase tracking-widest" data-testid="text-report-source">
-              Derived from diagnostic conversation
-            </p>
-          )}
         </motion.div>
 
-        <ReportSection title="Executive Summary" icon={FileText} delay={0.05} testId="section-executive" accent>
-          <p className="whitespace-pre-line">
-            {report.executiveNarrative || "Your diagnostic session has been analysed. The executive summary will detail key governance patterns identified during the conversation."}
-          </p>
-        </ReportSection>
+        {/* Executive Summary */}
+        {report.executiveNarrative && (
+          <ReportSection title="Executive Summary" icon={FileText} delay={0.05} testId="section-executive" accent>
+            <p className="whitespace-pre-line">{report.executiveNarrative}</p>
+          </ReportSection>
+        )}
 
-        <ReportSection title="Key Signals Observed" icon={Eye} delay={0.1} testId="section-signals">
-          <BulletList items={report.keySignals} emptyText="No specific signals were isolated during this session." />
-        </ReportSection>
+        {/* Key Signals Observed */}
+        {report.keySignals.length > 0 && (
+          <ReportSection title="Key Signals Observed" icon={Eye} delay={0.1} testId="section-signals">
+            <BulletList items={report.keySignals} />
+          </ReportSection>
+        )}
 
-        <ReportSection title="Signal Distribution" icon={BarChart3} delay={0.15} testId="section-distribution" accent>
-          <p>
-            {report.signalDistribution || "Signal distribution was assessed across governance, accountability, visibility, and operational control domains."}
-          </p>
-        </ReportSection>
+        {/* Signal Distribution */}
+        {report.signalDistribution && (
+          <ReportSection title="Signal Distribution" icon={BarChart3} delay={0.15} testId="section-distribution" accent>
+            <p>{report.signalDistribution}</p>
+          </ReportSection>
+        )}
 
-        <ReportSection title="AI Adoption Personality" icon={Lightbulb} delay={0.2} testId="section-personality">
-          <p>
-            {report.adoptionPersonality || "Your organisation's AI adoption profile has been assessed based on the patterns identified during the diagnostic conversation."}
-          </p>
-        </ReportSection>
+        {/* AI Adoption Personality */}
+        {report.adoptionPersonality && (
+          <ReportSection title="AI Adoption Personality" icon={Lightbulb} delay={0.2} testId="section-personality">
+            <p>{report.adoptionPersonality}</p>
+          </ReportSection>
+        )}
 
-        <ReportSection title="OSCAR Reality Summary" icon={Shield} delay={0.25} testId="section-reality" accent>
-          <p className="whitespace-pre-line">
-            {report.realitySummary || "Based on the diagnostic conversation, a detailed governance assessment has been prepared covering your organisation's AI readiness."}
-          </p>
-        </ReportSection>
+        {/* OSCAR Reality Summary */}
+        {report.realitySummary && (
+          <ReportSection title="OSCAR Reality Summary" icon={Shield} delay={0.25} testId="section-reality" accent>
+            <p className="whitespace-pre-line">{report.realitySummary}</p>
+          </ReportSection>
+        )}
 
-        <motion.div {...fade(0.3)} data-testid="section-radar">
-          <Card className="border-border/50 shadow-sm overflow-hidden">
-            <CardContent className="p-6 sm:p-8">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-8 h-8 rounded-lg bg-primary/8 flex items-center justify-center flex-shrink-0">
-                  <Target className="w-4 h-4 text-primary" />
+        {/* Section 6 — Positioning: render exactly as provided */}
+        {report.positioning && (
+          <ReportSection title="Positioning" icon={Target} delay={0.28} testId="section-positioning" accent>
+            <p className="whitespace-pre-line">{report.positioning}</p>
+          </ReportSection>
+        )}
+
+        {/* Governance Domain Assessment — only when real scores provided */}
+        {report.hasRealDomainScores && report.domainScores.length > 0 && (
+          <motion.div {...fade(0.3)} data-testid="section-radar">
+            <Card className="border-border/50 shadow-sm overflow-hidden">
+              <CardContent className="p-6 sm:p-8">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="w-8 h-8 rounded-lg bg-primary/8 flex items-center justify-center flex-shrink-0">
+                    <Target className="w-4 h-4 text-primary" />
+                  </div>
+                  <h2 className="text-lg font-display font-semibold text-foreground">
+                    Governance Domain Assessment
+                  </h2>
                 </div>
-                <h2 className="text-lg font-display font-semibold text-foreground">
-                  Governance Domain Assessment
-                </h2>
-              </div>
-              <GovernanceRadar scores={report.domainScores} indicative={!report.hasRealDomainScores} />
-            </CardContent>
-          </Card>
-        </motion.div>
+                <GovernanceRadar scores={report.domainScores} indicative={false} />
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
 
-        <ReportSection title="Highest-Risk Domains" icon={AlertTriangle} delay={0.35} testId="section-risk" accent>
-          <BulletList items={report.highestRiskDomains} emptyText="No elevated risk domains were identified during this session." />
-        </ReportSection>
+        {/* Highest-Risk Domains */}
+        {report.highestRiskDomains.length > 0 && (
+          <ReportSection title="Highest-Risk Domains" icon={AlertTriangle} delay={0.35} testId="section-risk" accent>
+            <BulletList items={report.highestRiskDomains} />
+          </ReportSection>
+        )}
 
-        <ReportSection title="Governance Tensions Detected" icon={Shield} delay={0.4} testId="section-tensions">
-          <BulletList items={report.governanceTensions} emptyText="No specific governance tensions were detected." />
-        </ReportSection>
+        {/* Governance Tensions */}
+        {report.governanceTensions.length > 0 && (
+          <ReportSection title="Governance Tensions Detected" icon={Shield} delay={0.4} testId="section-tensions">
+            <BulletList items={report.governanceTensions} />
+          </ReportSection>
+        )}
 
-        <ReportSection title="Domain Observations" icon={Eye} delay={0.45} testId="section-observations" accent>
-          <BulletList items={report.domainObservations} emptyText="Detailed domain observations will be available with a completed diagnostic." />
-        </ReportSection>
+        {/* Domain Observations */}
+        {report.domainObservations.length > 0 && (
+          <ReportSection title="Domain Observations" icon={Eye} delay={0.45} testId="section-observations" accent>
+            <BulletList items={report.domainObservations} />
+          </ReportSection>
+        )}
 
-        <ReportSection title="Recommended Actions" icon={Lightbulb} delay={0.5} testId="section-actions">
-          <BulletList items={report.recommendedActions} emptyText="Recommended actions are generated based on identified governance signals." />
-        </ReportSection>
+        {/* Structural Pattern Alignment — full block if present; nothing if null */}
+        {report.structuralPatternAlignment && (
+          <ReportSection title="Structural Pattern Alignment" icon={Layers} delay={0.47} testId="section-structural-pattern" accent>
+            <p className="whitespace-pre-line">{report.structuralPatternAlignment}</p>
+          </ReportSection>
+        )}
 
-        <ReportSection title="Your Next Governance Move" icon={ArrowRight} delay={0.55} testId="section-next-move" accent>
-          <p className="whitespace-pre-line">
-            {report.nextGovernanceMove || "Your next governance move will be informed by the full diagnostic analysis."}
-          </p>
-        </ReportSection>
+        {/* Recommended Actions */}
+        {report.recommendedActions.length > 0 && (
+          <ReportSection title="Recommended Actions" icon={Lightbulb} delay={0.5} testId="section-actions">
+            <BulletList items={report.recommendedActions} />
+          </ReportSection>
+        )}
 
-        <ReportSection title="Leadership Reflection" icon={HelpCircle} delay={0.6} testId="section-reflection">
-          <p className="text-foreground font-display font-medium text-base sm:text-lg italic leading-relaxed">
-            "{report.reflectionQuestion || "What would change in your organisation if every AI-influenced decision had to be traceable, stoppable, and explainable?"}"
-          </p>
-        </ReportSection>
+        {/* Next Governance Move */}
+        {report.nextGovernanceMove && (
+          <ReportSection title="Your Next Governance Move" icon={ArrowRight} delay={0.55} testId="section-next-move" accent>
+            <p className="whitespace-pre-line">{report.nextGovernanceMove}</p>
+          </ReportSection>
+        )}
 
+        {/* Leadership Reflection */}
+        {report.reflectionQuestion && (
+          <ReportSection title="Leadership Reflection" icon={HelpCircle} delay={0.6} testId="section-reflection">
+            <p className="text-foreground font-display font-medium text-base sm:text-lg italic leading-relaxed">
+              "{report.reflectionQuestion}"
+            </p>
+          </ReportSection>
+        )}
+
+        {/* Section 7 — Next Step (Single Action Anchor): render exactly as provided */}
         {(() => {
           const ns = report.nextStep;
           if (!ns?.lane || !ns?.message || !ns?.ctaText) return null;
@@ -289,7 +343,10 @@ export default function Report() {
           if (!laneRoute && !hasCtaUrl) return null;
 
           const handleCtaClick = () => {
-            logEvent(id, "cta_clicked", { sectionId: ns.lane, metadata: { cta: ns.ctaText } });
+            logEvent(id, "cta_clicked", {
+              sectionId: ns.lane,
+              metadata: { cta: ns.ctaText },
+            });
             emitCtaClicked({
               lane: ns.lane,
               cta: ns.ctaText,
@@ -350,7 +407,10 @@ export default function Report() {
           </Card>
         </motion.div>
 
-        <motion.div {...fade(0.7)} className="flex flex-col sm:flex-row gap-4 justify-center pt-4 flex-wrap">
+        <motion.div
+          {...fade(0.7)}
+          className="flex flex-col sm:flex-row gap-4 justify-center pt-4 flex-wrap"
+        >
           <Button
             variant="outline"
             size="lg"
@@ -371,13 +431,23 @@ export default function Report() {
             )}
           </Button>
           <Link href={`/summary/${id}`}>
-            <Button variant="ghost" size="lg" className="w-full sm:w-auto gap-2" data-testid="button-view-transcript">
+            <Button
+              variant="ghost"
+              size="lg"
+              className="w-full sm:w-auto gap-2"
+              data-testid="button-view-transcript"
+            >
               <FileText className="w-4 h-4" />
               View Transcript
             </Button>
           </Link>
           <Link href="/">
-            <Button variant="ghost" size="lg" className="w-full sm:w-auto gap-2" data-testid="button-return-home">
+            <Button
+              variant="ghost"
+              size="lg"
+              className="w-full sm:w-auto gap-2"
+              data-testid="button-return-home"
+            >
               <Home className="w-4 h-4" />
               Return Home
             </Button>
@@ -408,6 +478,7 @@ export default function Report() {
             <p className="text-[10px] text-muted-foreground/40 italic">AI with a Human Heartbeat</p>
           </div>
         </motion.div>
+
       </div>
     </div>
   );

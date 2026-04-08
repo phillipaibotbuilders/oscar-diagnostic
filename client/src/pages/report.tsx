@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Copy, Check, Home, FileText, AlertTriangle, Target,
-  BarChart3, Shield, Eye, Lightbulb, ArrowRight, HelpCircle, Layers,
+  BarChart3, Shield, Eye, Lightbulb, ArrowRight, HelpCircle, Layers, Zap,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { GovernanceRadar } from "@/components/radar-chart";
@@ -66,6 +66,160 @@ function BulletList({ items }: { items: string[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+// ─── Report → Execution Sprint Bridge ────────────────────────────────────────
+//
+// Static UI block — all text fixed as specified.
+// No report data is read. No scores, lane, or results referenced.
+// Neutral, optional, non-coercive.
+
+function ReportBridge({ id }: { id: number }) {
+  const handleSprint = () => {
+    logEvent(id, "bridge_cta_clicked", { sectionId: "execution_sprint", metadata: { cta: "Proceed with Execution Sprint" } });
+    emitCtaClicked({ lane: "execution_sprint", cta: "Proceed with Execution Sprint", conversationId: String(id) });
+  };
+
+  const handleWalkthrough = () => {
+    logEvent(id, "bridge_cta_clicked", { sectionId: "guided_walkthrough", metadata: { cta: "Book a guided walkthrough" } });
+    emitCtaClicked({ lane: "guided_walkthrough", cta: "Book a guided walkthrough", conversationId: String(id) });
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
+      data-testid="block-report-bridge"
+    >
+      {/* Visual separator */}
+      <div className="pt-10 mb-10 border-t border-border/40" />
+
+      {/* Block 1 — Transition */}
+      <div className="mb-10" data-testid="bridge-block-transition">
+        <h2 className="text-2xl sm:text-3xl font-display font-semibold text-foreground mb-6 tracking-tight">
+          What happens next
+        </h2>
+        <div className="space-y-4 text-base text-foreground/70 leading-relaxed">
+          <p>
+            The diagnostic has now done its job.
+          </p>
+          <p>
+            You have a clearer view of how decisions are currently happening inside the business, where pressure is building, and where the real constraint sits.
+          </p>
+          <p>
+            The next step is not whether the issue exists.<br />
+            The next step is whether you want to act on it alone, or with structured support.
+          </p>
+        </div>
+      </div>
+
+      {/* Block 2 — Two Path Options */}
+      <div
+        className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8"
+        data-testid="bridge-block-paths"
+      >
+        <Card className="border-border/50 shadow-sm">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-2 mb-3">
+              <FileText className="w-4 h-4 text-foreground/40 flex-shrink-0" />
+              <p className="text-sm font-display font-semibold text-foreground leading-snug">
+                Take the report and move forward independently
+              </p>
+            </div>
+            <p className="text-sm text-foreground/60 leading-relaxed">
+              You may prefer to review the report internally, decide your own priorities, and act in your own time.
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/50 shadow-sm">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-2 mb-3">
+              <Zap className="w-4 h-4 text-primary/60 flex-shrink-0" />
+              <p className="text-sm font-display font-semibold text-foreground leading-snug">
+                Use the Execution Sprint
+              </p>
+            </div>
+            <p className="text-sm text-foreground/60 leading-relaxed">
+              If you want to convert the diagnostic into a defined first move, the Execution Sprint provides a focused implementation layer built around the findings already surfaced.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Block 3 — Execution Sprint Card */}
+      <Card
+        className="border-border/60 shadow-sm mb-8"
+        data-testid="bridge-block-sprint-card"
+      >
+        <CardContent className="p-6 sm:p-8">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="w-8 h-8 rounded-lg bg-primary/8 flex items-center justify-center flex-shrink-0">
+              <Zap className="w-4 h-4 text-primary" />
+            </div>
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-primary/70">
+              Execution Sprint
+            </p>
+          </div>
+          <p className="text-sm sm:text-base text-foreground/80 leading-relaxed mb-5">
+            A focused implementation step for organisations that do not want the diagnostic to remain theoretical.
+          </p>
+          <p className="text-sm text-foreground/70 leading-relaxed mb-4">
+            The Sprint is designed to help you turn the report into:
+          </p>
+          <ul className="space-y-2 mb-0">
+            {[
+              "one clarified operational priority",
+              "one agreed direction",
+              "one first practical implementation step",
+            ].map((item) => (
+              <li key={item} className="flex items-start gap-3 text-sm text-foreground/70">
+                <div className="flex-shrink-0 w-1.5 h-1.5 rounded-full bg-primary/50 mt-2" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-foreground/60 leading-relaxed mt-5">
+            It is structured, contained, and directly connected to the diagnostic you have just completed.
+          </p>
+        </CardContent>
+      </Card>
+
+      {/* Block 4 — CTA Options */}
+      <div
+        className="flex flex-col sm:flex-row gap-3 flex-wrap"
+        data-testid="bridge-block-cta"
+      >
+        <Button
+          size="lg"
+          className="gap-2 shadow-sm shadow-primary/10"
+          onClick={handleSprint}
+          data-testid="button-bridge-sprint"
+        >
+          <Zap className="w-4 h-4" />
+          Proceed with Execution Sprint
+        </Button>
+        <Button
+          variant="outline"
+          size="lg"
+          className="gap-2"
+          onClick={handleWalkthrough}
+          data-testid="button-bridge-walkthrough"
+        >
+          Book a guided walkthrough
+        </Button>
+        <Button
+          variant="ghost"
+          size="lg"
+          className="text-muted-foreground hover:text-foreground"
+          data-testid="button-bridge-later"
+        >
+          Keep the report and decide later
+        </Button>
+      </div>
+    </motion.div>
   );
 }
 
@@ -394,6 +548,9 @@ export default function Report() {
             </motion.div>
           );
         })()}
+
+        {/* Bridge — appears after all report sections, clearly separated */}
+        <ReportBridge id={id} />
 
         <motion.div {...fade(0.65)} className="pt-4">
           <Card className="border-border/50 shadow-sm">

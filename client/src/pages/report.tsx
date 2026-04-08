@@ -76,14 +76,30 @@ function BulletList({ items }: { items: string[] }) {
 // Neutral, optional, non-coercive.
 
 function ReportBridge({ id }: { id: number }) {
+  const [decidedLater, setDecidedLater] = useState(false);
+
+  // Bridge telemetry uses "choice" — not "lane".
+  // "lane" is reserved for the formal runtime lane-classification system.
   const handleSprint = () => {
-    logEvent(id, "bridge_cta_clicked", { sectionId: "execution_sprint", metadata: { cta: "Proceed with Execution Sprint" } });
-    emitCtaClicked({ lane: "execution_sprint", cta: "Proceed with Execution Sprint", conversationId: String(id) });
+    logEvent(id, "bridge_cta_clicked", {
+      sectionId: "bridge",
+      metadata: { choice: "execution_sprint" },
+    });
   };
 
   const handleWalkthrough = () => {
-    logEvent(id, "bridge_cta_clicked", { sectionId: "guided_walkthrough", metadata: { cta: "Book a guided walkthrough" } });
-    emitCtaClicked({ lane: "guided_walkthrough", cta: "Book a guided walkthrough", conversationId: String(id) });
+    logEvent(id, "bridge_cta_clicked", {
+      sectionId: "bridge",
+      metadata: { choice: "guided_walkthrough" },
+    });
+  };
+
+  const handleDecideLater = () => {
+    logEvent(id, "bridge_cta_clicked", {
+      sectionId: "bridge",
+      metadata: { choice: "decide_later" },
+    });
+    setDecidedLater(true);
   };
 
   return (
@@ -214,11 +230,25 @@ function ReportBridge({ id }: { id: number }) {
           variant="ghost"
           size="lg"
           className="text-muted-foreground hover:text-foreground"
+          onClick={handleDecideLater}
           data-testid="button-bridge-later"
         >
           Keep the report and decide later
         </Button>
       </div>
+
+      {/* Decide-later confirmation — appears only after button click */}
+      {decidedLater && (
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.35 }}
+          className="mt-4 text-sm text-muted-foreground"
+          data-testid="text-bridge-decide-later-confirm"
+        >
+          Understood. You can return to this report whenever you're ready.
+        </motion.p>
+      )}
     </motion.div>
   );
 }

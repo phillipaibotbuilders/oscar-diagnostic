@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { GuidedRadar, type RadarPhase } from "@/components/guided-radar";
-import { fetchReportData, type ReportData, type DomainScore, CANONICAL_DOMAIN_NAMES } from "@/lib/report";
+import { fetchReportData, type ReportData, type DomainScore } from "@/lib/report";
 
 interface DomainFrame {
   key: string;
@@ -213,33 +213,10 @@ export default function Reveal() {
     }
     fetchReportData(id)
       .then(setReport)
-      .catch((err: Error) => {
-        if (err?.message === "NO_DATA") {
-          setReport({
-            conversationId: id,
-            structured: false,
-            hasRealDomainScores: false,
-            executiveNarrative: "",
-            keySignals: [],
-            signalDistribution: "",
-            adoptionPersonality: "",
-            realitySummary: "",
-            domainScores: CANONICAL_DOMAIN_NAMES.map((domain) => ({
-              domain,
-              score: 50,
-              max: 100,
-            })),
-            highestRiskDomains: [],
-            governanceTensions: [],
-            domainObservations: [],
-            recommendedActions: [],
-            nextGovernanceMove: "",
-            reflectionQuestion: "",
-            transcript: [],
-          });
-        } else {
-          setLocation(`/report/${id}`);
-        }
+      .catch(() => {
+        // Runtime did not return a complete report — route to report page
+        // which will display the incomplete state. Do not fabricate data.
+        setLocation(`/report/${id}`);
       })
       .finally(() => setLoading(false));
   }, [id, setLocation]);

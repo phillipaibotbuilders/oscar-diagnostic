@@ -169,9 +169,9 @@ export function classifyReturnState(
       body: ACTIVE_BODY[band],
     };
   }
-  return report.structured
-    ? NO_RILEY_CONTEXTS.no_riley_state
-    : NO_RILEY_CONTEXTS.no_ep_legacy;
+  // Report is only ever set when Vortex returns a structured report.
+  // The no_ep_legacy state (transcript-extracted) is no longer reachable.
+  return NO_RILEY_CONTEXTS.no_riley_state;
 }
 
 // ─── Ambient Support ──────────────────────────────────────────────────────────

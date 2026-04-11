@@ -964,8 +964,11 @@ export default function Report() {
           <DecisionPathwaysPanel id={id} recommendedPath={recommendedPath} />
         )}
 
-        {/* ── Bridge (static, always) ──────────────────────────────────────── */}
-        <ReportBridge id={id} />
+        {/* ── Bridge (suppressed when interpretation is present) ─────────── */}
+        {/* When interpretation is null: renders as before.                  */}
+        {/* When interpretation is non-null: suppressed — Decision Pathways  */}
+        {/* panel (Layer 3) is the sole "what next" surface.                 */}
+        {!interpretation && <ReportBridge id={id} />}
 
         <motion.div {...fade(0.65)} className="pt-4">
           <Card className="border-border/50 shadow-sm">

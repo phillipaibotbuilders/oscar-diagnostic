@@ -3,9 +3,8 @@ import { useParams, Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
-  Copy, Check, Home, FileText, AlertTriangle, Target,
-  BarChart3, Shield, Eye, Lightbulb, ArrowRight, HelpCircle,
-  Layers, Zap, Activity, Compass, Tag, ChevronDown, ChevronUp,
+  Copy, Check, Home, FileText, Target, BarChart3,
+  ArrowRight, Zap, Activity, Compass, Tag, ChevronDown, ChevronUp,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { GovernanceRadar } from "@/components/radar-chart";
@@ -16,58 +15,55 @@ import {
 import { getLaneRoute, emitCtaClicked } from "@/lib/cta-router";
 import { logEvent } from "@/lib/telemetry";
 
+// ─── Animation helper ─────────────────────────────────────────────────────────
+
 const fade = (delay = 0) => ({
-  initial: { opacity: 0, y: 12 } as const,
+  initial: { opacity: 0, y: 10 } as const,
   animate: { opacity: 1, y: 0 } as const,
   transition: { duration: 0.5, delay, ease: "easeOut" as const },
 });
 
-// ─── Shared sub-components ────────────────────────────────────────────────────
+// ─── ReportSection ────────────────────────────────────────────────────────────
+//
+// Document-style section block.
+// No card, no icon, no shadow. Hairline top border + generous padding.
+// Authority comes from typography and spacing, not decoration.
 
 function ReportSection({
   title,
-  icon: Icon,
   children,
-  accent = false,
   delay = 0,
   testId,
 }: {
   title: string;
-  icon: React.ElementType;
   children: React.ReactNode;
-  accent?: boolean;
   delay?: number;
   testId: string;
 }) {
   return (
-    <motion.div {...fade(delay)} data-testid={testId}>
-      <Card
-        className={`border-border/50 shadow-sm overflow-hidden ${
-          accent ? "border-l-4 border-l-primary/40" : ""
-        }`}
-      >
-        <CardContent className="p-6 sm:p-8">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-8 h-8 rounded-lg bg-primary/8 flex items-center justify-center flex-shrink-0">
-              <Icon className="w-4 h-4 text-primary" />
-            </div>
-            <h2 className="text-lg font-display font-semibold text-foreground">{title}</h2>
-          </div>
-          <div className="text-sm sm:text-base text-foreground/80 leading-relaxed">
-            {children}
-          </div>
-        </CardContent>
-      </Card>
+    <motion.div
+      {...fade(delay)}
+      data-testid={testId}
+      className="border-t border-border/30 pt-10"
+    >
+      <h2 className="text-lg sm:text-xl font-display font-semibold text-foreground mb-4 tracking-tight">
+        {title}
+      </h2>
+      <div className="text-base text-foreground/75 leading-8">
+        {children}
+      </div>
     </motion.div>
   );
 }
 
+// ─── BulletList ───────────────────────────────────────────────────────────────
+
 function BulletList({ items }: { items: string[] }) {
   return (
-    <ul className="space-y-2.5">
+    <ul className="space-y-3 mt-1">
       {items.map((item, i) => (
         <li key={i} className="flex items-start gap-3">
-          <div className="flex-shrink-0 w-1.5 h-1.5 rounded-full bg-primary/50 mt-2" />
+          <span className="flex-shrink-0 mt-[11px] w-1 h-1 rounded-full bg-foreground/30" />
           <span>{item}</span>
         </li>
       ))}
@@ -75,17 +71,48 @@ function BulletList({ items }: { items: string[] }) {
   );
 }
 
+// ─── InterpretationBlock ──────────────────────────────────────────────────────
+//
+// Sub-block inside the Operational Interpretation panel.
+// Slightly softer than a report section — explanatory, not authoritative.
+
+function InterpretationBlock({
+  icon: Icon,
+  label,
+  children,
+  testId,
+}: {
+  icon: React.ElementType;
+  label: string;
+  children: React.ReactNode;
+  testId: string;
+}) {
+  return (
+    <div
+      data-testid={testId}
+      className="border-t border-border/20 pt-7"
+    >
+      <div className="flex items-center gap-2 mb-3">
+        <Icon className="w-3.5 h-3.5 text-foreground/35 flex-shrink-0" />
+        <span className="text-[11px] font-semibold uppercase tracking-widest text-foreground/40">
+          {label}
+        </span>
+      </div>
+      <div className="text-sm sm:text-base text-foreground/65 leading-7">
+        {children}
+      </div>
+    </div>
+  );
+}
+
 // ─── Report → Execution Sprint Bridge ────────────────────────────────────────
 //
-// Static UI block — all text fixed as specified.
-// No report data is read. No scores, lane, or results referenced.
-// Neutral, optional, non-coercive.
+// Static UI block. No report data is read.
+// Renders only when interpretation is null (conditional in parent).
 
 function ReportBridge({ id }: { id: number }) {
   const [decidedLater, setDecidedLater] = useState(false);
 
-  // Bridge telemetry uses "choice" — not "lane".
-  // "lane" is reserved for the formal runtime lane-classification system.
   const handleSprint = () => {
     logEvent(id, "bridge_cta_clicked", {
       sectionId: "bridge",
@@ -110,123 +137,114 @@ function ReportBridge({ id }: { id: number }) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 16 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
+      transition={{ duration: 0.5, ease: "easeOut" }}
       data-testid="block-report-bridge"
+      className="border-t border-border/30 pt-10"
     >
-      {/* Visual separator */}
-      <div className="pt-10 mb-10 border-t border-border/40" />
-
-      {/* Block 1 — Transition */}
-      <div className="mb-10" data-testid="bridge-block-transition">
-        <h2 className="text-2xl sm:text-3xl font-display font-semibold text-foreground mb-6 tracking-tight">
-          What happens next
-        </h2>
-        <div className="space-y-4 text-base text-foreground/70 leading-relaxed">
-          <p>
-            The diagnostic has now done its job.
-          </p>
-          <p>
-            You have a clearer view of how decisions are currently happening inside the business, where pressure is building, and where the real constraint sits.
-          </p>
-          <p>
-            The next step is not whether the issue exists.<br />
-            The next step is whether you want to act on it alone, or with structured support.
-          </p>
-        </div>
+      <p className="text-[11px] font-semibold uppercase tracking-widest text-foreground/30 mb-5">
+        Next Steps
+      </p>
+      <h2 className="text-xl sm:text-2xl font-display font-semibold text-foreground mb-5 tracking-tight">
+        What happens next
+      </h2>
+      <div className="space-y-3 text-base text-foreground/65 leading-8 mb-10" data-testid="bridge-block-transition">
+        <p>The diagnostic has now done its job.</p>
+        <p>
+          You have a clearer view of how decisions are currently happening inside the
+          business, where pressure is building, and where the real constraint sits.
+        </p>
+        <p>
+          The next step is not whether the issue exists.
+          The next step is whether you want to act on it alone, or with structured support.
+        </p>
       </div>
 
-      {/* Block 2 — Two Path Options */}
+      {/* Two path options */}
       <div
-        className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8"
+        className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8"
         data-testid="bridge-block-paths"
       >
-        <Card className="border-border/50 shadow-sm">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-2 mb-3">
-              <FileText className="w-4 h-4 text-foreground/40 flex-shrink-0" />
+        {[
+          {
+            icon: FileText,
+            title: "Take the report and move forward independently",
+            body: "You may prefer to review the report internally, decide your own priorities, and act in your own time.",
+          },
+          {
+            icon: Zap,
+            title: "Use the Execution Sprint",
+            body: "If you want to convert the diagnostic into a defined first move, the Execution Sprint provides a focused implementation layer built around the findings already surfaced.",
+          },
+        ].map(({ icon: Icon, title, body }) => (
+          <div
+            key={title}
+            className="rounded-lg border border-border/40 p-5"
+          >
+            <div className="flex items-center gap-2 mb-2.5">
+              <Icon className="w-3.5 h-3.5 text-foreground/35 flex-shrink-0" />
               <p className="text-sm font-display font-semibold text-foreground leading-snug">
-                Take the report and move forward independently
+                {title}
               </p>
             </div>
-            <p className="text-sm text-foreground/60 leading-relaxed">
-              You may prefer to review the report internally, decide your own priorities, and act in your own time.
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-border/50 shadow-sm">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-2 mb-3">
-              <Zap className="w-4 h-4 text-primary/60 flex-shrink-0" />
-              <p className="text-sm font-display font-semibold text-foreground leading-snug">
-                Use the Execution Sprint
-              </p>
-            </div>
-            <p className="text-sm text-foreground/60 leading-relaxed">
-              If you want to convert the diagnostic into a defined first move, the Execution Sprint provides a focused implementation layer built around the findings already surfaced.
-            </p>
-          </CardContent>
-        </Card>
+            <p className="text-sm text-foreground/55 leading-relaxed">{body}</p>
+          </div>
+        ))}
       </div>
 
-      {/* Block 3 — Execution Sprint Card */}
-      <Card
-        className="border-border/60 shadow-sm mb-8"
+      {/* Execution Sprint detail block */}
+      <div
+        className="rounded-lg border border-border/40 p-6 mb-8"
         data-testid="bridge-block-sprint-card"
       >
-        <CardContent className="p-6 sm:p-8">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-8 h-8 rounded-lg bg-primary/8 flex items-center justify-center flex-shrink-0">
-              <Zap className="w-4 h-4 text-primary" />
-            </div>
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-primary/70">
-              Execution Sprint
-            </p>
-          </div>
-          <p className="text-sm sm:text-base text-foreground/80 leading-relaxed mb-5">
-            A focused implementation step for organisations that do not want the diagnostic to remain theoretical.
-          </p>
-          <p className="text-sm text-foreground/70 leading-relaxed mb-4">
-            The Sprint is designed to help you turn the report into:
-          </p>
-          <ul className="space-y-2 mb-0">
-            {[
-              "one clarified operational priority",
-              "one agreed direction",
-              "one first practical implementation step",
-            ].map((item) => (
-              <li key={item} className="flex items-start gap-3 text-sm text-foreground/70">
-                <div className="flex-shrink-0 w-1.5 h-1.5 rounded-full bg-primary/50 mt-2" />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="text-sm text-foreground/60 leading-relaxed mt-5">
-            It is structured, contained, and directly connected to the diagnostic you have just completed.
-          </p>
-        </CardContent>
-      </Card>
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-primary/60 mb-4">
+          Execution Sprint
+        </p>
+        <p className="text-sm sm:text-base text-foreground/75 leading-relaxed mb-4">
+          A focused implementation step for organisations that do not want the diagnostic
+          to remain theoretical.
+        </p>
+        <p className="text-sm text-foreground/60 leading-relaxed mb-3">
+          The Sprint is designed to help you turn the report into:
+        </p>
+        <ul className="space-y-2 mb-4">
+          {[
+            "one clarified operational priority",
+            "one agreed direction",
+            "one first practical implementation step",
+          ].map((item) => (
+            <li key={item} className="flex items-start gap-3 text-sm text-foreground/65">
+              <span className="flex-shrink-0 mt-[11px] w-1 h-1 rounded-full bg-foreground/30" />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="text-sm text-foreground/50 leading-relaxed">
+          It is structured, contained, and directly connected to the diagnostic
+          you have just completed.
+        </p>
+      </div>
 
-      {/* Block 4 — CTA Options */}
+      {/* CTAs */}
       <div
         className="flex flex-col sm:flex-row gap-3 flex-wrap"
         data-testid="bridge-block-cta"
       >
         <Button
-          size="lg"
-          className="gap-2 shadow-sm shadow-primary/10"
+          variant="outline"
+          size="sm"
+          className="gap-2"
           onClick={handleSprint}
           data-testid="button-bridge-sprint"
         >
-          <Zap className="w-4 h-4" />
+          <Zap className="w-3.5 h-3.5" />
           Proceed with Execution Sprint
         </Button>
         <Button
-          variant="outline"
-          size="lg"
-          className="gap-2"
+          variant="ghost"
+          size="sm"
+          className="gap-2 text-foreground/60 hover:text-foreground"
           onClick={handleWalkthrough}
           data-testid="button-bridge-walkthrough"
         >
@@ -234,7 +252,7 @@ function ReportBridge({ id }: { id: number }) {
         </Button>
         <Button
           variant="ghost"
-          size="lg"
+          size="sm"
           className="text-muted-foreground hover:text-foreground"
           onClick={handleDecideLater}
           data-testid="button-bridge-later"
@@ -243,12 +261,11 @@ function ReportBridge({ id }: { id: number }) {
         </Button>
       </div>
 
-      {/* Decide-later confirmation — appears only after button click */}
       {decidedLater && (
         <motion.p
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ duration: 0.35 }}
+          transition={{ duration: 0.3 }}
           className="mt-4 text-sm text-muted-foreground"
           data-testid="text-bridge-decide-later-confirm"
         >
@@ -259,12 +276,11 @@ function ReportBridge({ id }: { id: number }) {
   );
 }
 
-// ─── Operational Interpretation Panel ─────────────────────────────────────────
+// ─── OperationalInterpretationPanel ──────────────────────────────────────────
 //
 // Renders only when report.interpretation is non-null.
-// All content comes directly from result.interpretation.operational.
-// No report section content is mixed in here.
-// Styled softer than the canonical report to signal "explanatory, not authoritative".
+// Visually distinct from canonical report: faint background, labelled.
+// All content sourced from result.interpretation.operational only.
 
 function OperationalInterpretationPanel({
   interpretation,
@@ -274,140 +290,106 @@ function OperationalInterpretationPanel({
   const { operational_scale, pathway_recommendation, offer_mapping } = interpretation;
 
   const classificationLabel: Record<string, string> = {
-    SME_SIMPLE:       "SME — Simple",
-    SME_GROWING:      "SME — Growing",
-    MID_MARKET:       "Mid-Market",
-    ENTERPRISE:       "Enterprise",
+    SME_SIMPLE:  "SME — Simple",
+    SME_GROWING: "SME — Growing",
+    MID_MARKET:  "Mid-Market",
+    ENTERPRISE:  "Enterprise",
   };
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 16 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.55, delay: 0.05, ease: "easeOut" }}
+      transition={{ duration: 0.5, ease: "easeOut" }}
       data-testid="panel-operational-interpretation"
     >
-      {/* Section divider */}
-      <div className="pt-10 mb-10 border-t border-border/40" />
-
-      {/* Section header */}
-      <div className="mb-7">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-8 h-8 rounded-lg bg-muted/60 flex items-center justify-center flex-shrink-0">
-            <Activity className="w-4 h-4 text-foreground/50" />
-          </div>
-          <h2 className="text-xl sm:text-2xl font-display font-semibold text-foreground tracking-tight">
+      {/* Layer transition — visual signal that what follows is derived meaning */}
+      <div className="border-t border-border/30 pt-10 mb-8">
+        <p className="text-[11px] font-semibold uppercase tracking-widest text-foreground/30 mb-2">
+          Interpretation
+        </p>
+        <div className="flex items-center gap-2.5">
+          <Activity className="w-4 h-4 text-foreground/30" />
+          <h2 className="text-lg sm:text-xl font-display font-semibold text-foreground tracking-tight">
             Operational Interpretation
           </h2>
         </div>
-        <p className="text-sm text-foreground/50 leading-relaxed pl-11">
+        <p className="text-sm text-foreground/45 leading-relaxed mt-2">
           What Oscar's findings mean in the context of how your organisation operates.
         </p>
       </div>
 
-      <div className="space-y-4">
+      {/* Sub-blocks in a contained panel */}
+      <div className="rounded-xl border border-border/30 bg-muted/20 px-6 sm:px-8 pb-8">
 
         {/* A — Operational Scale */}
-        <Card
-          className="border-border/40 shadow-sm bg-muted/20"
-          data-testid="card-operational-scale"
+        <InterpretationBlock
+          icon={BarChart3}
+          label="Operational Scale"
+          testId="card-operational-scale"
         >
-          <CardContent className="p-6 sm:p-7">
-            <div className="flex items-center gap-2.5 mb-3">
-              <BarChart3 className="w-4 h-4 text-foreground/40 flex-shrink-0" />
-              <h3 className="text-sm font-display font-semibold text-foreground">
-                Operational Scale
-              </h3>
-              {/* Classification meta — shown if present, purely informational */}
-              {operational_scale.classification && (
-                <span
-                  className="ml-auto text-[10px] font-medium uppercase tracking-wider text-foreground/40 bg-muted/60 px-2 py-0.5 rounded-full"
-                  data-testid="text-scale-classification"
-                >
-                  {classificationLabel[operational_scale.classification] ?? operational_scale.classification}
-                </span>
-              )}
-            </div>
+          {operational_scale.classification && (
             <p
-              className="text-sm sm:text-base text-foreground/70 leading-relaxed"
-              data-testid="text-scale-narrative"
+              className="text-xs font-medium text-foreground/40 mb-2"
+              data-testid="text-scale-classification"
             >
-              {operational_scale.narrative}
+              {classificationLabel[operational_scale.classification] ?? operational_scale.classification}
             </p>
-          </CardContent>
-        </Card>
+          )}
+          <p data-testid="text-scale-narrative">
+            {operational_scale.narrative}
+          </p>
+        </InterpretationBlock>
 
         {/* B — Suggested Pathway */}
-        <Card
-          className="border-border/40 shadow-sm bg-muted/20"
-          data-testid="card-pathway-recommendation"
+        <InterpretationBlock
+          icon={Compass}
+          label="Suggested Pathway"
+          testId="card-pathway-recommendation"
         >
-          <CardContent className="p-6 sm:p-7">
-            <div className="flex items-center gap-2.5 mb-3">
-              <Compass className="w-4 h-4 text-foreground/40 flex-shrink-0" />
-              <h3 className="text-sm font-display font-semibold text-foreground">
-                Suggested Pathway
-              </h3>
-            </div>
+          <p className="mb-3" data-testid="text-pathway-narrative">
+            {pathway_recommendation.narrative}
+          </p>
+          {pathway_recommendation.recommendation_basis && (
             <p
-              className="text-sm sm:text-base text-foreground/70 leading-relaxed mb-3"
-              data-testid="text-pathway-narrative"
+              className="text-xs text-foreground/40 leading-relaxed border-t border-border/20 pt-3 mt-3"
+              data-testid="text-pathway-basis"
             >
-              {pathway_recommendation.narrative}
+              {pathway_recommendation.recommendation_basis}
             </p>
-            {pathway_recommendation.recommendation_basis && (
-              <p
-                className="text-xs text-foreground/45 leading-relaxed border-t border-border/30 pt-3 mt-3"
-                data-testid="text-pathway-basis"
-              >
-                {pathway_recommendation.recommendation_basis}
-              </p>
-            )}
-          </CardContent>
-        </Card>
+          )}
+        </InterpretationBlock>
 
-        {/* C — Typical Delivery Range */}
-        <Card
-          className="border-border/40 shadow-sm bg-muted/20"
-          data-testid="card-offer-mapping"
+        {/* C — Typical Implementation Range */}
+        <InterpretationBlock
+          icon={Tag}
+          label="Typical Implementation Range"
+          testId="card-offer-mapping"
         >
-          <CardContent className="p-6 sm:p-7">
-            <div className="flex items-center gap-2.5 mb-3">
-              <Tag className="w-4 h-4 text-foreground/40 flex-shrink-0" />
-              <h3 className="text-sm font-display font-semibold text-foreground">
-                Typical Delivery Range
-              </h3>
-            </div>
+          <p data-testid="text-offer-pricing-band">
+            {offer_mapping.pricing_band}
+          </p>
+          {offer_mapping.delivery_scope && (
             <p
-              className="text-sm sm:text-base text-foreground/70 leading-relaxed"
-              data-testid="text-offer-pricing-band"
+              className="text-sm text-foreground/45 leading-relaxed mt-2"
+              data-testid="text-offer-delivery-scope"
             >
-              {offer_mapping.pricing_band}
+              {offer_mapping.delivery_scope}
             </p>
-            {offer_mapping.delivery_scope && (
-              <p
-                className="text-sm text-foreground/50 leading-relaxed mt-2"
-                data-testid="text-offer-delivery-scope"
-              >
-                {offer_mapping.delivery_scope}
-              </p>
-            )}
-          </CardContent>
-        </Card>
+          )}
+        </InterpretationBlock>
 
       </div>
     </motion.div>
   );
 }
 
-// ─── Decision Pathways Panel ──────────────────────────────────────────────────
+// ─── DecisionPathwaysPanel ────────────────────────────────────────────────────
 //
 // Renders only when report.interpretation is non-null.
-// Three equal-weight cards. No card is visually dominant.
-// recommended_path gets a subtle "Suggested" badge only — no size/weight change.
-// SELF_DIRECTED → confirmation message in-place (no navigation).
-// GUIDED / FULL_IMPLEMENTATION → inline expansion panel.
-// Telemetry: operational_pathway_clicked with selected_path + recommended_path.
+// Three equal-weight cards — no card is visually dominant.
+// Recommended path: subtle "Suggested" label only, no size/weight change.
+// SELF_DIRECTED → inline confirmation. GUIDED/FULL → inline expansion.
 
 type PathKey = "SELF_DIRECTED" | "GUIDED" | "FULL_IMPLEMENTATION";
 
@@ -478,33 +460,33 @@ function DecisionPathwaysPanel({
       return;
     }
 
-    // GUIDED / FULL_IMPLEMENTATION — toggle inline expansion
     setExpandedCard((prev) => (prev === key ? null : key));
   };
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 16 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.55, delay: 0.1, ease: "easeOut" }}
+      transition={{ duration: 0.5, ease: "easeOut" }}
       data-testid="panel-decision-pathways"
+      className="border-t border-border/30 pt-10"
     >
-      {/* Section divider */}
-      <div className="pt-10 mb-10 border-t border-border/40" />
-
       {/* Intro */}
       <div className="mb-8" data-testid="decision-panel-intro">
-        <p className="text-base sm:text-lg font-display font-medium text-foreground mb-2">
+        <p className="text-[11px] font-semibold uppercase tracking-widest text-foreground/30 mb-4">
+          Decision
+        </p>
+        <p className="text-lg sm:text-xl font-display font-medium text-foreground mb-2 tracking-tight">
           You now have a clear view of the constraint.
         </p>
-        <p className="text-sm text-foreground/60 leading-relaxed">
+        <p className="text-base text-foreground/55 leading-relaxed">
           There are three ways to move forward — depending on how you want to approach it.
         </p>
       </div>
 
       {/* Three equal-weight cards */}
       <div
-        className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8"
+        className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-7"
         data-testid="decision-panel-cards"
       >
         {PATHWAY_CONFIGS.map((cfg) => {
@@ -515,61 +497,56 @@ function DecisionPathwaysPanel({
 
           return (
             <div key={cfg.key} data-testid={cfg.testId} className="flex flex-col">
-              <Card
-                className={`border-border/50 shadow-sm flex-1 transition-colors ${
+              <div
+                className={`rounded-lg border flex-1 flex flex-col p-5 transition-colors ${
                   isSuggested
-                    ? "border-primary/30 bg-primary/[0.03]"
-                    : "bg-card"
+                    ? "border-primary/25 bg-primary/[0.025]"
+                    : "border-border/40 bg-card"
                 }`}
               >
-                <CardContent className="p-6 flex flex-col h-full">
-                  {/* Suggested badge — subtle, no size change */}
-                  {isSuggested && (
-                    <span
-                      className="self-start text-[10px] font-semibold uppercase tracking-widest text-primary/70 bg-primary/8 px-2 py-0.5 rounded-full mb-3"
-                      data-testid={`badge-suggested-${cfg.key.toLowerCase()}`}
-                    >
-                      Suggested
-                    </span>
-                  )}
-
-                  <h3 className="text-sm font-display font-semibold text-foreground mb-2 leading-snug">
-                    {cfg.title}
-                  </h3>
-                  <p className="text-xs text-foreground/60 leading-relaxed mb-5 flex-1">
-                    {cfg.body}
-                  </p>
-
-                  {/* Button — identical size/weight across all three cards */}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full gap-1.5 text-xs"
-                    onClick={() => handlePathClick(cfg.key)}
-                    data-testid={cfg.buttonTestId}
+                {isSuggested && (
+                  <span
+                    className="self-start text-[9px] font-semibold uppercase tracking-widest text-primary/60 bg-primary/8 px-2 py-0.5 rounded-full mb-3"
+                    data-testid={`badge-suggested-${cfg.key.toLowerCase()}`}
                   >
-                    {cfg.buttonLabel}
-                    {isExpandable && (
-                      isExpanded
-                        ? <ChevronUp className="w-3 h-3" />
-                        : <ChevronDown className="w-3 h-3" />
-                    )}
-                  </Button>
+                    Suggested
+                  </span>
+                )}
 
-                  {/* SELF_DIRECTED confirmation — inline, below button */}
-                  {isSelfDirected && selfDirectedConfirmed && (
-                    <motion.p
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ duration: 0.3 }}
-                      className="mt-3 text-xs text-muted-foreground text-center leading-relaxed"
-                      data-testid="text-self-directed-confirm"
-                    >
-                      You can return to this report at any time.
-                    </motion.p>
+                <h3 className="text-sm font-display font-semibold text-foreground mb-2 leading-snug">
+                  {cfg.title}
+                </h3>
+                <p className="text-xs text-foreground/55 leading-relaxed mb-5 flex-1">
+                  {cfg.body}
+                </p>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full gap-1.5 text-xs border-border/50 text-foreground/70 hover:text-foreground"
+                  onClick={() => handlePathClick(cfg.key)}
+                  data-testid={cfg.buttonTestId}
+                >
+                  {cfg.buttonLabel}
+                  {isExpandable && (
+                    isExpanded
+                      ? <ChevronUp className="w-3 h-3" />
+                      : <ChevronDown className="w-3 h-3" />
                   )}
-                </CardContent>
-              </Card>
+                </Button>
+
+                {isSelfDirected && selfDirectedConfirmed && (
+                  <motion.p
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.3 }}
+                    className="mt-3 text-xs text-muted-foreground text-center leading-relaxed"
+                    data-testid="text-self-directed-confirm"
+                  >
+                    You can return to this report at any time.
+                  </motion.p>
+                )}
+              </div>
 
               {/* Inline expansion — GUIDED / FULL_IMPLEMENTATION */}
               {isExpandable && (
@@ -580,11 +557,11 @@ function DecisionPathwaysPanel({
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: "auto" }}
                       exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.3, ease: "easeOut" }}
+                      transition={{ duration: 0.25, ease: "easeOut" }}
                       className="overflow-hidden"
                     >
                       <div
-                        className="mt-2 p-5 rounded-lg border border-border/40 bg-muted/30 text-xs text-foreground/65 leading-relaxed"
+                        className="mt-2 p-4 rounded-lg border border-border/30 bg-muted/25 text-xs text-foreground/60 leading-relaxed"
                         data-testid={`expansion-${cfg.key.toLowerCase()}`}
                       >
                         {EXPANSION_CONTENT[cfg.key as "GUIDED" | "FULL_IMPLEMENTATION"]}
@@ -600,11 +577,10 @@ function DecisionPathwaysPanel({
 
       {/* Outro */}
       <p
-        className="text-xs text-foreground/40 leading-relaxed text-center"
+        className="text-xs text-foreground/35 leading-relaxed"
         data-testid="decision-panel-outro"
       >
-        There is no obligation to proceed.
-        You remain in control of what happens next.
+        There is no obligation to proceed. You remain in control of what happens next.
       </p>
     </motion.div>
   );
@@ -630,7 +606,6 @@ export default function Report() {
       .then(setReport)
       .catch((err: Error) => {
         console.warn("[REPORT] Report not available:", err?.message);
-        // report stays null — incomplete state rendered
       })
       .finally(() => setLoading(false));
   }, [id]);
@@ -646,55 +621,23 @@ export default function Report() {
 
     const lines: string[] = ["OSCAR GOVERNANCE REPORT", ""];
 
-    if (report.executiveNarrative) {
-      lines.push("Executive Summary", report.executiveNarrative, "");
-    }
-    if (report.keySignals.length > 0) {
-      lines.push("Key Signals Observed", ...report.keySignals.map((s) => `• ${s}`), "");
-    }
-    if (report.signalDistribution) {
-      lines.push("Signal Distribution", report.signalDistribution, "");
-    }
-    if (report.adoptionPersonality) {
-      lines.push("AI Adoption Personality", report.adoptionPersonality, "");
-    }
-    if (report.realitySummary) {
-      lines.push("OSCAR Reality Summary", report.realitySummary, "");
-    }
-    if (report.positioning) {
-      lines.push("Positioning", report.positioning, "");
-    }
+    if (report.executiveNarrative) lines.push("Executive Summary", report.executiveNarrative, "");
+    if (report.keySignals.length > 0) lines.push("Key Signals Observed", ...report.keySignals.map((s) => `• ${s}`), "");
+    if (report.signalDistribution) lines.push("Signal Distribution", report.signalDistribution, "");
+    if (report.adoptionPersonality) lines.push("AI Adoption Personality", report.adoptionPersonality, "");
+    if (report.realitySummary) lines.push("OSCAR Reality Summary", report.realitySummary, "");
+    if (report.positioning) lines.push("Positioning", report.positioning, "");
     if (report.hasRealDomainScores && report.domainScores.length > 0) {
-      lines.push(
-        "Domain Scores",
-        ...report.domainScores.map((d) => `• ${d.domain}: ${d.score}/${d.max}`),
-        ""
-      );
+      lines.push("Domain Scores", ...report.domainScores.map((d) => `• ${d.domain}: ${d.score}/${d.max}`), "");
     }
-    if (report.highestRiskDomains.length > 0) {
-      lines.push("Highest-Risk Domains", ...report.highestRiskDomains.map((d) => `• ${d}`), "");
-    }
-    if (report.governanceTensions.length > 0) {
-      lines.push("Governance Tensions", ...report.governanceTensions.map((t) => `• ${t}`), "");
-    }
-    if (report.domainObservations.length > 0) {
-      lines.push("Domain Observations", ...report.domainObservations.map((o) => `• ${o}`), "");
-    }
-    if (report.structuralPatternAlignment) {
-      lines.push("Structural Pattern Alignment", report.structuralPatternAlignment, "");
-    }
-    if (report.recommendedActions.length > 0) {
-      lines.push("Recommended Actions", ...report.recommendedActions.map((a) => `• ${a}`), "");
-    }
-    if (report.nextGovernanceMove) {
-      lines.push("Your Next Governance Move", report.nextGovernanceMove, "");
-    }
-    if (report.reflectionQuestion) {
-      lines.push("Leadership Reflection", report.reflectionQuestion, "");
-    }
-    if (report.nextStep?.message) {
-      lines.push("Next Step", report.nextStep.message, "");
-    }
+    if (report.highestRiskDomains.length > 0) lines.push("Highest-Risk Domains", ...report.highestRiskDomains.map((d) => `• ${d}`), "");
+    if (report.governanceTensions.length > 0) lines.push("Governance Tensions", ...report.governanceTensions.map((t) => `• ${t}`), "");
+    if (report.domainObservations.length > 0) lines.push("Domain Observations", ...report.domainObservations.map((o) => `• ${o}`), "");
+    if (report.structuralPatternAlignment) lines.push("Structural Pattern Alignment", report.structuralPatternAlignment, "");
+    if (report.recommendedActions.length > 0) lines.push("Recommended Actions", ...report.recommendedActions.map((a) => `• ${a}`), "");
+    if (report.nextGovernanceMove) lines.push("Your Next Governance Move", report.nextGovernanceMove, "");
+    if (report.reflectionQuestion) lines.push("Leadership Reflection", report.reflectionQuestion, "");
+    if (report.nextStep?.message) lines.push("Next Step", report.nextStep.message, "");
 
     navigator.clipboard.writeText(lines.join("\n")).then(() => {
       setCopied(true);
@@ -702,18 +645,19 @@ export default function Report() {
     });
   }, [report]);
 
+  // ─── Loading ───────────────────────────────────────────────────────────────
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+        <div className="w-10 h-10 border-[3px] border-primary/20 border-t-primary rounded-full animate-spin" />
       </div>
     );
   }
 
   // ─── Incomplete state ──────────────────────────────────────────────────────
-  // Shown when runtime has not returned a complete report.
-  // DO NOT generate report content. DO NOT fill gaps.
   // Interpretation and decision panels must not render here.
+
   if (!report) {
     return (
       <div
@@ -721,11 +665,9 @@ export default function Report() {
         data-testid="page-report-incomplete"
       >
         <div className="max-w-md w-full text-center space-y-6">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/8">
-            <span className="font-display font-bold text-2xl text-primary">O</span>
-          </div>
+          <p className="font-display font-semibold text-primary text-xl">O</p>
           <p
-            className="text-foreground/80 leading-relaxed"
+            className="text-foreground/75 leading-relaxed"
             data-testid="text-incomplete-state"
           >
             The diagnostic has not reached a complete state yet.
@@ -749,147 +691,160 @@ export default function Report() {
     );
   }
 
-  // ─── Render order ──────────────────────────────────────────────────────────
-  // 1. Canonical report sections (from result.report)
-  // 2. Operational Interpretation panel (from result.interpretation.operational) — if non-null
-  // 3. Decision Pathways panel (same condition as #2) — if non-null
-  // 4. Report Bridge (static, always)
-  // 5. Footer
+  // ─── Derived values ────────────────────────────────────────────────────────
 
   const interpretation = report.interpretation ?? null;
   const recommendedPath = interpretation?.pathway_recommendation.recommended_path ?? null;
 
-  return (
-    <div className="min-h-screen bg-background py-10 sm:py-16 px-4 sm:px-8">
-      <div className="max-w-3xl mx-auto space-y-6">
+  // ─── Document ──────────────────────────────────────────────────────────────
+  // Render order:
+  // 1. Canonical report sections (Layer 1)
+  // 2. Operational Interpretation panel (Layer 2) — if interpretation non-null
+  // 3. Decision Pathways panel (Layer 3) — if interpretation non-null
+  // 4. ReportBridge — if interpretation null
+  // 5. Footer
 
-        <motion.div {...fade(0)} className="text-center mb-10">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/8 mb-5">
-            <span className="font-display font-bold text-2xl text-primary">O</span>
+  return (
+    <div className="min-h-screen bg-background">
+
+      {/* ── Quiet top bar ──────────────────────────────────────────────────── */}
+      <div className="border-b border-border/30 bg-background sticky top-0 z-10 backdrop-blur-sm">
+        <div className="max-w-[740px] mx-auto px-6 sm:px-8 py-3.5 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="font-display font-semibold text-sm text-primary leading-none">O</span>
+            <span className="text-sm font-display font-medium text-foreground">Oscar</span>
           </div>
-          <h1
-            className="text-3xl sm:text-4xl font-display font-semibold text-foreground mb-2 tracking-tight"
-            data-testid="text-report-title"
-          >
-            OSCAR Governance Report
+          <span className="text-xs text-muted-foreground tracking-wide">Diagnostic Report</span>
+        </div>
+      </div>
+
+      {/* ── Document body ───────────────────────────────────────────────────── */}
+      <div className="max-w-[740px] mx-auto px-6 sm:px-8 py-14 sm:py-20">
+
+        {/* ── Hero ──────────────────────────────────────────────────────────── */}
+        <motion.div {...fade(0)} className="mb-16" data-testid="text-report-title">
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-foreground/30 mb-5">
+            OSCAR · AI Governance Diagnostic
+          </p>
+          <h1 className="text-3xl sm:text-4xl font-display font-semibold text-foreground leading-tight tracking-tight mb-0">
+            Governance Report
           </h1>
         </motion.div>
 
-        {/* ── LAYER 1: Canonical report sections ──────────────────────────── */}
+        {/* ── LAYER 1: Canonical report sections ─────────────────────────────
+            All content sourced from result.report only.
+            No interpretation, no pricing, no decision content here.         */}
 
         {/* Executive Summary */}
         {report.executiveNarrative && (
-          <ReportSection title="Executive Summary" icon={FileText} delay={0.05} testId="section-executive" accent>
+          <ReportSection title="Executive Summary" delay={0.05} testId="section-executive">
             <p className="whitespace-pre-line">{report.executiveNarrative}</p>
           </ReportSection>
         )}
 
         {/* Key Signals Observed */}
         {report.keySignals.length > 0 && (
-          <ReportSection title="Key Signals Observed" icon={Eye} delay={0.1} testId="section-signals">
+          <ReportSection title="Key Signals Observed" delay={0.1} testId="section-signals">
             <BulletList items={report.keySignals} />
           </ReportSection>
         )}
 
         {/* Signal Distribution */}
         {report.signalDistribution && (
-          <ReportSection title="Signal Distribution" icon={BarChart3} delay={0.15} testId="section-distribution" accent>
+          <ReportSection title="Signal Distribution" delay={0.15} testId="section-distribution">
             <p>{report.signalDistribution}</p>
           </ReportSection>
         )}
 
         {/* AI Adoption Personality */}
         {report.adoptionPersonality && (
-          <ReportSection title="AI Adoption Personality" icon={Lightbulb} delay={0.2} testId="section-personality">
+          <ReportSection title="AI Adoption Personality" delay={0.2} testId="section-personality">
             <p>{report.adoptionPersonality}</p>
           </ReportSection>
         )}
 
         {/* OSCAR Reality Summary */}
         {report.realitySummary && (
-          <ReportSection title="OSCAR Reality Summary" icon={Shield} delay={0.25} testId="section-reality" accent>
+          <ReportSection title="OSCAR Reality Summary" delay={0.25} testId="section-reality">
             <p className="whitespace-pre-line">{report.realitySummary}</p>
           </ReportSection>
         )}
 
-        {/* Section 6 — Positioning: render exactly as provided */}
+        {/* Positioning */}
         {report.positioning && (
-          <ReportSection title="Positioning" icon={Target} delay={0.28} testId="section-positioning" accent>
+          <ReportSection title="Positioning" delay={0.28} testId="section-positioning">
             <p className="whitespace-pre-line">{report.positioning}</p>
           </ReportSection>
         )}
 
         {/* Governance Domain Assessment — only when real scores provided */}
         {report.hasRealDomainScores && report.domainScores.length > 0 && (
-          <motion.div {...fade(0.3)} data-testid="section-radar">
-            <Card className="border-border/50 shadow-sm overflow-hidden">
-              <CardContent className="p-6 sm:p-8">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-8 h-8 rounded-lg bg-primary/8 flex items-center justify-center flex-shrink-0">
-                    <Target className="w-4 h-4 text-primary" />
-                  </div>
-                  <h2 className="text-lg font-display font-semibold text-foreground">
-                    Governance Domain Assessment
-                  </h2>
-                </div>
-                <GovernanceRadar scores={report.domainScores} indicative={false} />
-              </CardContent>
-            </Card>
+          <motion.div
+            {...fade(0.3)}
+            data-testid="section-radar"
+            className="border-t border-border/30 pt-10"
+          >
+            <h2 className="text-lg sm:text-xl font-display font-semibold text-foreground mb-6 tracking-tight">
+              Governance Domain Assessment
+            </h2>
+            <div className="rounded-xl border border-border/30 p-6 sm:p-8 bg-card">
+              <GovernanceRadar scores={report.domainScores} indicative={false} />
+            </div>
           </motion.div>
         )}
 
         {/* Highest-Risk Domains */}
         {report.highestRiskDomains.length > 0 && (
-          <ReportSection title="Highest-Risk Domains" icon={AlertTriangle} delay={0.35} testId="section-risk" accent>
+          <ReportSection title="Highest-Risk Domains" delay={0.35} testId="section-risk">
             <BulletList items={report.highestRiskDomains} />
           </ReportSection>
         )}
 
         {/* Governance Tensions */}
         {report.governanceTensions.length > 0 && (
-          <ReportSection title="Governance Tensions Detected" icon={Shield} delay={0.4} testId="section-tensions">
+          <ReportSection title="Governance Tensions Detected" delay={0.4} testId="section-tensions">
             <BulletList items={report.governanceTensions} />
           </ReportSection>
         )}
 
         {/* Domain Observations */}
         {report.domainObservations.length > 0 && (
-          <ReportSection title="Domain Observations" icon={Eye} delay={0.45} testId="section-observations" accent>
+          <ReportSection title="Domain Observations" delay={0.45} testId="section-observations">
             <BulletList items={report.domainObservations} />
           </ReportSection>
         )}
 
-        {/* Structural Pattern Alignment — full block if present; nothing if null */}
+        {/* Structural Pattern Alignment */}
         {report.structuralPatternAlignment && (
-          <ReportSection title="Structural Pattern Alignment" icon={Layers} delay={0.47} testId="section-structural-pattern" accent>
+          <ReportSection title="Structural Pattern Alignment" delay={0.47} testId="section-structural-pattern">
             <p className="whitespace-pre-line">{report.structuralPatternAlignment}</p>
           </ReportSection>
         )}
 
         {/* Recommended Actions */}
         {report.recommendedActions.length > 0 && (
-          <ReportSection title="Recommended Actions" icon={Lightbulb} delay={0.5} testId="section-actions">
+          <ReportSection title="Recommended Actions" delay={0.5} testId="section-actions">
             <BulletList items={report.recommendedActions} />
           </ReportSection>
         )}
 
         {/* Next Governance Move */}
         {report.nextGovernanceMove && (
-          <ReportSection title="Your Next Governance Move" icon={ArrowRight} delay={0.55} testId="section-next-move" accent>
+          <ReportSection title="Your Next Governance Move" delay={0.55} testId="section-next-move">
             <p className="whitespace-pre-line">{report.nextGovernanceMove}</p>
           </ReportSection>
         )}
 
         {/* Leadership Reflection */}
         {report.reflectionQuestion && (
-          <ReportSection title="Leadership Reflection" icon={HelpCircle} delay={0.6} testId="section-reflection">
-            <p className="text-foreground font-display font-medium text-base sm:text-lg italic leading-relaxed">
+          <ReportSection title="Leadership Reflection" delay={0.6} testId="section-reflection">
+            <p className="font-display font-medium text-base sm:text-lg italic leading-8 text-foreground/80">
               "{report.reflectionQuestion}"
             </p>
           </ReportSection>
         )}
 
-        {/* Section 7 — Next Step (Single Action Anchor): render exactly as provided */}
+        {/* Section 7 — Next Step: Single Action Anchor, render exactly as provided */}
         {(() => {
           const ns = report.nextStep;
           if (!ns?.lane || !ns?.message || !ns?.ctaText) return null;
@@ -915,144 +870,143 @@ export default function Report() {
           };
 
           return (
-            <motion.div {...fade(0.63)} data-testid="section-next-step">
-              <Card className="border-primary/30 border-l-4 border-l-primary shadow-sm overflow-hidden">
-                <CardContent className="p-6 sm:p-8">
-                  <p className="text-[10px] font-semibold uppercase tracking-widest text-primary/70 mb-4">
-                    Next Step
-                  </p>
-                  {ns.nextStepText && (
-                    <p className="text-sm text-foreground/60 leading-relaxed mb-3">
-                      {ns.nextStepText}
-                    </p>
-                  )}
-                  <p className="text-base sm:text-lg text-foreground leading-relaxed mb-6 whitespace-pre-line">
-                    {ns.message}
-                  </p>
-                  <Button
-                    size="lg"
-                    className="gap-2 shadow-md shadow-primary/15"
-                    onClick={handleCtaClick}
-                    data-testid="button-next-step-cta"
-                    data-lane={ns.lane}
-                  >
-                    {ns.ctaText}
-                    <ArrowRight className="w-4 h-4" />
-                  </Button>
-                  {ns.subtext && (
-                    <p className="text-xs text-muted-foreground mt-4 leading-relaxed">
-                      {ns.subtext}
-                    </p>
-                  )}
-                </CardContent>
-              </Card>
+            <motion.div
+              {...fade(0.63)}
+              data-testid="section-next-step"
+              className="border-t border-border/30 pt-10"
+            >
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-primary/60 mb-4">
+                Next Step
+              </p>
+              {ns.nextStepText && (
+                <p className="text-sm text-foreground/55 leading-relaxed mb-3">
+                  {ns.nextStepText}
+                </p>
+              )}
+              <p className="text-base sm:text-lg text-foreground leading-8 mb-6 whitespace-pre-line">
+                {ns.message}
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-2"
+                onClick={handleCtaClick}
+                data-testid="button-next-step-cta"
+                data-lane={ns.lane}
+              >
+                {ns.ctaText}
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Button>
+              {ns.subtext && (
+                <p className="text-xs text-muted-foreground mt-4 leading-relaxed">
+                  {ns.subtext}
+                </p>
+              )}
             </motion.div>
           );
         })()}
 
         {/* ── LAYER 2: Operational Interpretation ─────────────────────────── */}
-        {/* Renders only when runtime returned interpretation data.            */}
-        {/* No report content is mixed in. Styled softer than report.          */}
+        {/* Condition: interpretation non-null only.                           */}
+        {/* No report content mixed in. Visual signal: labelled + bg panel.   */}
         {interpretation && (
-          <OperationalInterpretationPanel interpretation={interpretation} />
-        )}
-
-        {/* ── LAYER 3: Decision Pathways Panel ────────────────────────────── */}
-        {/* Renders only when runtime returned interpretation data.            */}
-        {/* Three equal-weight cards. Recommended path gets subtle badge only. */}
-        {interpretation && (
-          <DecisionPathwaysPanel id={id} recommendedPath={recommendedPath} />
-        )}
-
-        {/* ── Bridge (suppressed when interpretation is present) ─────────── */}
-        {/* When interpretation is null: renders as before.                  */}
-        {/* When interpretation is non-null: suppressed — Decision Pathways  */}
-        {/* panel (Layer 3) is the sole "what next" surface.                 */}
-        {!interpretation && <ReportBridge id={id} />}
-
-        <motion.div {...fade(0.65)} className="pt-4">
-          <Card className="border-border/50 shadow-sm">
-            <CardContent className="p-6">
-              <p className="text-sm text-foreground/60 leading-relaxed">
-                This report exists for you. Nothing has been shared, forwarded, or acted upon.
-                Choosing whether to involve another person — and what they see — is a human decision.
-                This report is retained so it can be revisited later if you choose.
-              </p>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div
-          {...fade(0.7)}
-          className="flex flex-col sm:flex-row gap-4 justify-center pt-4 flex-wrap"
-        >
-          <Button
-            variant="outline"
-            size="lg"
-            className="w-full sm:w-auto gap-2"
-            onClick={handleCopy}
-            data-testid="button-copy-report"
-          >
-            {copied ? (
-              <>
-                <Check className="w-4 h-4" />
-                Copied
-              </>
-            ) : (
-              <>
-                <Copy className="w-4 h-4" />
-                Copy Report
-              </>
-            )}
-          </Button>
-          <Link href={`/summary/${id}`}>
-            <Button
-              variant="ghost"
-              size="lg"
-              className="w-full sm:w-auto gap-2"
-              data-testid="button-view-transcript"
-            >
-              <FileText className="w-4 h-4" />
-              View Transcript
-            </Button>
-          </Link>
-          <Link href="/">
-            <Button
-              variant="ghost"
-              size="lg"
-              className="w-full sm:w-auto gap-2"
-              data-testid="button-return-home"
-            >
-              <Home className="w-4 h-4" />
-              Return Home
-            </Button>
-          </Link>
-        </motion.div>
-
-        <motion.div {...fade(0.72)} className="pt-2 pb-2 text-center" data-testid="block-workspace-entry">
-          <p className="text-xs text-muted-foreground/60 mb-1.5">
-            Your execution priority and pathway are in the workspace.
-          </p>
-          <Link href={`/workspace/${id}`}>
-            <a
-              className="text-xs text-primary hover:text-primary/75 font-medium transition-colors"
-              data-testid="link-open-workspace"
-            >
-              Open workspace →
-            </a>
-          </Link>
-        </motion.div>
-
-        <motion.div {...fade(0.75)} className="pt-6 pb-8">
-          <div className="text-center">
-            <div className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/8 mb-3">
-              <span className="font-display font-bold text-lg text-primary">O</span>
-            </div>
-            <p className="font-display font-semibold text-base mb-0.5">Oscar</p>
-            <p className="text-muted-foreground text-xs mb-2">AI Reality Diagnostic</p>
-            <p className="text-[10px] text-muted-foreground/40 italic">AI with a Human Heartbeat</p>
+          <div className="mt-14">
+            <OperationalInterpretationPanel interpretation={interpretation} />
           </div>
-        </motion.div>
+        )}
+
+        {/* ── LAYER 3: Decision Pathways ───────────────────────────────────── */}
+        {/* Condition: interpretation non-null only.                           */}
+        {/* Three equal-weight cards. Sole interactive zone.                   */}
+        {interpretation && (
+          <div className="mt-14">
+            <DecisionPathwaysPanel id={id} recommendedPath={recommendedPath} />
+          </div>
+        )}
+
+        {/* ── Bridge ──────────────────────────────────────────────────────── */}
+        {/* Suppressed when interpretation is present.                         */}
+        {/* Renders unchanged when interpretation is null.                     */}
+        {!interpretation && (
+          <div className="mt-14">
+            <ReportBridge id={id} />
+          </div>
+        )}
+
+        {/* ── Footer ──────────────────────────────────────────────────────── */}
+        <div className="mt-14 border-t border-border/30 pt-10 space-y-8">
+
+          {/* Sovereignty note */}
+          <p className="text-sm text-foreground/45 leading-relaxed">
+            This report exists for you. Nothing has been shared, forwarded, or acted upon.
+            Choosing whether to involve another person — and what they see — is a human decision.
+            You remain in control at every stage.
+          </p>
+
+          {/* Navigation actions */}
+          <motion.div
+            {...fade(0.7)}
+            className="flex flex-col sm:flex-row gap-3 flex-wrap"
+          >
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              onClick={handleCopy}
+              data-testid="button-copy-report"
+            >
+              {copied ? (
+                <><Check className="w-3.5 h-3.5" />Copied</>
+              ) : (
+                <><Copy className="w-3.5 h-3.5" />Copy Report</>
+              )}
+            </Button>
+            <Link href={`/summary/${id}`}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="gap-2 text-foreground/60 hover:text-foreground"
+                data-testid="button-view-transcript"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                View Transcript
+              </Button>
+            </Link>
+            <Link href="/">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="gap-2 text-foreground/60 hover:text-foreground"
+                data-testid="button-return-home"
+              >
+                <Home className="w-3.5 h-3.5" />
+                Return Home
+              </Button>
+            </Link>
+          </motion.div>
+
+          {/* Workspace entry */}
+          <div className="pt-2 pb-2" data-testid="block-workspace-entry">
+            <p className="text-xs text-muted-foreground/50 mb-1.5">
+              Your execution priority and pathway are in the workspace.
+            </p>
+            <Link href={`/workspace/${id}`}>
+              <a
+                className="text-xs text-primary hover:text-primary/70 font-medium transition-colors"
+                data-testid="link-open-workspace"
+              >
+                Open workspace →
+              </a>
+            </Link>
+          </div>
+
+          {/* Oscar mark */}
+          <div className="pt-4 pb-2">
+            <p className="font-display font-semibold text-sm text-foreground/50 mb-0.5">Oscar</p>
+            <p className="text-xs text-muted-foreground/40">AI Reality Diagnostic</p>
+          </div>
+
+        </div>
 
       </div>
     </div>

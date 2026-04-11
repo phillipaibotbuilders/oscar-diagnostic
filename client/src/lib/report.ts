@@ -15,6 +15,45 @@ export interface NextStep {
   ctaUrl?: string;
 }
 
+// ─── Operational Interpretation types ─────────────────────────────────────────
+//
+// Consumed from Vortex result.interpretation.operational.
+// These types are rendering contracts only — no content is derived here.
+
+export interface OperationalScaleDimensions {
+  TEAM_COMPLEXITY: number;
+  DECISION_LAYERS: number;
+  SYSTEM_DENSITY: number;
+  OPERATIONAL_LOAD: number;
+  RISK_EXPOSURE: number;
+}
+
+export interface OperationalScale {
+  score: number;
+  classification: "SME_SIMPLE" | "SME_GROWING" | "MID_MARKET" | "ENTERPRISE";
+  dimensions: OperationalScaleDimensions;
+  narrative: string;
+}
+
+export type RecommendedPath = "SELF_DIRECTED" | "GUIDED" | "FULL_IMPLEMENTATION";
+
+export interface PathwayRecommendation {
+  recommended_path: RecommendedPath;
+  recommendation_basis: string;
+  narrative: string;
+}
+
+export interface OfferMapping {
+  pricing_band: string;
+  delivery_scope: string;
+}
+
+export interface OperationalInterpretation {
+  operational_scale: OperationalScale;
+  pathway_recommendation: PathwayRecommendation;
+  offer_mapping: OfferMapping;
+}
+
 /**
  * Report data as returned by Vortex Runtime.
  *
@@ -25,6 +64,9 @@ export interface NextStep {
  * positioning     = Section 6 — render exactly if present
  * nextStep        = Section 7 — Single Action Anchor, render exactly if present
  * structuralPatternAlignment — render full block if present; omit entirely if null/absent
+ * interpretation  = null when runtime did not return interpretation data;
+ *                   OperationalInterpretationPanel and DecisionPathwaysPanel
+ *                   must not render when null.
  */
 export interface ReportData {
   conversationId: number;
@@ -44,6 +86,7 @@ export interface ReportData {
   nextGovernanceMove: string;
   reflectionQuestion: string;
   nextStep?: NextStep;
+  interpretation: OperationalInterpretation | null;
 }
 
 // ─── Canonical domain label set ───────────────────────────────────────────────
@@ -98,6 +141,91 @@ function isValidDomainScores(val: unknown): val is DomainScore[] {
       typeof item.score === "number" &&
       typeof item.max === "number"
   );
+}
+
+// ─── Interpretation extractor ─────────────────────────────────────────────────
+//
+// Extracts OperationalInterpretation from the Vortex response.
+// Returns null on any structural mismatch — never fabricates content.
+// Handles both camelCase and snake_case Vortex field names.
+
+const VALID_CLASSIFICATIONS = new Set([
+  "SME_SIMPLE",
+  "SME_GROWING",
+  "MID_MARKET",
+  "ENTERPRISE",
+]);
+
+const VALID_PATHS = new Set([
+  "SELF_DIRECTED",
+  "GUIDED",
+  "FULL_IMPLEMENTATION",
+]);
+
+function extractInterpretation(raw: unknown): OperationalInterpretation | null {
+  if (!raw || typeof raw !== "object") return null;
+
+  const r = raw as Record<string, any>;
+  const op = r.operational ?? null;
+
+  if (!op || typeof op !== "object") return null;
+
+  const o = op as Record<string, any>;
+
+  const scale = o.operational_scale ?? o.operationalScale ?? null;
+  const pathway = o.pathway_recommendation ?? o.pathwayRecommendation ?? null;
+  const offer = o.offer_mapping ?? o.offerMapping ?? null;
+
+  if (!scale || !pathway || !offer) return null;
+  if (typeof scale !== "object" || typeof pathway !== "object" || typeof offer !== "object") return null;
+
+  const sc = scale as Record<string, any>;
+  const pw = pathway as Record<string, any>;
+  const of_ = offer as Record<string, any>;
+
+  // Minimum required fields — reject if any are missing or wrong type
+  if (
+    typeof sc.score !== "number" ||
+    typeof sc.classification !== "string" ||
+    !VALID_CLASSIFICATIONS.has(sc.classification) ||
+    typeof sc.narrative !== "string" ||
+    typeof pw.recommended_path !== "string" ||
+    !VALID_PATHS.has(pw.recommended_path) ||
+    typeof pw.recommendation_basis !== "string" ||
+    typeof pw.narrative !== "string" ||
+    typeof of_.pricing_band !== "string" ||
+    typeof of_.delivery_scope !== "string"
+  ) {
+    return null;
+  }
+
+  const dims = sc.dimensions && typeof sc.dimensions === "object"
+    ? sc.dimensions as Record<string, any>
+    : {};
+
+  return {
+    operational_scale: {
+      score: sc.score,
+      classification: sc.classification as OperationalScale["classification"],
+      dimensions: {
+        TEAM_COMPLEXITY:  typeof dims.TEAM_COMPLEXITY  === "number" ? dims.TEAM_COMPLEXITY  : 0,
+        DECISION_LAYERS:  typeof dims.DECISION_LAYERS  === "number" ? dims.DECISION_LAYERS  : 0,
+        SYSTEM_DENSITY:   typeof dims.SYSTEM_DENSITY   === "number" ? dims.SYSTEM_DENSITY   : 0,
+        OPERATIONAL_LOAD: typeof dims.OPERATIONAL_LOAD === "number" ? dims.OPERATIONAL_LOAD : 0,
+        RISK_EXPOSURE:    typeof dims.RISK_EXPOSURE    === "number" ? dims.RISK_EXPOSURE    : 0,
+      },
+      narrative: sanitizeString(sc.narrative),
+    },
+    pathway_recommendation: {
+      recommended_path:     pw.recommended_path as RecommendedPath,
+      recommendation_basis: sanitizeString(pw.recommendation_basis),
+      narrative:            sanitizeString(pw.narrative),
+    },
+    offer_mapping: {
+      pricing_band:   sanitizeString(of_.pricing_band),
+      delivery_scope: sanitizeString(of_.delivery_scope),
+    },
+  };
 }
 
 // ─── Report fetcher ───────────────────────────────────────────────────────────
@@ -155,6 +283,11 @@ export async function fetchReportData(conversationId: number): Promise<ReportDat
 
     const spaVal = safeJson.structural_pattern_alignment ?? safeJson.structuralPatternAlignment ?? null;
 
+    // Interpretation — null if runtime did not return it or if it fails validation
+    const interpretation = extractInterpretation(
+      safeJson.interpretation ?? null
+    );
+
     return {
       conversationId,
       hasRealDomainScores,
@@ -173,6 +306,7 @@ export async function fetchReportData(conversationId: number): Promise<ReportDat
       nextGovernanceMove:        sanitizeString(safeJson.nextGovernanceMove || safeJson.next_governance_move),
       reflectionQuestion:        sanitizeString(safeJson.reflectionQuestion || safeJson.reflection_question),
       nextStep,
+      interpretation,
     };
   }
 

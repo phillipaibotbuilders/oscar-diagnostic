@@ -4,11 +4,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Copy, Check, Home, FileText, AlertTriangle, Target,
-  BarChart3, Shield, Eye, Lightbulb, ArrowRight, HelpCircle, Layers, Zap,
+  BarChart3, Shield, Eye, Lightbulb, ArrowRight, HelpCircle,
+  Layers, Zap, Activity, Compass, Tag, ChevronDown, ChevronUp,
 } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { GovernanceRadar } from "@/components/radar-chart";
-import { fetchReportData, type ReportData } from "@/lib/report";
+import {
+  fetchReportData, type ReportData, type OperationalInterpretation,
+  type RecommendedPath,
+} from "@/lib/report";
 import { getLaneRoute, emitCtaClicked } from "@/lib/cta-router";
 import { logEvent } from "@/lib/telemetry";
 
@@ -17,6 +21,8 @@ const fade = (delay = 0) => ({
   animate: { opacity: 1, y: 0 } as const,
   transition: { duration: 0.5, delay, ease: "easeOut" as const },
 });
+
+// ─── Shared sub-components ────────────────────────────────────────────────────
 
 function ReportSection({
   title,
@@ -253,6 +259,359 @@ function ReportBridge({ id }: { id: number }) {
   );
 }
 
+// ─── Operational Interpretation Panel ─────────────────────────────────────────
+//
+// Renders only when report.interpretation is non-null.
+// All content comes directly from result.interpretation.operational.
+// No report section content is mixed in here.
+// Styled softer than the canonical report to signal "explanatory, not authoritative".
+
+function OperationalInterpretationPanel({
+  interpretation,
+}: {
+  interpretation: OperationalInterpretation;
+}) {
+  const { operational_scale, pathway_recommendation, offer_mapping } = interpretation;
+
+  const classificationLabel: Record<string, string> = {
+    SME_SIMPLE:       "SME — Simple",
+    SME_GROWING:      "SME — Growing",
+    MID_MARKET:       "Mid-Market",
+    ENTERPRISE:       "Enterprise",
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.55, delay: 0.05, ease: "easeOut" }}
+      data-testid="panel-operational-interpretation"
+    >
+      {/* Section divider */}
+      <div className="pt-10 mb-10 border-t border-border/40" />
+
+      {/* Section header */}
+      <div className="mb-7">
+        <div className="flex items-center gap-3 mb-2">
+          <div className="w-8 h-8 rounded-lg bg-muted/60 flex items-center justify-center flex-shrink-0">
+            <Activity className="w-4 h-4 text-foreground/50" />
+          </div>
+          <h2 className="text-xl sm:text-2xl font-display font-semibold text-foreground tracking-tight">
+            Operational Interpretation
+          </h2>
+        </div>
+        <p className="text-sm text-foreground/50 leading-relaxed pl-11">
+          What Oscar's findings mean in the context of how your organisation operates.
+        </p>
+      </div>
+
+      <div className="space-y-4">
+
+        {/* A — Operational Scale */}
+        <Card
+          className="border-border/40 shadow-sm bg-muted/20"
+          data-testid="card-operational-scale"
+        >
+          <CardContent className="p-6 sm:p-7">
+            <div className="flex items-center gap-2.5 mb-3">
+              <BarChart3 className="w-4 h-4 text-foreground/40 flex-shrink-0" />
+              <h3 className="text-sm font-display font-semibold text-foreground">
+                Operational Scale
+              </h3>
+              {/* Classification meta — shown if present, purely informational */}
+              {operational_scale.classification && (
+                <span
+                  className="ml-auto text-[10px] font-medium uppercase tracking-wider text-foreground/40 bg-muted/60 px-2 py-0.5 rounded-full"
+                  data-testid="text-scale-classification"
+                >
+                  {classificationLabel[operational_scale.classification] ?? operational_scale.classification}
+                </span>
+              )}
+            </div>
+            <p
+              className="text-sm sm:text-base text-foreground/70 leading-relaxed"
+              data-testid="text-scale-narrative"
+            >
+              {operational_scale.narrative}
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* B — Suggested Pathway */}
+        <Card
+          className="border-border/40 shadow-sm bg-muted/20"
+          data-testid="card-pathway-recommendation"
+        >
+          <CardContent className="p-6 sm:p-7">
+            <div className="flex items-center gap-2.5 mb-3">
+              <Compass className="w-4 h-4 text-foreground/40 flex-shrink-0" />
+              <h3 className="text-sm font-display font-semibold text-foreground">
+                Suggested Pathway
+              </h3>
+            </div>
+            <p
+              className="text-sm sm:text-base text-foreground/70 leading-relaxed mb-3"
+              data-testid="text-pathway-narrative"
+            >
+              {pathway_recommendation.narrative}
+            </p>
+            {pathway_recommendation.recommendation_basis && (
+              <p
+                className="text-xs text-foreground/45 leading-relaxed border-t border-border/30 pt-3 mt-3"
+                data-testid="text-pathway-basis"
+              >
+                {pathway_recommendation.recommendation_basis}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* C — Typical Delivery Range */}
+        <Card
+          className="border-border/40 shadow-sm bg-muted/20"
+          data-testid="card-offer-mapping"
+        >
+          <CardContent className="p-6 sm:p-7">
+            <div className="flex items-center gap-2.5 mb-3">
+              <Tag className="w-4 h-4 text-foreground/40 flex-shrink-0" />
+              <h3 className="text-sm font-display font-semibold text-foreground">
+                Typical Delivery Range
+              </h3>
+            </div>
+            <p
+              className="text-sm sm:text-base text-foreground/70 leading-relaxed"
+              data-testid="text-offer-pricing-band"
+            >
+              {offer_mapping.pricing_band}
+            </p>
+            {offer_mapping.delivery_scope && (
+              <p
+                className="text-sm text-foreground/50 leading-relaxed mt-2"
+                data-testid="text-offer-delivery-scope"
+              >
+                {offer_mapping.delivery_scope}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+
+      </div>
+    </motion.div>
+  );
+}
+
+// ─── Decision Pathways Panel ──────────────────────────────────────────────────
+//
+// Renders only when report.interpretation is non-null.
+// Three equal-weight cards. No card is visually dominant.
+// recommended_path gets a subtle "Suggested" badge only — no size/weight change.
+// SELF_DIRECTED → confirmation message in-place (no navigation).
+// GUIDED / FULL_IMPLEMENTATION → inline expansion panel.
+// Telemetry: operational_pathway_clicked with selected_path + recommended_path.
+
+type PathKey = "SELF_DIRECTED" | "GUIDED" | "FULL_IMPLEMENTATION";
+
+interface PathConfig {
+  key: PathKey;
+  title: string;
+  body: string;
+  buttonLabel: string;
+  testId: string;
+  buttonTestId: string;
+}
+
+const PATHWAY_CONFIGS: PathConfig[] = [
+  {
+    key: "SELF_DIRECTED",
+    title: "Resolve this independently",
+    body: "You have enough clarity to act without external support. This path relies on disciplined execution rather than system redesign.",
+    buttonLabel: "Continue on your own",
+    testId: "card-pathway-self-directed",
+    buttonTestId: "button-pathway-self-directed",
+  },
+  {
+    key: "GUIDED",
+    title: "Structured intervention",
+    body: "Work with us to remove the constraint directly. Focused, time-bound, and aligned to your current system.",
+    buttonLabel: "Explore guided sprint",
+    testId: "card-pathway-guided",
+    buttonTestId: "button-pathway-guided",
+  },
+  {
+    key: "FULL_IMPLEMENTATION",
+    title: "System-level intervention",
+    body: "This requires deeper structural change across your business. Designed for complex environments where constraints are embedded.",
+    buttonLabel: "Discuss full implementation",
+    testId: "card-pathway-full-implementation",
+    buttonTestId: "button-pathway-full-implementation",
+  },
+];
+
+const EXPANSION_CONTENT: Record<"GUIDED" | "FULL_IMPLEMENTATION", string> = {
+  GUIDED:
+    "This is a structured, time-bound engagement directly connected to the constraint identified in your diagnostic. It is designed to move you from understanding to a defined first action — without requiring a full organisational commitment.",
+  FULL_IMPLEMENTATION:
+    "This is for organisations where the constraint is structurally embedded across multiple systems or decision layers. It involves a deeper redesign process and is scoped to your specific operational context. No standard package applies — it is assessed individually.",
+};
+
+function DecisionPathwaysPanel({
+  id,
+  recommendedPath,
+}: {
+  id: number;
+  recommendedPath: RecommendedPath | null;
+}) {
+  const [selfDirectedConfirmed, setSelfDirectedConfirmed] = useState(false);
+  const [expandedCard, setExpandedCard] = useState<"GUIDED" | "FULL_IMPLEMENTATION" | null>(null);
+
+  const handlePathClick = (key: PathKey) => {
+    logEvent(id, "operational_pathway_clicked", {
+      sectionId: "decision_panel",
+      metadata: {
+        selected_path: key,
+        recommended_path: recommendedPath,
+      },
+    });
+
+    if (key === "SELF_DIRECTED") {
+      setSelfDirectedConfirmed(true);
+      return;
+    }
+
+    // GUIDED / FULL_IMPLEMENTATION — toggle inline expansion
+    setExpandedCard((prev) => (prev === key ? null : key));
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.55, delay: 0.1, ease: "easeOut" }}
+      data-testid="panel-decision-pathways"
+    >
+      {/* Section divider */}
+      <div className="pt-10 mb-10 border-t border-border/40" />
+
+      {/* Intro */}
+      <div className="mb-8" data-testid="decision-panel-intro">
+        <p className="text-base sm:text-lg font-display font-medium text-foreground mb-2">
+          You now have a clear view of the constraint.
+        </p>
+        <p className="text-sm text-foreground/60 leading-relaxed">
+          There are three ways to move forward — depending on how you want to approach it.
+        </p>
+      </div>
+
+      {/* Three equal-weight cards */}
+      <div
+        className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8"
+        data-testid="decision-panel-cards"
+      >
+        {PATHWAY_CONFIGS.map((cfg) => {
+          const isSuggested = recommendedPath === cfg.key;
+          const isExpanded = expandedCard === cfg.key;
+          const isSelfDirected = cfg.key === "SELF_DIRECTED";
+          const isExpandable = cfg.key === "GUIDED" || cfg.key === "FULL_IMPLEMENTATION";
+
+          return (
+            <div key={cfg.key} data-testid={cfg.testId} className="flex flex-col">
+              <Card
+                className={`border-border/50 shadow-sm flex-1 transition-colors ${
+                  isSuggested
+                    ? "border-primary/30 bg-primary/[0.03]"
+                    : "bg-card"
+                }`}
+              >
+                <CardContent className="p-6 flex flex-col h-full">
+                  {/* Suggested badge — subtle, no size change */}
+                  {isSuggested && (
+                    <span
+                      className="self-start text-[10px] font-semibold uppercase tracking-widest text-primary/70 bg-primary/8 px-2 py-0.5 rounded-full mb-3"
+                      data-testid={`badge-suggested-${cfg.key.toLowerCase()}`}
+                    >
+                      Suggested
+                    </span>
+                  )}
+
+                  <h3 className="text-sm font-display font-semibold text-foreground mb-2 leading-snug">
+                    {cfg.title}
+                  </h3>
+                  <p className="text-xs text-foreground/60 leading-relaxed mb-5 flex-1">
+                    {cfg.body}
+                  </p>
+
+                  {/* Button — identical size/weight across all three cards */}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full gap-1.5 text-xs"
+                    onClick={() => handlePathClick(cfg.key)}
+                    data-testid={cfg.buttonTestId}
+                  >
+                    {cfg.buttonLabel}
+                    {isExpandable && (
+                      isExpanded
+                        ? <ChevronUp className="w-3 h-3" />
+                        : <ChevronDown className="w-3 h-3" />
+                    )}
+                  </Button>
+
+                  {/* SELF_DIRECTED confirmation — inline, below button */}
+                  {isSelfDirected && selfDirectedConfirmed && (
+                    <motion.p
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: 0.3 }}
+                      className="mt-3 text-xs text-muted-foreground text-center leading-relaxed"
+                      data-testid="text-self-directed-confirm"
+                    >
+                      You can return to this report at any time.
+                    </motion.p>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Inline expansion — GUIDED / FULL_IMPLEMENTATION */}
+              {isExpandable && (
+                <AnimatePresence>
+                  {isExpanded && (
+                    <motion.div
+                      key={`expansion-${cfg.key}`}
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.3, ease: "easeOut" }}
+                      className="overflow-hidden"
+                    >
+                      <div
+                        className="mt-2 p-5 rounded-lg border border-border/40 bg-muted/30 text-xs text-foreground/65 leading-relaxed"
+                        data-testid={`expansion-${cfg.key.toLowerCase()}`}
+                      >
+                        {EXPANSION_CONTENT[cfg.key as "GUIDED" | "FULL_IMPLEMENTATION"]}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Outro */}
+      <p
+        className="text-xs text-foreground/40 leading-relaxed text-center"
+        data-testid="decision-panel-outro"
+      >
+        There is no obligation to proceed.
+        You remain in control of what happens next.
+      </p>
+    </motion.div>
+  );
+}
+
+// ─── Report Page ──────────────────────────────────────────────────────────────
+
 export default function Report() {
   const params = useParams();
   const id = Number(params.id);
@@ -354,6 +713,7 @@ export default function Report() {
   // ─── Incomplete state ──────────────────────────────────────────────────────
   // Shown when runtime has not returned a complete report.
   // DO NOT generate report content. DO NOT fill gaps.
+  // Interpretation and decision panels must not render here.
   if (!report) {
     return (
       <div
@@ -389,7 +749,16 @@ export default function Report() {
     );
   }
 
-  // ─── Report ────────────────────────────────────────────────────────────────
+  // ─── Render order ──────────────────────────────────────────────────────────
+  // 1. Canonical report sections (from result.report)
+  // 2. Operational Interpretation panel (from result.interpretation.operational) — if non-null
+  // 3. Decision Pathways panel (same condition as #2) — if non-null
+  // 4. Report Bridge (static, always)
+  // 5. Footer
+
+  const interpretation = report.interpretation ?? null;
+  const recommendedPath = interpretation?.pathway_recommendation.recommended_path ?? null;
+
   return (
     <div className="min-h-screen bg-background py-10 sm:py-16 px-4 sm:px-8">
       <div className="max-w-3xl mx-auto space-y-6">
@@ -405,6 +774,8 @@ export default function Report() {
             OSCAR Governance Report
           </h1>
         </motion.div>
+
+        {/* ── LAYER 1: Canonical report sections ──────────────────────────── */}
 
         {/* Executive Summary */}
         {report.executiveNarrative && (
@@ -579,7 +950,21 @@ export default function Report() {
           );
         })()}
 
-        {/* Bridge — appears after all report sections, clearly separated */}
+        {/* ── LAYER 2: Operational Interpretation ─────────────────────────── */}
+        {/* Renders only when runtime returned interpretation data.            */}
+        {/* No report content is mixed in. Styled softer than report.          */}
+        {interpretation && (
+          <OperationalInterpretationPanel interpretation={interpretation} />
+        )}
+
+        {/* ── LAYER 3: Decision Pathways Panel ────────────────────────────── */}
+        {/* Renders only when runtime returned interpretation data.            */}
+        {/* Three equal-weight cards. Recommended path gets subtle badge only. */}
+        {interpretation && (
+          <DecisionPathwaysPanel id={id} recommendedPath={recommendedPath} />
+        )}
+
+        {/* ── Bridge (static, always) ──────────────────────────────────────── */}
         <ReportBridge id={id} />
 
         <motion.div {...fade(0.65)} className="pt-4">

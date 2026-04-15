@@ -19,6 +19,7 @@ import PostDiagnosticWorkspace from "@/pages/workspace";
 import ExecutionProgress from "@/pages/ExecutionProgress";
 import SystemDemo from "@/pages/system-demo";
 import OscarStart from "@/pages/oscar-start";
+import ExecutionSprintBook from "@/pages/execution-sprint-book";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -40,6 +41,7 @@ function Router() {
       <Route path="/progress" component={ExecutionProgress} />
       <Route path="/system-demo" component={SystemDemo} />
       <Route path="/oscar/start" component={OscarStart} />
+      <Route path="/execution-sprint/book" component={ExecutionSprintBook} />
       <Route component={NotFound} />
     </Switch>
   );

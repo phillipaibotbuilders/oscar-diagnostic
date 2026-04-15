@@ -1,0 +1,207 @@
+TASK: Build Execution Sprint Booking Page (/execution-sprint/book)
+
+DESTINATION:
+Manus / Robbie UX repo
+
+SCOPE:
+Frontend page only.
+No backend logic changes.
+No payment processing logic implemented directly here (external redirect or embed only).
+
+OBJECTIVE:
+Create a clean, controlled booking/payment page that follows:
+OSCAR report → decision page → booking
+
+This page must:
+- confirm the decision
+- remove uncertainty
+- lead directly to payment or booking
+- avoid re-explaining the entire offer
+
+ROUTE:
+Create:
+/execution-sprint/book
+
+Register in App.tsx.
+
+---
+
+PAGE STRUCTURE (STRICT ORDER)
+
+Max width: ~700px (narrower than decision page)
+Centered layout
+High clarity, minimal noise
+
+---
+
+COMPONENT BREAKDOWN
+
+1. HeroSection
+
+Component: <HeroSection />
+
+Heading (h1):
+"Secure your Execution Sprint"
+
+Subtext:
+"You’ve chosen to move forward with a structured first step. This page finalises that decision."
+
+---
+
+2. ConfirmationSection
+
+Component: <Section />
+
+Title:
+"What happens next"
+
+Body:
+"You are securing a focused working session designed to turn your diagnostic into a defined first move.
+
+There is no long-term commitment.
+This is a single, contained step."
+
+---
+
+3. SprintSummaryCard
+
+Component: <SummaryCard />
+
+Title:
+"Execution Sprint"
+
+Content:
+- One focused session
+- One clear operational priority
+- One agreed direction
+- One defined first implementation step
+
+Duration line:
+"Delivered as a structured working session"
+
+Tone:
+Clean, factual, not promotional
+
+---
+
+4. PricingSection
+
+Component: <PricingBlock />
+
+Display:
+"£750 – £975"
+
+Subtext:
+"Final scope confirmed before session begins"
+
+Optional clarity line:
+"Pricing depends on complexity and organisational scope"
+
+No tiers
+No comparisons
+
+---
+
+5. WhatYouNeedSection
+
+Component: <Section />
+
+Title:
+"What you need before booking"
+
+Bullet list:
+- your diagnostic is complete
+- you are ready to act on the constraint identified
+- you can commit time to a focused working session
+
+Closing:
+"If those are true, you are ready to proceed."
+
+---
+
+6. PrimaryCTASection
+
+Component: <CTASection />
+
+Primary Button:
+"Continue to booking and payment →"
+
+Behaviour:
+- route to external payment OR booking link
+- use placeholder constant for now:
+
+const BOOKING_URL = "https://REPLACE_WITH_SQUARE_OR_CALENDLY"
+
+onClick:
+window.open(BOOKING_URL, "_blank")
+
+---
+
+7. TrustReinforcement
+
+Component: <NoteBlock />
+
+Text:
+"This is a structured, one-step engagement.
+You are not committing to anything beyond this Sprint."
+
+---
+
+8. SecondaryActions
+
+Component: <SecondaryLinks />
+
+Links:
+
+1.
+"Return to decision page"
+→ /execution-sprint/decide
+
+2.
+"Review my diagnostic again"
+→ (placeholder: /report)
+
+---
+
+GLOBAL RULES
+
+- No testimonials
+- No urgency tactics
+- No countdown timers
+- No upsells
+- No bundles
+- No extra offers
+
+Tone must feel:
+- controlled
+- calm
+- confident
+
+NOT:
+- sales-driven
+- pushy
+- over-explanatory
+
+---
+
+INTEGRATION NOTES
+
+- Do NOT integrate payment logic yet
+- Do NOT fetch any data
+- Static page only
+
+BOOKING_URL must be easy to swap later
+
+---
+
+DELIVERABLE
+
+Return:
+
+1. files created
+2. route registration
+3. component structure
+4. confirmation:
+   - no backend changes
+   - no APIs added
+   - no logic outside navigation

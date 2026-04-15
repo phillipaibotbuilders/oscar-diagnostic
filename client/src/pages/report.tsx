@@ -577,7 +577,7 @@ function DecisionPathwaysPanel({
                   data-testid={cfg.buttonTestId}
                 >
                   {cfg.buttonLabel}
-                  {isExpandable && (
+                  {isExpandable && !sprintEnabled && (
                     isExpanded
                       ? <ChevronUp className="w-3 h-3" />
                       : <ChevronDown className="w-3 h-3" />

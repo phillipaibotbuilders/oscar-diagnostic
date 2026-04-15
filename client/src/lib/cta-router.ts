@@ -28,8 +28,14 @@ export function emitCtaClicked(payload: CtaClickedPayload): void {
 
 // ─── Execution Sprint destination ─────────────────────────────────────────────
 //
-// Single real external destination for all commercial CTAs in the report layer.
+// Single configured destination for all commercial CTAs in the report layer.
 // Configured via VITE_EXECUTION_SPRINT_URL environment variable.
+//
+// Supports both local routes and external URLs:
+//   Local route  (starts with "/"): navigates same-tab via window.location.href
+//   External URL (starts with "http"): opens in a new tab via window.open
+//
+// Currently configured to: /execution-sprint/decide
 //
 // If the variable is absent, executionSprintEnabled() returns false.
 // Callers must disable commercial CTAs and show the inline fallback note —
@@ -39,7 +45,7 @@ export function emitCtaClicked(payload: CtaClickedPayload): void {
 //   1. Call logEvent() with the appropriate event name.
 //   2. Call navigateToExecutionSprint() with source, intent, and any context.
 //      The function appends lightweight query params to the destination URL
-//      and opens it in a new tab.
+//      and navigates accordingly.
 
 const EXECUTION_SPRINT_URL = import.meta.env.VITE_EXECUTION_SPRINT_URL || "";
 
@@ -61,13 +67,18 @@ export interface ExecutionSprintParams {
 }
 
 // Builds the destination URL with query params attached.
+// Handles both local paths ("/...") and absolute external URLs ("https://...").
+// Uses window.location.origin as base when the configured value is a local path.
 // Returns null if VITE_EXECUTION_SPRINT_URL is absent or malformed.
 export function buildExecutionSprintUrl(
   params: ExecutionSprintParams
 ): string | null {
   if (!EXECUTION_SPRINT_URL) return null;
   try {
-    const url = new URL(EXECUTION_SPRINT_URL);
+    // new URL(path, base) resolves both relative paths and absolute URLs correctly.
+    // For local routes ("/execution-sprint/decide"), window.location.origin is the base.
+    // For absolute URLs ("https://..."), the base is ignored by the URL constructor.
+    const url = new URL(EXECUTION_SPRINT_URL, window.location.origin);
     url.searchParams.set("source", params.source);
     url.searchParams.set("intent", params.intent);
     if (params.reportId != null)
@@ -76,13 +87,18 @@ export function buildExecutionSprintUrl(
       url.searchParams.set("route", params.routeContext);
     return url.toString();
   } catch {
-    // malformed base URL — treat as not configured
+    // malformed value — treat as not configured
     return null;
   }
 }
 
-// Navigates to the Execution Sprint URL in a new tab.
+// Navigates to the Execution Sprint destination.
 // Callers are responsible for firing logEvent() before calling this.
+//
+// Navigation mode:
+//   Local route  (EXECUTION_SPRINT_URL starts with "/"): same-tab (window.location.href)
+//   External URL (EXECUTION_SPRINT_URL starts with "http"): new tab (window.open)
+//
 // If the URL is not configured or malformed, this is a no-op —
 // the UI must gate on executionSprintEnabled() before calling.
 export function navigateToExecutionSprint(
@@ -90,5 +106,11 @@ export function navigateToExecutionSprint(
 ): void {
   const url = buildExecutionSprintUrl(params);
   if (!url) return;
-  window.open(url, "_blank", "noopener,noreferrer");
+  if (EXECUTION_SPRINT_URL.startsWith("/")) {
+    // Local route — same-tab navigation preserves back-button context.
+    window.location.href = url;
+  } else {
+    // External URL — new tab so the user does not leave the report.
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
 }

@@ -12,7 +12,11 @@ import {
   fetchReportData, type ReportData, type OperationalInterpretation,
   type RecommendedPath,
 } from "@/lib/report";
-import { getLaneRoute, emitCtaClicked } from "@/lib/cta-router";
+import {
+  getLaneRoute, emitCtaClicked,
+  navigateToExecutionSprint, executionSprintEnabled,
+  type ExecutionSprintIntent,
+} from "@/lib/cta-router";
 import { logEvent } from "@/lib/telemetry";
 
 // ─── Animation helper ─────────────────────────────────────────────────────────
@@ -112,12 +116,20 @@ function InterpretationBlock({
 
 function ReportBridge({ id }: { id: number }) {
   const [decidedLater, setDecidedLater] = useState(false);
+  const sprintEnabled = executionSprintEnabled();
 
   const handleSprint = () => {
     logEvent(id, "bridge_cta_clicked", {
       sectionId: "bridge",
       metadata: { choice: "execution_sprint" },
     });
+    if (sprintEnabled) {
+      navigateToExecutionSprint({
+        source: "oscar_report",
+        intent: "execution_sprint",
+        reportId: id,
+      });
+    }
   };
 
   const handleWalkthrough = () => {
@@ -125,6 +137,13 @@ function ReportBridge({ id }: { id: number }) {
       sectionId: "bridge",
       metadata: { choice: "guided_walkthrough" },
     });
+    if (sprintEnabled) {
+      navigateToExecutionSprint({
+        source: "oscar_report",
+        intent: "guided_walkthrough",
+        reportId: id,
+      });
+    }
   };
 
   const handleDecideLater = () => {
@@ -236,6 +255,7 @@ function ReportBridge({ id }: { id: number }) {
           size="sm"
           className="gap-2"
           onClick={handleSprint}
+          disabled={!sprintEnabled}
           data-testid="button-bridge-sprint"
         >
           <Zap className="w-3.5 h-3.5" />
@@ -246,6 +266,7 @@ function ReportBridge({ id }: { id: number }) {
           size="sm"
           className="gap-2 text-foreground/60 hover:text-foreground"
           onClick={handleWalkthrough}
+          disabled={!sprintEnabled}
           data-testid="button-bridge-walkthrough"
         >
           Book a guided walkthrough
@@ -260,6 +281,15 @@ function ReportBridge({ id }: { id: number }) {
           Keep the report and decide later
         </Button>
       </div>
+
+      {!sprintEnabled && (
+        <p
+          className="mt-3 text-xs text-muted-foreground/50"
+          data-testid="text-bridge-sprint-unconfigured"
+        >
+          Execution Sprint entry is not configured.
+        </p>
+      )}
 
       {decidedLater && (
         <motion.p
@@ -445,6 +475,7 @@ function DecisionPathwaysPanel({
 }) {
   const [selfDirectedConfirmed, setSelfDirectedConfirmed] = useState(false);
   const [expandedCard, setExpandedCard] = useState<"GUIDED" | "FULL_IMPLEMENTATION" | null>(null);
+  const sprintEnabled = executionSprintEnabled();
 
   const handlePathClick = (key: PathKey) => {
     logEvent(id, "operational_pathway_clicked", {
@@ -457,6 +488,23 @@ function DecisionPathwaysPanel({
 
     if (key === "SELF_DIRECTED") {
       setSelfDirectedConfirmed(true);
+      return;
+    }
+
+    if (key === "GUIDED" || key === "FULL_IMPLEMENTATION") {
+      const intent: ExecutionSprintIntent =
+        key === "GUIDED" ? "guided_sprint" : "full_implementation";
+      if (sprintEnabled) {
+        navigateToExecutionSprint({
+          source: "oscar_report",
+          intent,
+          reportId: id,
+          routeContext: key,
+        });
+        return;
+      }
+      // Sprint not configured — fall through to inline expansion as informational fallback
+      setExpandedCard((prev) => (prev === key ? null : key));
       return;
     }
 
@@ -525,6 +573,7 @@ function DecisionPathwaysPanel({
                   size="sm"
                   className="w-full gap-1.5 text-xs border-border/50 text-foreground/70 hover:text-foreground"
                   onClick={() => handlePathClick(cfg.key)}
+                  disabled={!sprintEnabled && (cfg.key === "GUIDED" || cfg.key === "FULL_IMPLEMENTATION")}
                   data-testid={cfg.buttonTestId}
                 >
                   {cfg.buttonLabel}
@@ -574,6 +623,15 @@ function DecisionPathwaysPanel({
           );
         })}
       </div>
+
+      {!sprintEnabled && (
+        <p
+          className="mb-5 text-xs text-muted-foreground/50"
+          data-testid="text-decision-sprint-unconfigured"
+        >
+          Execution Sprint entry is not configured.
+        </p>
+      )}
 
       {/* Outro */}
       <p
@@ -850,7 +908,13 @@ export default function Report() {
           if (!ns?.lane || !ns?.message || !ns?.ctaText) return null;
           const laneRoute = getLaneRoute(ns.lane);
           const hasCtaUrl = !!ns.ctaUrl;
-          if (!laneRoute && !hasCtaUrl) return null;
+          // Block renders if there is a ctaUrl, a known lane route, or execution sprint is enabled.
+          // If none of the above, there is genuinely nowhere to send the user — suppress the block.
+          if (!hasCtaUrl && !laneRoute) return null;
+
+          const sprintEnabled = executionSprintEnabled();
+          // Button is actionable if: ctaUrl is present OR execution sprint is configured for lane.
+          const ctaActionable = hasCtaUrl || sprintEnabled;
 
           const handleCtaClick = () => {
             logEvent(id, "cta_clicked", {
@@ -862,10 +926,20 @@ export default function Report() {
               cta: ns.ctaText,
               conversationId: String(id),
             });
-            if (laneRoute) {
-              setLocation(laneRoute);
-            } else if (hasCtaUrl) {
+            // ctaUrl from runtime takes priority — use as-is.
+            if (hasCtaUrl) {
               window.open(ns.ctaUrl, "_blank", "noopener,noreferrer");
+              return;
+            }
+            // Lane route maps to an unimplemented local path —
+            // redirect to Execution Sprint with lane as route context instead.
+            if (laneRoute && sprintEnabled) {
+              navigateToExecutionSprint({
+                source: "oscar_report",
+                intent: "execution_sprint",
+                reportId: id,
+                routeContext: ns.lane,
+              });
             }
           };
 
@@ -891,12 +965,21 @@ export default function Report() {
                 size="sm"
                 className="gap-2"
                 onClick={handleCtaClick}
+                disabled={!ctaActionable}
                 data-testid="button-next-step-cta"
                 data-lane={ns.lane}
               >
                 {ns.ctaText}
                 <ArrowRight className="w-3.5 h-3.5" />
               </Button>
+              {!ctaActionable && (
+                <p
+                  className="mt-3 text-xs text-muted-foreground/50"
+                  data-testid="text-next-step-sprint-unconfigured"
+                >
+                  Execution Sprint entry is not configured.
+                </p>
+              )}
               {ns.subtext && (
                 <p className="text-xs text-muted-foreground mt-4 leading-relaxed">
                   {ns.subtext}

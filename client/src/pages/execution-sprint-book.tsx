@@ -1,10 +1,40 @@
 import { Link, useSearch } from "wouter";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, CheckSquare } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckSquare } from "lucide-react";
+import type { ExecutionFocus } from "@/lib/cta-router";
 
-// ─── Booking URL ──────────────────────────────────────────────────────────────
-// Replace this value when the Square / Calendly link is confirmed.
+// ─── External booking URLs ─────────────────────────────────────────────────────
+// Replace these when Square / Calendly links are confirmed.
 const BOOKING_URL = "https://REPLACE_WITH_SQUARE_OR_CALENDLY";
+const REVIEW_SESSION_URL = "https://REPLACE_WITH_REVIEW_SESSION_LINK";
+
+// ─── Focus content maps ────────────────────────────────────────────────────────
+// User-facing translation of canonical CAPTURE / CONTROL / SENSE values.
+// Do NOT expose canonical system names directly in the UI.
+
+const FOCUS_BODY: Record<ExecutionFocus, string> = {
+  CAPTURE:
+    "This Sprint will focus on making inbound work consistently visible and trackable.\n\nThe goal is to ensure enquiries are no longer lost, missed, or dependent on memory, creating a clear and reliable view of what is coming into the business.",
+  CONTROL:
+    "This Sprint will focus on bringing control to how active work moves through your business.\n\nThe goal is to ensure every job is visible, structured, and accounted for from start to completion.",
+  SENSE:
+    "This Sprint will focus on making patterns within your operations clearly visible.\n\nThe goal is to surface bottlenecks, repetition, and flow issues so you can clearly understand what is actually happening.",
+};
+
+const CHANGE_BODY: Record<ExecutionFocus, string> = {
+  CAPTURE:
+    "Work that previously lived in conversations, memory, or missed interactions becomes visible and trackable.\n\nYou move from uncertainty about what is coming in, to a clear and reliable flow of enquiries.",
+  CONTROL:
+    "Work that was previously scattered or unclear becomes structured and deliberately managed.\n\nYou move from reactive handling to a controlled, visible flow of active jobs.",
+  SENSE:
+    "Patterns that were previously hidden or debated become visible and undeniable.\n\nYou move from uncertainty about what is happening to clear operational understanding.",
+};
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function isValidFocus(v: string | null): v is ExecutionFocus {
+  return v === "CAPTURE" || v === "CONTROL" || v === "SENSE";
+}
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -82,7 +112,70 @@ function SummaryCard() {
   );
 }
 
-function PricingBlock() {
+// FocusBlock — renders only when focus is a valid canonical value.
+// Shows approved user-facing copy only. Canonical names never appear in UI.
+function FocusBlock({ focus }: { focus: ExecutionFocus }) {
+  return (
+    <section
+      className="py-8 border-b border-border/50"
+      data-testid="section-focus-block"
+    >
+      <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground mb-4">
+        Your Sprint Focus
+      </h2>
+      <p
+        className="text-sm text-foreground/80 leading-relaxed whitespace-pre-line"
+        data-testid="text-focus-body"
+      >
+        {FOCUS_BODY[focus]}
+      </p>
+    </section>
+  );
+}
+
+// ChangeBlock — renders only when focus is a valid canonical value.
+// Placed immediately below FocusBlock.
+function ChangeBlock({ focus }: { focus: ExecutionFocus }) {
+  return (
+    <section
+      className="py-8 border-b border-border/50"
+      data-testid="section-change-block"
+    >
+      <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground mb-4">
+        What this changes
+      </h2>
+      <p
+        className="text-sm text-foreground/80 leading-relaxed whitespace-pre-line"
+        data-testid="text-change-body"
+      >
+        {CHANGE_BODY[focus]}
+      </p>
+    </section>
+  );
+}
+
+// PricingBlock — shows a specific price when one is provided via URL param,
+// or the range fallback when absent.
+function PricingBlock({ price }: { price: string | null }) {
+  if (price) {
+    return (
+      <div className="py-2" data-testid="block-pricing">
+        <p
+          className="text-2xl font-display font-semibold text-foreground tracking-tight mb-1.5"
+          data-testid="text-pricing-specific"
+        >
+          Execution Sprint — £{price}
+        </p>
+        <p
+          className="text-sm text-muted-foreground"
+          data-testid="text-pricing-matched"
+        >
+          Matched to your diagnostic
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="py-2" data-testid="block-pricing">
       <p
@@ -141,19 +234,68 @@ function NoteBlock() {
   );
 }
 
-function SecondaryLinks() {
-  const search = useSearch();
-  const params = new URLSearchParams(search);
-  const reportId = params.get("report_id");
+// ReviewSessionBlock — secondary option, visually subdued.
+// Placed after NoteBlock and before SecondaryLinks.
+// Must not compete with the primary Sprint CTA.
+function ReviewSessionBlock() {
+  function handleReview() {
+    window.open(REVIEW_SESSION_URL, "_blank", "noopener,noreferrer");
+  }
 
-  // Construct the correct report route when a report_id was carried forward.
-  // Falls back to the landing page when no id is available.
+  return (
+    <div
+      className="py-6 border-b border-border/50"
+      data-testid="block-review-session"
+    >
+      <p
+        className="text-xs font-semibold uppercase tracking-widest text-muted-foreground/60 mb-3"
+        data-testid="text-review-heading"
+      >
+        Not ready to proceed yet?
+      </p>
+      <p className="text-sm text-muted-foreground leading-relaxed mb-1">
+        If you want to sense-check the diagnostic before moving forward, you can
+        book a short review session.
+      </p>
+      <p
+        className="text-xs text-muted-foreground/60 mb-4"
+        data-testid="text-review-detail"
+      >
+        20-minute OSCAR Review — £127
+      </p>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="gap-2 text-muted-foreground hover:text-foreground px-0"
+        onClick={handleReview}
+        data-testid="button-book-review"
+      >
+        Book a 20-minute review
+        <ArrowRight className="w-3.5 h-3.5" />
+      </Button>
+    </div>
+  );
+}
+
+function SecondaryLinks({
+  reportId,
+  focus,
+  price,
+}: {
+  reportId: string | null;
+  focus: string | null;
+  price: string | null;
+}) {
+  // Construct the correct report route when report_id was carried forward.
   const reportRoute = reportId ? `/report/${reportId}` : null;
 
-  // Rebuild decide-page URL preserving report_id so the user can navigate back.
-  const decidePath = reportId
-    ? `/execution-sprint/decide?report_id=${reportId}`
-    : "/execution-sprint/decide";
+  // Rebuild decide-page URL preserving all known params.
+  const decideParams = new URLSearchParams();
+  if (reportId) decideParams.set("report_id", reportId);
+  if (focus) decideParams.set("focus", focus);
+  if (price) decideParams.set("price", price);
+  const decideQuery = decideParams.toString();
+  const decidePath = `/execution-sprint/decide${decideQuery ? `?${decideQuery}` : ""}`;
 
   return (
     <div
@@ -188,6 +330,15 @@ function SecondaryLinks() {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function ExecutionSprintBook() {
+  const search = useSearch();
+  const params = new URLSearchParams(search);
+  const reportId = params.get("report_id");
+  const focusRaw = params.get("focus");
+  const price = params.get("price");
+
+  // Validate focus before rendering focus-conditional blocks.
+  const focus: ExecutionFocus | null = isValidFocus(focusRaw) ? focusRaw : null;
+
   return (
     <div className="min-h-screen bg-background">
       <div className="mx-auto max-w-[680px] px-6">
@@ -213,11 +364,15 @@ export default function ExecutionSprintBook() {
           <SummaryCard />
         </section>
 
+        {/* Focus and Change blocks — rendered only when focus is a valid canonical value */}
+        {focus && <FocusBlock focus={focus} />}
+        {focus && <ChangeBlock focus={focus} />}
+
         <section className="py-8 border-b border-border/50" data-testid="section-pricing">
           <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground mb-4">
             Investment
           </h2>
-          <PricingBlock />
+          <PricingBlock price={price} />
         </section>
 
         <Section title="What you need before booking" testId="section-prereqs">
@@ -246,7 +401,9 @@ export default function ExecutionSprintBook() {
 
         <NoteBlock />
 
-        <SecondaryLinks />
+        <ReviewSessionBlock />
+
+        <SecondaryLinks reportId={reportId} focus={focusRaw} price={price} />
 
       </div>
     </div>

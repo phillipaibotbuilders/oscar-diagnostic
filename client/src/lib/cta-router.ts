@@ -26,6 +26,34 @@ export function emitCtaClicked(payload: CtaClickedPayload): void {
   }
 }
 
+// ─── Execution Focus Mapping ──────────────────────────────────────────────────
+//
+// Maps available route/lane context to the canonical Pillar 1 focus values.
+// Three valid values: CAPTURE | CONTROL | SENSE.
+//
+// Mapping logic (applied in order of preference):
+//   1. If routeContext is already one of the three canonical values, pass through
+//      unchanged. This handles the case where the Vortex runtime emits CAPTURE,
+//      CONTROL, or SENSE directly in ns.lane / routeContext.
+//   2. All other values (LANE_1/LANE_2/LANE_3, GUIDED, FULL_IMPLEMENTATION, …)
+//      → null. Callers must treat null as "focus unknown — omit from URL."
+//
+// Do NOT extend this mapping with assumed lane↔focus assignments unless the
+// runtime's lane taxonomy is formally documented and stable.
+
+export type ExecutionFocus = "CAPTURE" | "CONTROL" | "SENSE";
+
+export function mapExecutionFocus(
+  routeContext?: string | null
+): ExecutionFocus | null {
+  if (!routeContext) return null;
+  const v = routeContext.toUpperCase();
+  if (v === "CAPTURE" || v === "CONTROL" || v === "SENSE") {
+    return v as ExecutionFocus;
+  }
+  return null;
+}
+
 // ─── Execution Sprint destination ─────────────────────────────────────────────
 //
 // Single configured destination for all commercial CTAs in the report layer.
@@ -64,6 +92,9 @@ export interface ExecutionSprintParams {
   intent: ExecutionSprintIntent;
   reportId?: number | string;
   routeContext?: string;
+  // Canonical Pillar 1 focus. Derived by callers via mapExecutionFocus().
+  // Omitted when no deterministic mapping exists — booking page handles absence safely.
+  focus?: ExecutionFocus;
 }
 
 // Builds the destination URL with query params attached.
@@ -85,6 +116,8 @@ export function buildExecutionSprintUrl(
       url.searchParams.set("report_id", String(params.reportId));
     if (params.routeContext)
       url.searchParams.set("route", params.routeContext);
+    if (params.focus)
+      url.searchParams.set("focus", params.focus);
     return url.toString();
   } catch {
     // malformed value — treat as not configured

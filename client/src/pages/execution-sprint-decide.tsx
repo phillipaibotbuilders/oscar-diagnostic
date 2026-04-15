@@ -10,22 +10,26 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 //   intent     — execution_sprint | guided_sprint | guided_walkthrough | full_implementation
 //   report_id  — numeric conversation id
 //   route      — lane key (LANE_1 / GUIDED / FULL_IMPLEMENTATION) where applicable
+//   focus      — canonical Pillar 1 focus: CAPTURE | CONTROL | SENSE (when derivable)
 //
-// Threads report_id forward to the booking page so the booking page can
-// construct a correct "Return to report" link.
+// Threads report_id and focus forward to the booking page.
+// If focus is absent, it is simply omitted — no broken state.
 
 export default function ExecutionSprintDecide() {
   const search = useSearch();
   const params = new URLSearchParams(search);
   const reportId = params.get("report_id");
+  const focus = params.get("focus");
 
   // Report link — only constructable when report_id is present
   const reportRoute = reportId ? `/report/${reportId}` : null;
 
-  // Booking destination — carry report_id forward
-  const bookingPath = reportId
-    ? `/execution-sprint/book?report_id=${reportId}`
-    : "/execution-sprint/book";
+  // Booking destination — carry report_id and focus forward
+  const bookingParams = new URLSearchParams();
+  if (reportId) bookingParams.set("report_id", reportId);
+  if (focus) bookingParams.set("focus", focus);
+  const bookingQuery = bookingParams.toString();
+  const bookingPath = `/execution-sprint/book${bookingQuery ? `?${bookingQuery}` : ""}`;
 
   return (
     <div className="min-h-screen bg-background">

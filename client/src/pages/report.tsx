@@ -15,6 +15,7 @@ import {
 import {
   getLaneRoute, emitCtaClicked,
   navigateToExecutionSprint, executionSprintEnabled,
+  mapExecutionFocus,
   type ExecutionSprintIntent,
 } from "@/lib/cta-router";
 import { logEvent } from "@/lib/telemetry";
@@ -933,12 +934,15 @@ export default function Report() {
             }
             // Lane route maps to an unimplemented local path —
             // redirect to Execution Sprint with lane as route context instead.
+            // mapExecutionFocus passes CAPTURE/CONTROL/SENSE through unchanged;
+            // LANE_1/2/3 and other values return null (focus param omitted).
             if (laneRoute && sprintEnabled) {
               navigateToExecutionSprint({
                 source: "oscar_report",
                 intent: "execution_sprint",
                 reportId: id,
                 routeContext: ns.lane,
+                focus: mapExecutionFocus(ns.lane) ?? undefined,
               });
             }
           };

@@ -1,4 +1,4 @@
-import { Link } from "wouter";
+import { Link, useSearch } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, CheckSquare } from "lucide-react";
 
@@ -142,12 +142,25 @@ function NoteBlock() {
 }
 
 function SecondaryLinks() {
+  const search = useSearch();
+  const params = new URLSearchParams(search);
+  const reportId = params.get("report_id");
+
+  // Construct the correct report route when a report_id was carried forward.
+  // Falls back to the landing page when no id is available.
+  const reportRoute = reportId ? `/report/${reportId}` : null;
+
+  // Rebuild decide-page URL preserving report_id so the user can navigate back.
+  const decidePath = reportId
+    ? `/execution-sprint/decide?report_id=${reportId}`
+    : "/execution-sprint/decide";
+
   return (
     <div
       className="pt-6 pb-10 flex flex-col sm:flex-row gap-3"
       data-testid="section-secondary-actions"
     >
-      <Link href="/execution-sprint/decide">
+      <Link href={decidePath}>
         <Button
           variant="ghost"
           className="gap-2 text-muted-foreground hover:text-foreground"
@@ -157,15 +170,17 @@ function SecondaryLinks() {
           Return to decision page
         </Button>
       </Link>
-      <Link href="/report">
-        <Button
-          variant="ghost"
-          className="text-muted-foreground hover:text-foreground"
-          data-testid="link-review-diagnostic"
-        >
-          Review my diagnostic again
-        </Button>
-      </Link>
+      {reportRoute && (
+        <Link href={reportRoute}>
+          <Button
+            variant="ghost"
+            className="text-muted-foreground hover:text-foreground"
+            data-testid="link-review-diagnostic"
+          >
+            Review my diagnostic again
+          </Button>
+        </Link>
+      )}
     </div>
   );
 }

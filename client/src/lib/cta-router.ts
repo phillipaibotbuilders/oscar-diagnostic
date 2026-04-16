@@ -63,7 +63,8 @@ export function mapExecutionFocus(
 //   Local route  (starts with "/"): navigates same-tab via window.location.href
 //   External URL (starts with "http"): opens in a new tab via window.open
 //
-// Currently configured to: /execution-sprint/decide
+// Currently configured to: https://REPLACE_WITH_MANUS_DECIDE_URL/execution-sprint/decide
+// Navigation mode: new tab (external URL)
 //
 // If the variable is absent, executionSprintEnabled() returns false.
 // Callers must disable commercial CTAs and show the inline fallback note —

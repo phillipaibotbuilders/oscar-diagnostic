@@ -4,6 +4,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
+import { type Stage0Context, auditStage0Context } from "@shared/stage0";
 import { openai } from "./replit_integrations/image/client";
 import { orchestrate, routeChoice, routeContinuation, getRileyState, upsertRileyState } from "./modules/riley";
 import type { RileyInput, RileyChoiceInput, RileyContinuationInput } from "./modules/riley";
@@ -497,6 +498,21 @@ export async function registerRoutes(
         return res.status(503).json({ message: "Unable to start diagnostic. Please try again." });
       }
 
+      // ── Stage 0 context — canonical, read-only, non-causal ─────────────────
+      // Fields not collected by this entry point are explicitly null.
+      // Missing: diagnostic_trigger, ai_accountability_owner, report_email.
+      const stage0: Stage0Context = {
+        participant_name:        n,
+        organisation_name:       b,
+        industry_description:    ind,
+        website_url:             web || null,
+        diagnostic_trigger:      null,
+        ai_accountability_owner: null,
+        report_email:            null,
+      };
+
+      auditStage0Context("FOUNDER_ENTRY", stage0);
+
       const vortexRes = await fetch(`${vortexBase}/api/oscar/diagnostic/start`, {
         method: "POST",
         headers: {
@@ -508,10 +524,7 @@ export async function registerRoutes(
           entry_mode: "internal",
           payment_status: "simulated",
           source: "founder_training",
-          participant_name: n,
-          business_name: b,
-          industry: ind,
-          ...(web ? { website: web } : {}),
+          stage_0_context: stage0,
         }),
       });
 

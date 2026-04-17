@@ -1,0 +1,87 @@
+Agent 4 — OSCAR Diagnostic Repo
+Feature: Stage 0 Context Injection into Vortex
+
+Objective
+
+Modify the OSCAR Diagnostic repo so Stage 0 onboarding context is passed to Vortex at session creation.
+
+This is a non-causal context handoff only.
+It must improve continuity and remove duplicate questions.
+It must NOT influence scoring, classification, routing, or outcomes.
+
+Canon Constraint
+
+This work must remain equivalent to canonical Stage 0 only.
+
+Allowed Stage 0 fields:
+- participant_name
+- organisation_name
+- industry_description
+- website_url
+- diagnostic_trigger
+- ai_accountability_owner
+- report_email
+
+Do NOT add:
+- core pressure/problem
+- expected outcome
+- trust/evidence threshold
+- any other new intake fields
+
+Required Work
+
+1. Identify all session-creation entry points in this repo that start an OSCAR diagnostic session.
+At minimum inspect:
+- /founder-entry flow
+- official /welcome or equivalent entry flow
+- any other valid entry that creates a real OSCAR session
+
+2. Update the payload sent to:
+POST /api/oscar/diagnostic/start
+
+Include a separate object:
+
+stage_0_context: {
+  participant_name: string,
+  organisation_name: string,
+  industry_description: string,
+  website_url: string | null,
+  diagnostic_trigger: string,
+  ai_accountability_owner: string,
+  report_email: string
+}
+
+3. Keep this object separate.
+Do NOT:
+- flatten it into root payload
+- rename fields unnecessarily
+- merge it into any scoring or runtime state on the OSCAR side
+
+4. Ensure existing founder-entry/internal-training flow also sends this object.
+
+5. Ensure the same Stage 0 contract is used consistently across valid entry paths where applicable.
+If an entry path does not currently collect all Stage 0 fields, report that explicitly rather than inventing values.
+
+6. Logging / audit:
+Ensure the payload can be inspected in development logs without exposing sensitive data unnecessarily.
+Do not expose full PII in user-facing logs.
+
+7. Return:
+- exact files changed
+- exact payload shape now being sent
+- which entry paths now send stage_0_context
+- any entry paths still missing canonical Stage 0 capture
+- any blockers or assumptions
+
+Constraints
+
+- Do not modify scoring logic
+- Do not modify classification logic
+- Do not modify report logic
+- Do not simulate or guess missing Stage 0 values
+- Do not add new intake questions
+- Do not touch Vortex logic in this task
+
+Success Condition
+
+OSCAR Diagnostic repo now sends a canonical, separate, read-only Stage 0 context object to Vortex on valid session creation.

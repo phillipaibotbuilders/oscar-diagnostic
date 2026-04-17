@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { motion } from "framer-motion";
 import { vortexFetch } from "@/lib/vortex";
 import { setActiveSessionId } from "@/lib/session";
+import { type Stage0Context, auditStage0Context } from "@shared/stage0";
 
 const fade = (delay = 0) => ({
   initial: { opacity: 0, y: 16 },
@@ -49,15 +50,27 @@ export default function AIRealityLanding() {
     setError(null);
 
     try {
+      // Stage 0 context — canonical, read-only, non-causal.
+      // Fields not collected by this entry point are explicitly null.
+      // Missing: diagnostic_trigger, ai_accountability_owner, report_email.
+      const stage0: Stage0Context = {
+        participant_name:        values.firstName,
+        organisation_name:       values.organisation,
+        industry_description:    values.sector,
+        website_url:             values.website || null,
+        diagnostic_trigger:      null,
+        ai_accountability_owner: null,
+        report_email:            null,
+      };
+
+      auditStage0Context("LANDING_ACTIVATION", stage0);
+
       const { status, bodyText, json } = await vortexFetch(
         "POST",
         "/api/oscar/diagnostic/start",
         {
           origin: "LANDING_ACTIVATION",
-          firstName: values.firstName,
-          organisation: values.organisation,
-          sector: values.sector,
-          ...(values.website ? { website: values.website } : {}),
+          stage_0_context: stage0,
         }
       );
 

@@ -3,6 +3,7 @@ import { useLocation, useSearch } from "wouter";
 import { Button } from "@/components/ui/button";
 import { vortexFetch } from "@/lib/vortex";
 import { setActiveSessionId } from "@/lib/session";
+import { type Stage0Context, auditStage0Context } from "@shared/stage0";
 
 type StartStatus = "initialising" | "error";
 
@@ -35,17 +36,32 @@ export default function SystemDemo() {
     setErrorDetail(null);
 
     try {
-      // Build payload — only include fields that have a value
-      const payload: Record<string, string> = {
-        origin,
-        ...(pillar       ? { pillar }       : {}),
-        ...(firstName    ? { firstName }    : {}),
-        ...(organisation ? { organisation } : {}),
-        ...(sector       ? { sector }       : {}),
-        ...(website      ? { website }      : {}),
+      // Stage 0 context — canonical, read-only, non-causal.
+      // Values sourced from URL params; null when not provided.
+      // Missing from this entry path: diagnostic_trigger, ai_accountability_owner, report_email.
+      const stage0: Stage0Context = {
+        participant_name:        firstName        || null,
+        organisation_name:       organisation     || null,
+        industry_description:    sector           || null,
+        website_url:             website          || null,
+        diagnostic_trigger:      null,
+        ai_accountability_owner: null,
+        report_email:            null,
       };
 
-      console.log("[SYSTEM-DEMO] starting session with payload:", JSON.stringify(payload));
+      auditStage0Context("SYSTEM-DEMO", stage0);
+
+      // Build payload — stage_0_context carries participant fields; pillar stays at root
+      const payload: Record<string, unknown> = {
+        origin,
+        ...(pillar ? { pillar } : {}),
+        stage_0_context: stage0,
+      };
+
+      console.log("[SYSTEM-DEMO] starting session with payload:", JSON.stringify({
+        ...payload,
+        stage_0_context: "[see STAGE-0 audit log]",
+      }));
 
       const { status: httpStatus, bodyText, json } = await vortexFetch(
         "POST",

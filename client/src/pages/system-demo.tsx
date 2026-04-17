@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { vortexFetch } from "@/lib/vortex";
 import { setActiveSessionId } from "@/lib/session";
 
-type DemoStatus = "initialising" | "error";
+type StartStatus = "initialising" | "error";
 
 export default function SystemDemo() {
   const [, setLocation] = useLocation();
@@ -22,11 +22,11 @@ export default function SystemDemo() {
   const organisation = params.get("organisation") || undefined;
   const sector       = params.get("sector")       || undefined;
   const website      = params.get("website")      || undefined;
-  const mode         = params.get("mode")         || undefined;
 
-  const origin = mode === "futuredrive" ? "FUTUREDRIVE_RESTRICTED" : "SYSTEM_DEMO_RESTRICTED";
+  // All sessions use the official entry gate — no restricted or demo origin.
+  const origin = "WELCOME_GATE";
 
-  const [status, setStatus] = useState<DemoStatus>("initialising");
+  const [status, setStatus] = useState<StartStatus>("initialising");
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 

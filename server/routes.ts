@@ -474,7 +474,9 @@ export async function registerRoutes(
       const { token, name, businessName, industry, website } = req.body;
 
       // ── Token validation ────────────────────────────────────────────────────
-      const expectedToken = process.env.FOUNDER_ACCESS_TOKEN;
+      // Check DB first (rotated token takes precedence), then fall back to env var.
+      const dbToken = await storage.getSystemSetting("founder_access_token");
+      const expectedToken = dbToken ?? process.env.FOUNDER_ACCESS_TOKEN;
       if (!expectedToken || !token || String(token) !== expectedToken) {
         return res.status(403).json({ message: "Unable to start diagnostic. Please try again." });
       }
@@ -565,6 +567,55 @@ export async function registerRoutes(
     } catch (err: any) {
       console.error("[FOUNDER_ENTRY] Unexpected error:", err);
       res.status(500).json({ message: "Unable to start diagnostic. Please try again." });
+    }
+  });
+
+  // GET /api/internal/admin/token-info
+  //
+  // Returns metadata about the current founder access token (last rotation time)
+  // without exposing the token value. Protected by the current active token.
+  app.get("/api/internal/admin/token-info", async (req, res) => {
+    try {
+      const { token } = req.query;
+      const dbToken = await storage.getSystemSetting("founder_access_token");
+      const expectedToken = dbToken ?? process.env.FOUNDER_ACCESS_TOKEN;
+      if (!expectedToken || !token || String(token) !== expectedToken) {
+        return res.status(403).json({ message: "Invalid token." });
+      }
+      const rotatedAt = await storage.getSystemSetting("founder_access_token_rotated_at");
+      const source = dbToken ? "database" : "environment";
+      res.json({ rotatedAt: rotatedAt ?? null, source });
+    } catch (err: any) {
+      console.error("[ADMIN_TOKEN_INFO] Unexpected error:", err);
+      res.status(500).json({ message: "Unable to retrieve token info." });
+    }
+  });
+
+  // POST /api/internal/admin/rotate-token
+  //
+  // Generates a new founder access token and persists it to the database.
+  // The old token is immediately invalidated. Protected by the current active token.
+  app.post("/api/internal/admin/rotate-token", async (req, res) => {
+    try {
+      const { currentToken } = req.body;
+      const dbToken = await storage.getSystemSetting("founder_access_token");
+      const expectedToken = dbToken ?? process.env.FOUNDER_ACCESS_TOKEN;
+      if (!expectedToken || !currentToken || String(currentToken) !== expectedToken) {
+        return res.status(403).json({ message: "Invalid current token." });
+      }
+
+      // Generate a cryptographically random new token (32 hex bytes = 64 chars)
+      const { randomBytes } = await import("crypto");
+      const newToken = randomBytes(32).toString("hex");
+
+      await storage.setSystemSetting("founder_access_token", newToken);
+      await storage.setSystemSetting("founder_access_token_rotated_at", new Date().toISOString());
+
+      console.log("[ADMIN] Founder access token rotated successfully");
+      res.json({ newToken });
+    } catch (err: any) {
+      console.error("[ADMIN] Token rotation error:", err);
+      res.status(500).json({ message: "Unable to rotate token. Please try again." });
     }
   });
 

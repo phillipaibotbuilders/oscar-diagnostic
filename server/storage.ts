@@ -1,6 +1,6 @@
 
 import { db } from "./db";
-import { conversations, messages, conversationEvents, type CreateConversationRequest, type Conversation, type Message, type ConversationEvent } from "@shared/schema";
+import { conversations, messages, conversationEvents, systemSettings, type CreateConversationRequest, type Conversation, type Message, type ConversationEvent } from "@shared/schema";
 import { eq, asc, desc } from "drizzle-orm";
 
 export interface IStorage {
@@ -20,6 +20,8 @@ export interface IStorage {
     timeSpentMs?: number;
     metadata?: any;
   }): Promise<void>;
+  getSystemSetting(key: string): Promise<string | null>;
+  setSystemSetting(key: string, value: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -100,6 +102,18 @@ export class DatabaseStorage implements IStorage {
     } catch {
       // fail silently — telemetry must never break the main flow
     }
+  }
+
+  async getSystemSetting(key: string): Promise<string | null> {
+    const [row] = await db.select().from(systemSettings).where(eq(systemSettings.key, key));
+    return row?.value ?? null;
+  }
+
+  async setSystemSetting(key: string, value: string): Promise<void> {
+    await db
+      .insert(systemSettings)
+      .values({ key, value, updatedAt: new Date() })
+      .onConflictDoUpdate({ target: systemSettings.key, set: { value, updatedAt: new Date() } });
   }
 }
 

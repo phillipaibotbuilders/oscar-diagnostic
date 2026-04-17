@@ -67,3 +67,10 @@ export type ConversationResponse = Conversation & {
 };
 
 export type MessageResponse = Message;
+
+// === SYSTEM SETTINGS ===
+export const systemSettings = pgTable("system_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});

@@ -36,9 +36,11 @@ Preferred communication style: Simple, everyday language.
 ### Data Storage
 - **Database**: PostgreSQL via `DATABASE_URL` environment variable
 - **ORM**: Drizzle ORM with PostgreSQL dialect
-- **Schema**: Two tables defined in `shared/schema.ts`:
+- **Schema**: Tables defined in `shared/schema.ts`:
   - `conversations` — id (serial), title (text), is_complete (boolean), created_at (timestamp)
   - `messages` — id (serial), conversation_id (FK to conversations), role (text: user/assistant/system), content (text), created_at (timestamp)
+  - `conversation_events` — uuid id, conversation_id (text), event_type, question_id, section_id, time_spent_ms, metadata (jsonb), created_at
+  - `system_settings` — key (text PK), value (text), updated_at — used for runtime-configurable settings like the active founder access token
 - **Migrations**: Drizzle Kit with `drizzle-kit push` for schema sync (no migration files approach)
 - **Storage Layer**: `server/storage.ts` implements `IStorage` interface with `DatabaseStorage` class wrapping Drizzle queries
 
@@ -64,7 +66,16 @@ Preferred communication style: Simple, everyday language.
 - `GET /api/conversations/:id` — Get conversation with messages
 - `POST /api/conversations/:id/messages` — Send user message, get AI response
 - `POST /api/conversations/:id/complete` — Mark conversation as complete (used by End Session)
+- `POST /api/internal/founder-start` — Internal endpoint to start a training diagnostic session (requires FOUNDER_ACCESS_TOKEN)
+- `GET /api/internal/admin/token-info?token=<current>` — Get token metadata (last rotated, source) without exposing the value
+- `POST /api/internal/admin/rotate-token` — Rotate the founder access token (body: `{ currentToken }`, returns `{ newToken }`)
 - Additional routes may exist in `server/replit_integrations/` modules (image generation, voice chat)
+
+### Founder Access Token Rotation
+- The training entry link at `/founder-entry?t=<token>` is protected by `FOUNDER_ACCESS_TOKEN`
+- Token is now managed via `system_settings` DB table (key: `founder_access_token`), which takes precedence over the env var
+- Founders can self-rotate the token at `/admin/token-settings` without developer involvement
+- Old token is immediately invalidated on rotation; new random 64-char hex token is stored in the database
 
 ### Development vs Production
 - **Dev**: Vite dev server with HMR proxied through Express, uses `tsx` to run TypeScript directly

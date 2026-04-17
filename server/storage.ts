@@ -11,6 +11,7 @@ export interface IStorage {
   markConversationComplete(id: number): Promise<void>;
   getLatestCompletedConversation(): Promise<Conversation | undefined>;
   getEvents(conversationId: string): Promise<ConversationEvent[]>;
+  getTrainingSessions(): Promise<ConversationEvent[]>;
   logEvent(event: {
     conversationId: string;
     eventType: string;
@@ -69,6 +70,14 @@ export class DatabaseStorage implements IStorage {
       .from(conversationEvents)
       .where(eq(conversationEvents.conversationId, conversationId))
       .orderBy(asc(conversationEvents.createdAt));
+  }
+
+  async getTrainingSessions(): Promise<ConversationEvent[]> {
+    return await db
+      .select()
+      .from(conversationEvents)
+      .where(eq(conversationEvents.eventType, "founder_training_entry"))
+      .orderBy(desc(conversationEvents.createdAt));
   }
 
   async logEvent(event: {

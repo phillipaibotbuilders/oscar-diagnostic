@@ -239,6 +239,24 @@ export async function registerRoutes(
     }
   });
 
+  // ── TRAINING SESSIONS LIST ────────────────────────────────────────────────────
+  // GET /api/admin/training-sessions?t=<FOUNDER_ACCESS_TOKEN>
+  // Returns all founder_training_entry events for the admin history view.
+  // Protected by the same FOUNDER_ACCESS_TOKEN used for /api/internal/founder-start.
+  app.get("/api/admin/training-sessions", async (req, res) => {
+    try {
+      const token = req.query.t ? String(req.query.t) : "";
+      const expectedToken = process.env.FOUNDER_ACCESS_TOKEN;
+      if (!expectedToken || !token || token !== expectedToken) {
+        return res.status(403).json({ message: "Access denied." });
+      }
+      const sessions = await storage.getTrainingSessions();
+      res.json({ sessions });
+    } catch (err) {
+      res.status(500).json({ message: "Failed to load training sessions." });
+    }
+  });
+
   app.post("/api/events", async (req, res) => {
     try {
       const { conversationId, eventType, questionId, sectionId, timeSpentMs, metadata } = req.body;

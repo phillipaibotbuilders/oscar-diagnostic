@@ -1,0 +1,265 @@
+import { useState, useEffect } from "react";
+import { useLocation, useSearch } from "wouter";
+import { motion } from "framer-motion";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { setActiveSessionId } from "@/lib/session";
+
+// ─── Founder Training Entry ────────────────────────────────────────────────────
+//
+// Internal-only entry point for founder-issued onboarding and training access.
+// Not publicly linked. Accessed via a founder-issued URL containing an access
+// token: /founder-entry?t=<FOUNDER_ACCESS_TOKEN>
+//
+// The token is read from the URL, never displayed, and submitted to the server
+// on form post. All session flags (entry_mode, payment_status, source) are
+// written server-side — the client does not set or trust them.
+//
+// On success, navigates directly into the real OSCAR diagnostic chat.
+
+export default function FounderEntry() {
+  const [, setLocation] = useLocation();
+  const search = useSearch();
+  const params = new URLSearchParams(search);
+  const token = params.get("t") || "";
+
+  const [name, setName] = useState("");
+  const [businessName, setBusinessName] = useState("");
+  const [industry, setIndustry] = useState("");
+  const [website, setWebsite] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // If no token is present in the URL, show a neutral inactive state.
+  const hasToken = !!token;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
+    setError(null);
+
+    try {
+      const res = await fetch("/api/internal/founder-start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          token,
+          name: name.trim(),
+          businessName: businessName.trim(),
+          industry: industry.trim(),
+          website: website.trim() || null,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        setError("Unable to start diagnostic. Please try again.");
+        setIsSubmitting(false);
+        return;
+      }
+
+      const conversationId = data.conversationId;
+      if (!conversationId) {
+        setError("Unable to start diagnostic. Please try again.");
+        setIsSubmitting(false);
+        return;
+      }
+
+      setActiveSessionId(conversationId);
+      setLocation(`/chat/${conversationId}`);
+
+    } catch {
+      setError("Unable to start diagnostic. Please try again.");
+      setIsSubmitting(false);
+    }
+  };
+
+  if (!hasToken) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-background to-secondary/30 flex flex-col items-center justify-center px-4">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="text-center max-w-sm"
+        >
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-primary/10 mb-6">
+            <span className="font-display font-bold text-xl text-primary">O</span>
+          </div>
+          <p
+            className="text-base text-foreground/60 leading-relaxed"
+            data-testid="text-inactive-state"
+          >
+            This session link is not currently active.
+          </p>
+        </motion.div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-background to-secondary/30 flex flex-col items-center justify-center px-4 py-10 sm:p-8">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, ease: "easeOut" }}
+        className="max-w-md w-full"
+      >
+        {/* Header */}
+        <div className="text-center mb-10">
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-primary/10 mb-5">
+            <span className="font-display font-bold text-xl text-primary">O</span>
+          </div>
+          <h1
+            className="text-3xl sm:text-4xl font-bold font-display text-foreground mb-3 tracking-tight"
+            data-testid="text-entry-heading"
+          >
+            Diagnostic Entry
+          </h1>
+          <p
+            className="text-sm text-foreground/60 leading-relaxed"
+            data-testid="text-entry-subheading"
+          >
+            Your session is being prepared. Please complete the following before
+            continuing.
+          </p>
+        </div>
+
+        {/* Form */}
+        <form onSubmit={handleSubmit} className="space-y-5">
+          {/* Name */}
+          <div className="space-y-2">
+            <Label
+              htmlFor="entry-name"
+              className="text-sm font-medium text-foreground/80"
+            >
+              Your name
+            </Label>
+            <Input
+              id="entry-name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="First and last name"
+              required
+              disabled={isSubmitting}
+              autoComplete="name"
+              data-testid="input-name"
+              className="bg-background"
+            />
+          </div>
+
+          {/* Business name */}
+          <div className="space-y-2">
+            <Label
+              htmlFor="entry-business"
+              className="text-sm font-medium text-foreground/80"
+            >
+              Business name
+            </Label>
+            <Input
+              id="entry-business"
+              type="text"
+              value={businessName}
+              onChange={(e) => setBusinessName(e.target.value)}
+              placeholder="Organisation or trading name"
+              required
+              disabled={isSubmitting}
+              autoComplete="organization"
+              data-testid="input-business-name"
+              className="bg-background"
+            />
+          </div>
+
+          {/* Industry */}
+          <div className="space-y-2">
+            <Label
+              htmlFor="entry-industry"
+              className="text-sm font-medium text-foreground/80"
+            >
+              Industry
+            </Label>
+            <Input
+              id="entry-industry"
+              type="text"
+              value={industry}
+              onChange={(e) => setIndustry(e.target.value)}
+              placeholder="e.g. Construction, Professional services, Retail"
+              required
+              disabled={isSubmitting}
+              data-testid="input-industry"
+              className="bg-background"
+            />
+          </div>
+
+          {/* Website (optional) */}
+          <div className="space-y-2">
+            <Label
+              htmlFor="entry-website"
+              className="text-sm font-medium text-foreground/80"
+            >
+              Website{" "}
+              <span className="text-muted-foreground/50 font-normal text-xs">
+                (optional)
+              </span>
+            </Label>
+            <Input
+              id="entry-website"
+              type="url"
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+              placeholder="https://example.com"
+              disabled={isSubmitting}
+              autoComplete="url"
+              data-testid="input-website"
+              className="bg-background"
+            />
+          </div>
+
+          {/* Error */}
+          {error && (
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="text-sm text-destructive text-center"
+              data-testid="text-entry-error"
+            >
+              {error}
+            </motion.p>
+          )}
+
+          {/* Submit */}
+          <div className="pt-2">
+            <Button
+              type="submit"
+              disabled={isSubmitting || !name.trim() || !businessName.trim() || !industry.trim()}
+              size="lg"
+              className="w-full text-base font-semibold py-5 rounded-xl shadow-lg shadow-primary/20"
+              data-testid="button-begin-diagnostic"
+            >
+              {isSubmitting ? (
+                <span className="flex items-center justify-center gap-2">
+                  <span className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                  Starting diagnostic…
+                </span>
+              ) : (
+                "Begin Diagnostic →"
+              )}
+            </Button>
+          </div>
+
+          <p
+            className="text-xs text-muted-foreground/50 text-center"
+            data-testid="text-entry-microcopy"
+          >
+            No action is taken beyond the diagnostic without your decision.
+          </p>
+        </form>
+      </motion.div>
+    </div>
+  );
+}

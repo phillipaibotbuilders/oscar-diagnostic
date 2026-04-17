@@ -436,5 +436,106 @@ export async function registerRoutes(
     }
   });
 
+  // ── FOUNDER TRAINING ENTRY ───────────────────────────────────────────────────
+  // POST /api/internal/founder-start
+  //
+  // Internal-only endpoint for founder-issued training / onboarding access.
+  // Validates FOUNDER_ACCESS_TOKEN, calls Vortex to create a real diagnostic
+  // session carrying training metadata, and logs the entry in conversation_events
+  // for server-side audit / traceability.
+  //
+  // Session flags persisted server-side (never client-authored):
+  //   entry_mode:      "internal"
+  //   payment_status:  "simulated"
+  //   source:          "founder_training"
+  //
+  // Errors: all failures return a non-technical message suitable for display.
+  app.post("/api/internal/founder-start", async (req, res) => {
+    try {
+      const { token, name, businessName, industry, website } = req.body;
+
+      // ── Token validation ────────────────────────────────────────────────────
+      const expectedToken = process.env.FOUNDER_ACCESS_TOKEN;
+      if (!expectedToken || !token || String(token) !== expectedToken) {
+        return res.status(403).json({ message: "Unable to start diagnostic. Please try again." });
+      }
+
+      // ── Input validation ────────────────────────────────────────────────────
+      const n = String(name || "").trim();
+      const b = String(businessName || "").trim();
+      const ind = String(industry || "").trim();
+      const web = website ? String(website).trim() : null;
+
+      if (!n || !b || !ind) {
+        return res.status(400).json({ message: "Unable to start diagnostic. Please try again." });
+      }
+
+      // ── Call Vortex to create a real diagnostic session ─────────────────────
+      const vortexBase = process.env.VITE_VORTEX_API_BASE_URL || "";
+      const uiKey = process.env.VITE_OSCAR_UI_SHARED_KEY || "";
+
+      if (!vortexBase) {
+        console.error("[FOUNDER_ENTRY] VITE_VORTEX_API_BASE_URL not configured");
+        return res.status(503).json({ message: "Unable to start diagnostic. Please try again." });
+      }
+
+      const vortexRes = await fetch(`${vortexBase}/api/oscar/diagnostic/start`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-OSCAR-UI-KEY": uiKey,
+        },
+        body: JSON.stringify({
+          origin: "FOUNDER_TRAINING",
+          entry_mode: "internal",
+          payment_status: "simulated",
+          source: "founder_training",
+          participant_name: n,
+          business_name: b,
+          industry: ind,
+          ...(web ? { website: web } : {}),
+        }),
+      });
+
+      if (!vortexRes.ok) {
+        const errText = await vortexRes.text().catch(() => "");
+        console.error(`[FOUNDER_ENTRY] Vortex ${vortexRes.status}: ${errText.slice(0, 200)}`);
+        return res.status(502).json({ message: "Unable to start diagnostic. Please try again." });
+      }
+
+      const vortexData: any = await vortexRes.json().catch(() => null);
+      const conversationId =
+        vortexData?.conversation_id || vortexData?.conversationId || vortexData?.id;
+
+      if (!conversationId) {
+        console.error("[FOUNDER_ENTRY] No conversationId in Vortex response:", JSON.stringify(vortexData));
+        return res.status(502).json({ message: "Unable to start diagnostic. Please try again." });
+      }
+
+      // ── Persist training flags server-side ──────────────────────────────────
+      // All three flags are server-authored — never trusted from the client.
+      await storage.logEvent({
+        conversationId: String(conversationId),
+        eventType: "founder_training_entry",
+        metadata: {
+          entry_mode: "internal",
+          payment_status: "simulated",
+          source: "founder_training",
+          name: n,
+          businessName: b,
+          industry: ind,
+          website: web,
+        },
+      });
+
+      console.log(`[FOUNDER_ENTRY] Session created: ${conversationId} | ${n} / ${b}`);
+      res.status(201).json({ conversationId });
+
+    } catch (err: any) {
+      console.error("[FOUNDER_ENTRY] Unexpected error:", err);
+      res.status(500).json({ message: "Unable to start diagnostic. Please try again." });
+    }
+  });
+
   return httpServer;
 }

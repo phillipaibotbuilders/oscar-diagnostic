@@ -49,3 +49,4 @@ integrations = ["javascript_openai_ai_integrations:2.0.0"]
 
 [userenv.shared]
 VITE_EXECUTION_SPRINT_URL = "https://REPLACE_WITH_MANUS_DECIDE_URL/execution-sprint/decide"
+FOUNDER_ACCESS_TOKEN = "OSCAR-INTERNAL-ALPHA"

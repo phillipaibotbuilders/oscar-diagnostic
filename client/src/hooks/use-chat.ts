@@ -19,13 +19,18 @@ export function useCreateConversation() {
   const [, setLocation] = useLocation();
 
   return useMutation({
-    mutationFn: async (options?: { title?: string; priorConversationId?: number }) => {
+    mutationFn: async (options?: {
+      title?: string;
+      priorConversationId?: number;
+      ai_presence_gate?: "NONE" | "EXPERIMENTAL" | "ACTIVE";
+    }) => {
       const path = "/api/oscar/diagnostic/start";
       logDiag("req", "POST", vortexUrl(path), { headersPresent: { contentType: true, oscarKey: true } });
 
       const { status, bodyText, json } = await vortexFetch("POST", path, {
         title: options?.title,
         priorConversationId: options?.priorConversationId,
+        ...(options?.ai_presence_gate ? { ai_presence_gate: options.ai_presence_gate } : {}),
       });
 
       logDiag("res", "POST", vortexUrl(path), { status, body: bodyText.slice(0, 200) });

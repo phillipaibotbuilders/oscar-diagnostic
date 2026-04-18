@@ -9,6 +9,7 @@ import { motion } from "framer-motion";
 import { vortexFetch } from "@/lib/vortex";
 import { setActiveSessionId } from "@/lib/session";
 import { type Stage0Context, auditStage0Context } from "@shared/stage0";
+import { AiPresenceSelector, type AiPresenceLevel } from "@/components/ai-presence-selector";
 
 const fade = (delay = 0) => ({
   initial: { opacity: 0, y: 16 },
@@ -27,6 +28,7 @@ type ContextValues = z.infer<typeof contextSchema>;
 
 export default function AIRealityLanding() {
   const [, setLocation] = useLocation();
+  const [aiPresenceGate, setAiPresenceGate] = useState<AiPresenceLevel | null>(null);
   const [isPreparing, setIsPreparing] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,6 +73,7 @@ export default function AIRealityLanding() {
         {
           origin: "LANDING_ACTIVATION",
           stage_0_context: stage0,
+          ai_presence_gate: aiPresenceGate,
         }
       );
 
@@ -225,11 +228,26 @@ export default function AIRealityLanding() {
               />
             </div>
 
+            {/* AI Presence Gate */}
+            <div className="mb-8" data-testid="block-ai-presence-gate">
+              <p className="text-sm font-medium text-foreground mb-1">
+                Is AI currently being used anywhere in your business?
+              </p>
+              <p className="text-xs text-muted-foreground mb-3">
+                Select one — this calibrates the diagnostic path.
+              </p>
+              <AiPresenceSelector
+                value={aiPresenceGate}
+                onChange={setAiPresenceGate}
+                disabled={busy}
+              />
+            </div>
+
             {/* Primary CTA */}
             <div className="flex flex-col items-center gap-0 text-center">
               <Button
                 type="submit"
-                disabled={busy}
+                disabled={busy || !aiPresenceGate}
                 size="lg"
                 className="text-base font-semibold py-5 rounded-xl shadow-lg shadow-primary/20 w-full"
                 data-testid="button-begin-diagnostic"

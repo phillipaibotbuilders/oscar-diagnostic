@@ -51,11 +51,13 @@ export default function SystemDemo() {
 
       auditStage0Context("SYSTEM-DEMO", stage0);
 
-      // Build payload — stage_0_context carries participant fields; pillar stays at root
+      // Build payload — stage_0_context carries participant fields; pillar stays at root.
+      // ai_presence_gate defaults to ACTIVE for system demos (full governance context).
       const payload: Record<string, unknown> = {
         origin,
         ...(pillar ? { pillar } : {}),
         stage_0_context: stage0,
+        ai_presence_gate: "ACTIVE",
       };
 
       console.log("[SYSTEM-DEMO] starting session with payload:", JSON.stringify({

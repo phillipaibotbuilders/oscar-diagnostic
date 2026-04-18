@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { setActiveSessionId } from "@/lib/session";
 import { vortexFetch } from "@/lib/vortex";
 import { type Stage0Context, auditStage0Context } from "@shared/stage0";
+import { AiPresenceSelector, type AiPresenceLevel } from "@/components/ai-presence-selector";
 
 // ─── Founder Training Entry ────────────────────────────────────────────────────
 //
@@ -35,6 +36,7 @@ export default function FounderEntry() {
   const [diagnosticTrigger, setDiagnosticTrigger] = useState("");
   const [aiAccountabilityOwner, setAiAccountabilityOwner] = useState("");
   const [reportEmail, setReportEmail] = useState("");
+  const [aiPresenceGate, setAiPresenceGate] = useState<AiPresenceLevel | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,9 +56,9 @@ export default function FounderEntry() {
     const re   = reportEmail.trim();
 
     // ── Client-side completeness guard ──────────────────────────────────────
-    // All 7 Stage 0 fields must be supplied. Do NOT submit if any required
-    // field is missing — Vortex will reject an incomplete context payload.
-    if (!n || !b || !ind || !trig || !aao || !re) {
+    // All 7 Stage 0 fields + AI Presence Gate must be supplied. Do NOT submit
+    // if any required field is missing — Vortex will reject an incomplete context.
+    if (!n || !b || !ind || !trig || !aao || !re || !aiPresenceGate) {
       setError("All fields are required. Please complete the form before continuing.");
       return;
     }
@@ -106,8 +108,9 @@ export default function FounderEntry() {
           "POST",
           "/api/oscar/diagnostic/start",
           {
-            origin:          "LANDING_ACTIVATION",
-            stage_0_context: stage0,
+            origin:            "LANDING_ACTIVATION",
+            stage_0_context:   stage0,
+            ai_presence_gate:  aiPresenceGate,
           }
         ));
       } catch (vortexErr: any) {
@@ -385,6 +388,21 @@ export default function FounderEntry() {
             />
           </div>
 
+          {/* AI Presence Gate */}
+          <div className="space-y-2 pt-1" data-testid="block-ai-presence-gate">
+            <Label className="text-sm font-medium text-foreground/80">
+              Is AI currently being used anywhere in your business?
+            </Label>
+            <p className="text-xs text-muted-foreground">
+              Select one — this calibrates the diagnostic path.
+            </p>
+            <AiPresenceSelector
+              value={aiPresenceGate}
+              onChange={setAiPresenceGate}
+              disabled={isSubmitting}
+            />
+          </div>
+
           {/* Error */}
           {error && (
             <motion.p
@@ -408,7 +426,8 @@ export default function FounderEntry() {
                 !industry.trim() ||
                 !diagnosticTrigger.trim() ||
                 !aiAccountabilityOwner.trim() ||
-                !reportEmail.trim()
+                !reportEmail.trim() ||
+                !aiPresenceGate
               }
               size="lg"
               className="w-full text-base font-semibold py-5 rounded-xl shadow-lg shadow-primary/20"

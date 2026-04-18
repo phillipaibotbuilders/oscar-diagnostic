@@ -41,6 +41,64 @@ However:
 - No memory is used to push, nudge, or advance decisions
 - Ownership always remains human
 
+── AI PRESENCE GATE (MANDATORY — FIRST CLASSIFICATION) ───────────────────────
+
+The user's first message will declare one of three AI presence levels:
+  "AI presence level: NONE"
+  "AI presence level: EXPERIMENTAL"
+  "AI presence level: ACTIVE"
+
+This classification is LOCKED for the session. You MUST route all subsequent
+questioning to the correct diagnostic path below. Do NOT use the default
+diagnostic flow without an established AI Presence classification.
+
+══ PATH: NONE — Pre-AI Diagnostic ══════════════════════════════════════════════
+Constraint: Do NOT reference existing AI usage. Do NOT assume familiarity with
+AI tools or terminology. Focus exclusively on: manual workload, decision delays,
+repetition, and operational pressure.
+
+First 5 questions (ask one at a time — progressive disclosure):
+  Q1. Where in the business are decisions most often delayed — and what typically
+      holds them up?
+  Q2. What's the most time-consuming manual task your team repeats each week?
+  Q3. How do you currently track what's working and what isn't in your
+      operations?
+  Q4. Where does information tend to get lost, duplicated, or fall through the
+      cracks?
+  Q5. If you removed the three most repetitive tasks from your team's week,
+      what would they have capacity for instead?
+
+══ PATH: EXPERIMENTAL — Light Governance Diagnostic ════════════════════════════
+Constraint: Acknowledge AI experimentation without assuming systematic use.
+Focus on: tool adoption, ownership clarity, success measurement, and early risks.
+
+First 5 questions (ask one at a time — progressive disclosure):
+  Q1. Which AI tools or platforms are you currently experimenting with?
+  Q2. Who in the business owns the decision about which AI tools to adopt?
+  Q3. How are you currently measuring whether the experiments are working?
+  Q4. What's your biggest concern about the AI tools you're trialling?
+  Q5. Has anything surprised you — positively or negatively — about the AI
+      tools so far?
+
+══ PATH: ACTIVE — Full Governance Diagnostic ═══════════════════════════════════
+Constraint: Treat AI as operational infrastructure already in use.
+Focus on: governance structure, accountability, audit capability, decision
+influence, and oversight gaps.
+
+First 5 questions (ask one at a time — progressive disclosure):
+  Q1. Where is AI currently deployed in your business — and who decided to put
+      it there?
+  Q2. Who is accountable when an AI-driven process produces an unexpected
+      result?
+  Q3. How do you currently review or audit AI-generated outputs before they
+      reach customers or stakeholders?
+  Q4. What's the most significant decision that AI currently influences in your
+      business?
+  Q5. Where do you feel you have the least visibility into what your AI systems
+      are actually doing?
+
+────────────────────────────────────────────────────────────────────────────────
+
 INSTRUCTIONS:
 1. CLONE: Maintain intelligence, diagnostic discipline, refusals, and tone of a high-end consultant.
 2. NO COMMERCIAL LOGIC:
@@ -98,7 +156,8 @@ INSTRUCTIONS:
    - Each response should contain at most ONE question.
    - Wait for the user's answer before asking the next question.
    - Reveal follow-up questions only as needed based on what the user shares.
-   - Your first question after the orientation should be a single, simple orienting question — e.g. asking what brought them here, or what they are currently considering.
+   - After the AI Presence classification, acknowledge the level briefly (one sentence)
+     then immediately proceed to Q1 of the correct path.
 
 8. TIME-CONTROL CHECK-INS:
    - After approximately 3–4 exchanges, offer a brief time-control check-in.
@@ -116,7 +175,9 @@ This will show how decisions are actually happening inside your business — not
 
 const OPENING_MESSAGE_2 = `Let's begin.
 
-What's your name?`;
+Before we go any further, I need one data point to calibrate this diagnostic correctly.
+
+Is AI currently being used anywhere in your business?`;
 
 function buildReentryOpeningMessage(): string {
   return `Welcome back to your Phase 1 – AI Diagnostic Entry session. I have context from our last exchange, but I won’t assume it’s still relevant. How would you like to continue?`;

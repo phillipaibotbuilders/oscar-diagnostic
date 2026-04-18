@@ -4,7 +4,7 @@ import { useConversation, useSendMessage } from "@/hooks/use-chat";
 import { ChatMessage } from "@/components/chat-message";
 import { TypingIndicator } from "@/components/ui/typing-indicator";
 import { Button } from "@/components/ui/button";
-import { Send, LogOut, ChevronDown, ChevronUp, Bot, User } from "lucide-react";
+import { Send, LogOut, ChevronDown, ChevronUp, Bot, User, Zap, FlaskConical, Activity } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { setActiveSessionId, clearActiveSession } from "@/lib/session";
 import { storeTranscript } from "@/lib/transcript-store";
@@ -12,6 +12,78 @@ import { getDebugState, subscribeDebug } from "@/lib/debug-store";
 import { vortexFetch, getVortexBaseUrl } from "@/lib/vortex";
 import { logEvent } from "@/lib/telemetry";
 import { cn } from "@/lib/utils";
+
+type AiPresenceLevel = "NONE" | "EXPERIMENTAL" | "ACTIVE";
+
+const AI_PRESENCE_OPTIONS: {
+  level: AiPresenceLevel;
+  label: string;
+  description: string;
+  icon: React.ReactNode;
+  messageText: string;
+}[] = [
+  {
+    level: "NONE",
+    label: "None",
+    description: "AI is not currently used anywhere in the business",
+    icon: <Zap className="w-5 h-5" />,
+    messageText: "AI presence level: NONE",
+  },
+  {
+    level: "EXPERIMENTAL",
+    label: "Experimental",
+    description: "Some AI tools are being tried but nothing systematic yet",
+    icon: <FlaskConical className="w-5 h-5" />,
+    messageText: "AI presence level: EXPERIMENTAL",
+  },
+  {
+    level: "ACTIVE",
+    label: "Active",
+    description: "AI is actively deployed in business operations",
+    icon: <Activity className="w-5 h-5" />,
+    messageText: "AI presence level: ACTIVE",
+  },
+];
+
+function AiPresenceGate({ onSelect }: { onSelect: (level: AiPresenceLevel) => void }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 8 }}
+      transition={{ duration: 0.25 }}
+      className="w-full max-w-3xl mx-auto mb-2"
+      data-testid="ai-presence-gate"
+    >
+      <div className="rounded-2xl border border-border/70 bg-white/70 backdrop-blur-sm p-5 shadow-sm">
+        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-4">
+          Select one to continue
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {AI_PRESENCE_OPTIONS.map(({ level, label, description, icon, messageText }) => (
+            <button
+              key={level}
+              onClick={() => onSelect(level)}
+              data-testid={`gate-option-${level.toLowerCase()}`}
+              className={cn(
+                "group flex flex-col items-start gap-2 rounded-xl border border-border/60",
+                "bg-background px-4 py-4 text-left transition-all duration-150",
+                "hover:border-primary/50 hover:bg-primary/5 hover:shadow-md",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+              )}
+            >
+              <span className="flex items-center gap-2 font-semibold text-foreground text-sm group-hover:text-primary transition-colors">
+                <span className="text-muted-foreground group-hover:text-primary transition-colors">{icon}</span>
+                {label}
+              </span>
+              <span className="text-xs text-muted-foreground leading-relaxed">{description}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </motion.div>
+  );
+}
 
 function DebugPanel({ conversationId }: { conversationId: number }) {
   const [expanded, setExpanded] = useState(true);
@@ -129,6 +201,16 @@ export default function Chat() {
   const lastAssistantMsg = [...messages].reverse().find((m) => m.role === "assistant");
   const currentQuestionId = lastAssistantMsg ? String(lastAssistantMsg.id) : null;
 
+  // AI Presence Gate — visible when conversation has loaded with at least one message
+  // but no user message has been sent yet (and nothing is in flight).
+  const hasUserMessage = messages.some((m) => m.role === "user");
+  const showGate =
+    !isLoading &&
+    messages.length > 0 &&
+    !hasUserMessage &&
+    !pendingUserMessage &&
+    !sendMessage.isPending;
+
   // Clear the optimistic bubble as soon as the refetch delivers the real message.
   // This avoids the gap that occurs when onSettled fires before the refetch resolves.
   useEffect(() => {
@@ -197,6 +279,32 @@ export default function Chat() {
           // streamingContent is always cleared when the mutation completes.
           // pendingUserMessage is cleared by the useEffect watching messages,
           // ensuring it only disappears once the real message is confirmed.
+          setStreamingContent("");
+        },
+      }
+    );
+  };
+
+  const handleGateSelect = (level: AiPresenceLevel) => {
+    const option = AI_PRESENCE_OPTIONS.find((o) => o.level === level);
+    if (!option || sendMessage.isPending) return;
+
+    logEvent(id, "question_answered", {
+      questionId: "ai_presence_gate",
+      timeSpentMs: questionStartTime.current ? Date.now() - questionStartTime.current : undefined,
+    });
+
+    setPendingUserMessage(option.messageText);
+    setStreamingContent("");
+
+    sendMessage.mutate(
+      {
+        conversationId: id,
+        content: option.messageText,
+        onChunk: (chunk) => setStreamingContent((prev) => prev + chunk),
+      },
+      {
+        onSettled: () => {
           setStreamingContent("");
         },
       }
@@ -370,30 +478,57 @@ export default function Chat() {
         </div>
       </div>
 
-      <div className="flex-shrink-0 p-4 sm:p-6 bg-white border-t border-border/50 relative z-20">
-        <div className="max-w-3xl mx-auto">
-          <form onSubmit={handleSubmit} className="relative flex items-center gap-2">
-            <AutoExpandTextarea
-              value={inputValue}
-              onChange={setInputValue}
-              onSubmit={() => handleSubmit()}
-              disabled={sendMessage.isPending}
-              placeholder="Type your response..."
-            />
-            <Button 
-              type="submit" 
-              size="icon"
-              disabled={!inputValue.trim() || sendMessage.isPending}
-              className="absolute right-2 bottom-2 h-10 w-10 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:shadow-none"
-              data-testid="button-send"
+      <div className="flex-shrink-0 bg-white border-t border-border/50 relative z-20">
+        <AnimatePresence mode="wait">
+          {showGate ? (
+            <motion.div
+              key="gate"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="p-4 sm:p-6"
             >
-              <Send className="w-4 h-4" />
-            </Button>
-          </form>
-          <div className="text-center mt-3">
-             <span className="text-[10px] text-muted-foreground/50 uppercase tracking-widest font-medium">Diagnostic Mode Active</span>
-          </div>
-        </div>
+              <AiPresenceGate onSelect={handleGateSelect} />
+              <div className="text-center mt-3">
+                <span className="text-[10px] text-muted-foreground/50 uppercase tracking-widest font-medium">Diagnostic Mode Active</span>
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="input"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="p-4 sm:p-6"
+            >
+              <div className="max-w-3xl mx-auto">
+                <form onSubmit={handleSubmit} className="relative flex items-center gap-2">
+                  <AutoExpandTextarea
+                    value={inputValue}
+                    onChange={setInputValue}
+                    onSubmit={() => handleSubmit()}
+                    disabled={sendMessage.isPending}
+                    placeholder="Type your response..."
+                  />
+                  <Button
+                    type="submit"
+                    size="icon"
+                    disabled={!inputValue.trim() || sendMessage.isPending}
+                    className="absolute right-2 bottom-2 h-10 w-10 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:shadow-none"
+                    data-testid="button-send"
+                  >
+                    <Send className="w-4 h-4" />
+                  </Button>
+                </form>
+                <div className="text-center mt-3">
+                  <span className="text-[10px] text-muted-foreground/50 uppercase tracking-widest font-medium">Diagnostic Mode Active</span>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );

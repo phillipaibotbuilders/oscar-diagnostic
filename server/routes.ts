@@ -472,7 +472,24 @@ export async function registerRoutes(
       // ── Token validation ────────────────────────────────────────────────────
       const dbToken = await storage.getSystemSetting("founder_access_token");
       const expectedToken = dbToken ?? process.env.FOUNDER_ACCESS_TOKEN;
-      if (!expectedToken || !token || String(token) !== expectedToken) {
+
+      // Diagnostic: log lengths and conditions without exposing values
+      const incomingStr = String(token || "");
+      console.log("[FOUNDER_ENTRY_DIAG]", {
+        db_token_set:       !!dbToken,
+        env_token_set:      !!process.env.FOUNDER_ACCESS_TOKEN,
+        expected_token_set: !!expectedToken,
+        expected_length:    expectedToken ? expectedToken.length : 0,
+        incoming_length:    incomingStr.length,
+        exact_match:        expectedToken ? (incomingStr === expectedToken) : false,
+        trim_match:         expectedToken ? (incomingStr.trim() === expectedToken.trim()) : false,
+        fail_reason:        !expectedToken ? "no_expected_token"
+                          : !incomingStr   ? "no_incoming_token"
+                          : incomingStr !== expectedToken ? "mismatch"
+                          : "none",
+      });
+
+      if (!expectedToken || !incomingStr || incomingStr !== expectedToken) {
         console.warn("[FOUNDER_ENTRY] Token rejected");
         return res.status(403).json({ message: "ACCESS DENIED" });
       }

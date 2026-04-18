@@ -79,29 +79,42 @@ export default function FounderEntry() {
 
       auditStage0Context("FOUNDER_ENTRY_CLIENT", stage0);
 
-      const { status: vStatus, bodyText, json: vData } = await vortexFetch(
-        "POST",
-        "/api/oscar/diagnostic/start",
-        {
-          origin:         "LANDING_ACTIVATION",
-          entry_mode:     "internal",
-          payment_status: "simulated",
-          source:         "founder_training",
-          stage_0_context: stage0,
-        }
-      );
+      // Send ONLY origin + stage_0_context — identical shape to ai-reality-landing.
+      // entry_mode / payment_status / source are training-mode flags; they are
+      // captured in the server audit log and must NOT be sent to Vortex via the
+      // browser gate (LANDING_ACTIVATION rejects requests with training fields).
+      let vStatus: number;
+      let bodyText: string;
+      let vData: any;
+
+      try {
+        ({ status: vStatus, bodyText, json: vData } = await vortexFetch(
+          "POST",
+          "/api/oscar/diagnostic/start",
+          {
+            origin:          "LANDING_ACTIVATION",
+            stage_0_context: stage0,
+          }
+        ));
+      } catch (vortexErr: any) {
+        console.error("[FOUNDER_ENTRY] vortexFetch threw:", vortexErr);
+        setError(`Session error: ${vortexErr.message}`);
+        setIsSubmitting(false);
+        return;
+      }
 
       if (vStatus < 200 || vStatus >= 300) {
-        console.error(`[FOUNDER_ENTRY] Vortex ${vStatus}: ${bodyText.slice(0, 200)}`);
-        setError("Unable to start diagnostic. Please try again.");
+        const detail = vData?.message || vData?.error || bodyText.slice(0, 200);
+        console.error(`[FOUNDER_ENTRY] Vortex ${vStatus}: ${detail}`);
+        setError(`Session error (${vStatus}): ${detail}`);
         setIsSubmitting(false);
         return;
       }
 
       const conversationId = vData?.conversation_id || vData?.conversationId || vData?.id;
       if (!conversationId) {
-        console.error("[FOUNDER_ENTRY] No conversationId in Vortex response");
-        setError("Unable to start diagnostic. Please try again.");
+        console.error("[FOUNDER_ENTRY] No conversationId in Vortex response:", JSON.stringify(vData));
+        setError("Session created but no ID returned — contact support.");
         setIsSubmitting(false);
         return;
       }

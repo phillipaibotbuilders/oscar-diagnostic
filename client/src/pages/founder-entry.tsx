@@ -32,6 +32,9 @@ export default function FounderEntry() {
   const [businessName, setBusinessName] = useState("");
   const [industry, setIndustry] = useState("");
   const [website, setWebsite] = useState("");
+  const [diagnosticTrigger, setDiagnosticTrigger] = useState("");
+  const [aiAccountabilityOwner, setAiAccountabilityOwner] = useState("");
+  const [reportEmail, setReportEmail] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,10 +45,21 @@ export default function FounderEntry() {
     e.preventDefault();
     if (isSubmitting) return;
 
-    const n   = name.trim();
-    const b   = businessName.trim();
-    const ind = industry.trim();
-    const web = website.trim() || null;
+    const n    = name.trim();
+    const b    = businessName.trim();
+    const ind  = industry.trim();
+    const web  = website.trim() || null;
+    const trig = diagnosticTrigger.trim();
+    const aao  = aiAccountabilityOwner.trim();
+    const re   = reportEmail.trim();
+
+    // ── Client-side completeness guard ──────────────────────────────────────
+    // All 7 Stage 0 fields must be supplied. Do NOT submit if any required
+    // field is missing — Vortex will reject an incomplete context payload.
+    if (!n || !b || !ind || !trig || !aao || !re) {
+      setError("All fields are required. Please complete the form before continuing.");
+      return;
+    }
 
     setIsSubmitting(true);
     setError(null);
@@ -72,11 +86,9 @@ export default function FounderEntry() {
         organisation_name:       b,
         industry_description:    ind,
         website_url:             web,
-        // Deterministic founder defaults — all 7 fields required by validateStage0ExtContext.
-        // These are internal constants for the founder training entry path.
-        diagnostic_trigger:      "Founder diagnostic review",
-        ai_accountability_owner: "Founder",
-        report_email:            "phil@aibotbuilders.co.uk",
+        diagnostic_trigger:      trig,
+        ai_accountability_owner: aao,
+        report_email:            re,
       };
 
       auditStage0Context("FOUNDER_ENTRY_CLIENT", stage0);
@@ -129,7 +141,17 @@ export default function FounderEntry() {
       fetch("/api/internal/founder-audit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, conversationId, name: n, businessName: b, industry: ind, website: web }),
+        body: JSON.stringify({
+          token,
+          conversationId,
+          name: n,
+          businessName: b,
+          industry: ind,
+          website: web,
+          diagnosticTrigger: trig,
+          aiAccountabilityOwner: aao,
+          reportEmail: re,
+        }),
       }).catch((err) => console.warn("[FOUNDER_ENTRY] Audit log failed (non-blocking):", err));
 
     } catch (err: any) {
@@ -174,7 +196,7 @@ export default function FounderEntry() {
         className="max-w-md w-full"
       >
         {/* Header */}
-        <div className="text-center mb-10">
+        <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-primary/10 mb-5">
             <span className="font-display font-bold text-xl text-primary">O</span>
           </div>
@@ -190,6 +212,18 @@ export default function FounderEntry() {
           >
             Your session is being prepared. Please complete the following before
             continuing.
+          </p>
+        </div>
+
+        {/* Privileged route notice */}
+        <div
+          className="mb-7 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3"
+          data-testid="text-privileged-notice"
+        >
+          <p className="text-xs text-foreground/70 leading-relaxed">
+            This is a privileged diagnostic entry route. All seven pre-diagnostic
+            context fields are required before a session can be created. No session
+            will be started if any field is incomplete.
           </p>
         </div>
 
@@ -284,6 +318,73 @@ export default function FounderEntry() {
             />
           </div>
 
+          {/* Divider */}
+          <div className="pt-1 pb-1 border-t border-border/50" />
+
+          {/* Diagnostic trigger */}
+          <div className="space-y-2">
+            <Label
+              htmlFor="entry-trigger"
+              className="text-sm font-medium text-foreground/80"
+            >
+              What has prompted this diagnostic review?
+            </Label>
+            <Input
+              id="entry-trigger"
+              type="text"
+              value={diagnosticTrigger}
+              onChange={(e) => setDiagnosticTrigger(e.target.value)}
+              placeholder="e.g. Board request, strategic planning, AI proposal received"
+              required
+              disabled={isSubmitting}
+              data-testid="input-diagnostic-trigger"
+              className="bg-background"
+            />
+          </div>
+
+          {/* AI accountability owner */}
+          <div className="space-y-2">
+            <Label
+              htmlFor="entry-accountability"
+              className="text-sm font-medium text-foreground/80"
+            >
+              Who is accountable for AI decisions in your organisation?
+            </Label>
+            <Input
+              id="entry-accountability"
+              type="text"
+              value={aiAccountabilityOwner}
+              onChange={(e) => setAiAccountabilityOwner(e.target.value)}
+              placeholder="e.g. CEO, Director of Operations, yourself"
+              required
+              disabled={isSubmitting}
+              data-testid="input-ai-accountability-owner"
+              className="bg-background"
+            />
+          </div>
+
+          {/* Report email */}
+          <div className="space-y-2">
+            <Label
+              htmlFor="entry-report-email"
+              className="text-sm font-medium text-foreground/80"
+            >
+              Email address for the diagnostic report
+            </Label>
+            <Input
+              id="entry-report-email"
+              type="email"
+              value={reportEmail}
+              onChange={(e) => setReportEmail(e.target.value)}
+              placeholder="you@example.com"
+              required
+              disabled={isSubmitting}
+              autoComplete="email"
+              data-testid="input-report-email"
+              className="bg-background"
+            />
+          </div>
+
           {/* Error */}
           {error && (
             <motion.p
@@ -300,7 +401,15 @@ export default function FounderEntry() {
           <div className="pt-2">
             <Button
               type="submit"
-              disabled={isSubmitting || !name.trim() || !businessName.trim() || !industry.trim()}
+              disabled={
+                isSubmitting ||
+                !name.trim() ||
+                !businessName.trim() ||
+                !industry.trim() ||
+                !diagnosticTrigger.trim() ||
+                !aiAccountabilityOwner.trim() ||
+                !reportEmail.trim()
+              }
               size="lg"
               className="w-full text-base font-semibold py-5 rounded-xl shadow-lg shadow-primary/20"
               data-testid="button-begin-diagnostic"

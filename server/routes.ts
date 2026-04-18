@@ -505,7 +505,8 @@ export async function registerRoutes(
   // Body: { token, conversationId, name, businessName, industry, website }
   app.post("/api/internal/founder-audit", async (req, res) => {
     try {
-      const { token, conversationId, name, businessName, industry, website } = req.body;
+      const { token, conversationId, name, businessName, industry, website,
+              diagnosticTrigger, aiAccountabilityOwner, reportEmail } = req.body;
 
       // ── Token re-validation ─────────────────────────────────────────────────
       const dbToken = await storage.getSystemSetting("founder_access_token");
@@ -518,22 +519,28 @@ export async function registerRoutes(
         return res.status(400).json({ message: "conversationId required" });
       }
 
-      const n   = String(name         || "").trim();
-      const b   = String(businessName || "").trim();
-      const ind = String(industry     || "").trim();
-      const web = website ? String(website).trim() : null;
+      const n    = String(name                  || "").trim();
+      const b    = String(businessName          || "").trim();
+      const ind  = String(industry              || "").trim();
+      const web  = website ? String(website).trim() : null;
+      const trig = diagnosticTrigger      ? String(diagnosticTrigger).trim()      : null;
+      const aao  = aiAccountabilityOwner  ? String(aiAccountabilityOwner).trim()  : null;
+      const re   = reportEmail            ? String(reportEmail).trim()            : null;
 
       await storage.logEvent({
         conversationId: String(conversationId),
         eventType: "founder_training_entry",
         metadata: {
-          entry_mode:     "internal",
-          payment_status: "simulated",
-          source:         "founder_training",
-          name:           n,
-          businessName:   b,
-          industry:       ind,
-          website:        web,
+          entry_mode:              "internal",
+          payment_status:          "simulated",
+          source:                  "founder_training",
+          name:                    n,
+          businessName:            b,
+          industry:                ind,
+          website:                 web,
+          diagnostic_trigger:      trig,
+          ai_accountability_owner: aao,
+          report_email:            re,
         },
       });
 

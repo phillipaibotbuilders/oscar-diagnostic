@@ -522,7 +522,7 @@ export async function registerRoutes(
           "X-OSCAR-UI-KEY": uiKey,
         },
         body: JSON.stringify({
-          origin: "WELCOME_GATE",
+          origin: "LANDING_ACTIVATION",
           entry_mode: "internal",
           payment_status: "simulated",
           source: "founder_training",

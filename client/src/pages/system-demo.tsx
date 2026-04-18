@@ -24,8 +24,9 @@ export default function SystemDemo() {
   const sector       = params.get("sector")       || undefined;
   const website      = params.get("website")      || undefined;
 
-  // All sessions use the official entry gate — no restricted or demo origin.
-  const origin = "WELCOME_GATE";
+  // Stage 0 context is pre-supplied; use LANDING_ACTIVATION so Vortex
+  // skips onboarding and acknowledges the provided participant data.
+  const origin = "LANDING_ACTIVATION";
 
   const [status, setStatus] = useState<StartStatus>("initialising");
   const [errorDetail, setErrorDetail] = useState<string | null>(null);

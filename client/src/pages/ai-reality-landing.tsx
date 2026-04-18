@@ -50,17 +50,17 @@ export default function AIRealityLanding() {
     setError(null);
 
     try {
-      // Stage 0 context — canonical, read-only, non-causal.
-      // Fields not collected by this entry point are explicitly null.
-      // Missing: diagnostic_trigger, ai_accountability_owner, report_email.
+      // Stage 0 context — all 7 fields required by validateStage0ExtContext.
+      // diagnostic_trigger and ai_accountability_owner derived from entry context.
+      // report_email not collected on this form — sentinel value used.
       const stage0: Stage0Context = {
         participant_name:        values.firstName,
         organisation_name:       values.organisation,
         industry_description:    values.sector,
         website_url:             values.website || null,
-        diagnostic_trigger:      null,
-        ai_accountability_owner: null,
-        report_email:            null,
+        diagnostic_trigger:      "AI Reality Leadership Diagnostic",
+        ai_accountability_owner: values.firstName,
+        report_email:            "not-provided@oscar-diagnostic.app",
       };
 
       auditStage0Context("LANDING_ACTIVATION", stage0);

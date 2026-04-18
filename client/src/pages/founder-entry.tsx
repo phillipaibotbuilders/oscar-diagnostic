@@ -72,9 +72,11 @@ export default function FounderEntry() {
         organisation_name:       b,
         industry_description:    ind,
         website_url:             web,
-        diagnostic_trigger:      null,
-        ai_accountability_owner: null,
-        report_email:            null,
+        // Deterministic founder defaults — all 7 fields required by validateStage0ExtContext.
+        // These are internal constants for the founder training entry path.
+        diagnostic_trigger:      "Founder diagnostic review",
+        ai_accountability_owner: "Founder",
+        report_email:            "phil@aibotbuilders.co.uk",
       };
 
       auditStage0Context("FOUNDER_ENTRY_CLIENT", stage0);

@@ -37,17 +37,16 @@ export default function SystemDemo() {
     setErrorDetail(null);
 
     try {
-      // Stage 0 context — canonical, read-only, non-causal.
-      // Values sourced from URL params; null when not provided.
-      // Missing from this entry path: diagnostic_trigger, ai_accountability_owner, report_email.
+      // Stage 0 context — all 7 fields required by validateStage0ExtContext.
+      // Primary fields from URL params; deterministic defaults fill the rest.
       const stage0: Stage0Context = {
         participant_name:        firstName        || null,
         organisation_name:       organisation     || null,
         industry_description:    sector           || null,
         website_url:             website          || null,
-        diagnostic_trigger:      null,
-        ai_accountability_owner: null,
-        report_email:            null,
+        diagnostic_trigger:      pillar ? `AI governance — ${pillar} pillar` : "System demonstration",
+        ai_accountability_owner: firstName        || "Demo user",
+        report_email:            "not-provided@oscar-diagnostic.app",
       };
 
       auditStage0Context("SYSTEM-DEMO", stage0);

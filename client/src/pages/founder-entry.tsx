@@ -57,7 +57,7 @@ export default function FounderEntry() {
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        setError("Unable to start diagnostic. Please try again.");
+        setError(res.status === 403 ? "ACCESS DENIED" : "Unable to start diagnostic. Please try again.");
         setIsSubmitting(false);
         return;
       }
@@ -103,6 +103,9 @@ export default function FounderEntry() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-secondary/30 flex flex-col items-center justify-center px-4 py-10 sm:p-8">
+      <div style={{position:"fixed",top:0,left:0,right:0,zIndex:99999,background:"#00aa44",color:"#fff",fontFamily:"monospace",fontWeight:"bold",fontSize:"13px",textAlign:"center",padding:"4px",letterSpacing:"1px"}} data-testid="founder-route-marker">
+        FOUNDER ENTRY ROUTE HIT
+      </div>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}

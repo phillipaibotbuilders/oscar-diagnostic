@@ -458,115 +458,91 @@ export async function registerRoutes(
   // ── FOUNDER TRAINING ENTRY ───────────────────────────────────────────────────
   // POST /api/internal/founder-start
   //
-  // Internal-only endpoint for founder-issued training / onboarding access.
-  // Validates FOUNDER_ACCESS_TOKEN, calls Vortex to create a real diagnostic
-  // session carrying training metadata, and logs the entry in conversation_events
-  // for server-side audit / traceability.
+  // Step 1 of the two-step founder entry flow.
+  // Validates FOUNDER_ACCESS_TOKEN and input fields only.
+  // Does NOT call Vortex — the client calls Vortex directly with
+  // origin: "LANDING_ACTIVATION" so the browser-enforced gate is satisfied.
   //
-  // Session flags persisted server-side (never client-authored):
-  //   entry_mode:      "internal"
-  //   payment_status:  "simulated"
-  //   source:          "founder_training"
-  //
-  // Errors: all failures return a non-technical message suitable for display.
+  // Returns { ok: true } on success.
+  // Errors: 403 (bad token) | 400 (missing fields) | 500 (unexpected)
   app.post("/api/internal/founder-start", async (req, res) => {
     try {
-      const { token, name, businessName, industry, website } = req.body;
+      const { token, name, businessName, industry } = req.body;
 
       // ── Token validation ────────────────────────────────────────────────────
-      // Check DB first (rotated token takes precedence), then fall back to env var.
       const dbToken = await storage.getSystemSetting("founder_access_token");
       const expectedToken = dbToken ?? process.env.FOUNDER_ACCESS_TOKEN;
       if (!expectedToken || !token || String(token) !== expectedToken) {
-        return res.status(403).json({ message: "Unable to start diagnostic. Please try again." });
+        console.warn("[FOUNDER_ENTRY] Token rejected");
+        return res.status(403).json({ message: "ACCESS DENIED" });
       }
 
       // ── Input validation ────────────────────────────────────────────────────
-      const n = String(name || "").trim();
-      const b = String(businessName || "").trim();
-      const ind = String(industry || "").trim();
-      const web = website ? String(website).trim() : null;
+      const n   = String(name         || "").trim();
+      const b   = String(businessName || "").trim();
+      const ind = String(industry     || "").trim();
 
       if (!n || !b || !ind) {
         return res.status(400).json({ message: "Unable to start diagnostic. Please try again." });
       }
 
-      // ── Call Vortex to create a real diagnostic session ─────────────────────
-      const vortexBase = process.env.VITE_VORTEX_API_BASE_URL || "";
-      const uiKey = process.env.VITE_OSCAR_UI_SHARED_KEY || "";
+      console.log(`[FOUNDER_ENTRY] Validated: ${n} / ${b}`);
+      res.status(200).json({ ok: true });
 
-      if (!vortexBase) {
-        console.error("[FOUNDER_ENTRY] VITE_VORTEX_API_BASE_URL not configured");
-        return res.status(503).json({ message: "Unable to start diagnostic. Please try again." });
+    } catch (err: any) {
+      console.error("[FOUNDER_ENTRY] Validation error:", err);
+      res.status(500).json({ message: "Unable to start diagnostic. Please try again." });
+    }
+  });
+
+  // ── FOUNDER TRAINING AUDIT LOG ───────────────────────────────────────────────
+  // POST /api/internal/founder-audit
+  //
+  // Step 3 of the two-step founder entry flow (called after client has the
+  // Vortex conversationId). Stores the founder_training_entry event server-side
+  // for audit / admin training history. Token re-validated to prevent spoofing.
+  //
+  // Body: { token, conversationId, name, businessName, industry, website }
+  app.post("/api/internal/founder-audit", async (req, res) => {
+    try {
+      const { token, conversationId, name, businessName, industry, website } = req.body;
+
+      // ── Token re-validation ─────────────────────────────────────────────────
+      const dbToken = await storage.getSystemSetting("founder_access_token");
+      const expectedToken = dbToken ?? process.env.FOUNDER_ACCESS_TOKEN;
+      if (!expectedToken || !token || String(token) !== expectedToken) {
+        return res.status(403).json({ message: "ACCESS DENIED" });
       }
-
-      // ── Stage 0 context — canonical, read-only, non-causal ─────────────────
-      // Fields not collected by this entry point are explicitly null.
-      // Missing: diagnostic_trigger, ai_accountability_owner, report_email.
-      const stage0: Stage0Context = {
-        participant_name:        n,
-        organisation_name:       b,
-        industry_description:    ind,
-        website_url:             web || null,
-        diagnostic_trigger:      null,
-        ai_accountability_owner: null,
-        report_email:            null,
-      };
-
-      auditStage0Context("FOUNDER_ENTRY", stage0);
-
-      const vortexRes = await fetch(`${vortexBase}/api/oscar/diagnostic/start`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-OSCAR-UI-KEY": uiKey,
-        },
-        body: JSON.stringify({
-          origin: "LANDING_ACTIVATION",
-          entry_mode: "internal",
-          payment_status: "simulated",
-          source: "founder_training",
-          stage_0_context: stage0,
-        }),
-      });
-
-      if (!vortexRes.ok) {
-        const errText = await vortexRes.text().catch(() => "");
-        console.error(`[FOUNDER_ENTRY] Vortex ${vortexRes.status}: ${errText.slice(0, 200)}`);
-        return res.status(502).json({ message: "Unable to start diagnostic. Please try again." });
-      }
-
-      const vortexData: any = await vortexRes.json().catch(() => null);
-      const conversationId =
-        vortexData?.conversation_id || vortexData?.conversationId || vortexData?.id;
 
       if (!conversationId) {
-        console.error("[FOUNDER_ENTRY] No conversationId in Vortex response:", JSON.stringify(vortexData));
-        return res.status(502).json({ message: "Unable to start diagnostic. Please try again." });
+        return res.status(400).json({ message: "conversationId required" });
       }
 
-      // ── Persist training flags server-side ──────────────────────────────────
-      // All three flags are server-authored — never trusted from the client.
+      const n   = String(name         || "").trim();
+      const b   = String(businessName || "").trim();
+      const ind = String(industry     || "").trim();
+      const web = website ? String(website).trim() : null;
+
       await storage.logEvent({
         conversationId: String(conversationId),
         eventType: "founder_training_entry",
         metadata: {
-          entry_mode: "internal",
+          entry_mode:     "internal",
           payment_status: "simulated",
-          source: "founder_training",
-          name: n,
-          businessName: b,
-          industry: ind,
-          website: web,
+          source:         "founder_training",
+          name:           n,
+          businessName:   b,
+          industry:       ind,
+          website:        web,
         },
       });
 
-      console.log(`[FOUNDER_ENTRY] Session created: ${conversationId} | ${n} / ${b}`);
-      res.status(201).json({ conversationId });
+      console.log(`[FOUNDER_AUDIT] Logged: ${conversationId} | ${n} / ${b}`);
+      res.status(200).json({ ok: true });
 
     } catch (err: any) {
-      console.error("[FOUNDER_ENTRY] Unexpected error:", err);
-      res.status(500).json({ message: "Unable to start diagnostic. Please try again." });
+      console.error("[FOUNDER_AUDIT] Error:", err);
+      res.status(500).json({ ok: false });
     }
   });
 

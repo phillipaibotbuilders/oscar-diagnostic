@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { setActiveSessionId } from "@/lib/session";
+import { vortexFetch } from "@/lib/vortex";
+import { type Stage0Context, auditStage0Context } from "@shared/stage0";
 
 // ─── Founder Training Entry ────────────────────────────────────────────────────
 //
@@ -12,11 +14,13 @@ import { setActiveSessionId } from "@/lib/session";
 // Not publicly linked. Accessed via a founder-issued URL containing an access
 // token: /founder-entry?t=<FOUNDER_ACCESS_TOKEN>
 //
-// The token is read from the URL, never displayed, and submitted to the server
-// on form post. All session flags (entry_mode, payment_status, source) are
-// written server-side — the client does not set or trust them.
+// Two-step flow:
+//   Step 1 — Server validates token + inputs (/api/internal/founder-start)
+//   Step 2 — Client calls Vortex directly with LANDING_ACTIVATION + stage_0_context
+//             (Vortex requires LANDING_ACTIVATION to come from a browser origin)
+//   Step 3 — Client fires audit log (/api/internal/founder-audit) fire-and-forget
 //
-// On success, navigates directly into the real OSCAR diagnostic chat.
+// All session flags (entry_mode, payment_status, source) are logged server-side.
 
 export default function FounderEntry() {
   const [, setLocation] = useLocation();
@@ -38,41 +42,83 @@ export default function FounderEntry() {
     e.preventDefault();
     if (isSubmitting) return;
 
+    const n   = name.trim();
+    const b   = businessName.trim();
+    const ind = industry.trim();
+    const web = website.trim() || null;
+
     setIsSubmitting(true);
     setError(null);
 
     try {
-      const res = await fetch("/api/internal/founder-start", {
+      // ── Step 1: Server validates token + inputs ──────────────────────────────
+      const validateRes = await fetch("/api/internal/founder-start", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          token,
-          name: name.trim(),
-          businessName: businessName.trim(),
-          industry: industry.trim(),
-          website: website.trim() || null,
-        }),
+        body: JSON.stringify({ token, name: n, businessName: b, industry: ind, website: web }),
       });
 
-      const data = await res.json().catch(() => ({}));
-
-      if (!res.ok) {
-        setError(res.status === 403 ? "ACCESS DENIED" : "Unable to start diagnostic. Please try again.");
+      if (!validateRes.ok) {
+        const d = await validateRes.json().catch(() => ({}));
+        setError(validateRes.status === 403 ? "ACCESS DENIED" : (d.message || "Unable to start diagnostic. Please try again."));
         setIsSubmitting(false);
         return;
       }
 
-      const conversationId = data.conversationId;
-      if (!conversationId) {
+      // ── Step 2: Client calls Vortex directly (LANDING_ACTIVATION) ───────────
+      // Vortex enforces this origin must come from a browser client, not server.
+      const stage0: Stage0Context = {
+        participant_name:        n,
+        organisation_name:       b,
+        industry_description:    ind,
+        website_url:             web,
+        diagnostic_trigger:      null,
+        ai_accountability_owner: null,
+        report_email:            null,
+      };
+
+      auditStage0Context("FOUNDER_ENTRY_CLIENT", stage0);
+
+      const { status: vStatus, bodyText, json: vData } = await vortexFetch(
+        "POST",
+        "/api/oscar/diagnostic/start",
+        {
+          origin:         "LANDING_ACTIVATION",
+          entry_mode:     "internal",
+          payment_status: "simulated",
+          source:         "founder_training",
+          stage_0_context: stage0,
+        }
+      );
+
+      if (vStatus < 200 || vStatus >= 300) {
+        console.error(`[FOUNDER_ENTRY] Vortex ${vStatus}: ${bodyText.slice(0, 200)}`);
         setError("Unable to start diagnostic. Please try again.");
         setIsSubmitting(false);
         return;
       }
 
+      const conversationId = vData?.conversation_id || vData?.conversationId || vData?.id;
+      if (!conversationId) {
+        console.error("[FOUNDER_ENTRY] No conversationId in Vortex response");
+        setError("Unable to start diagnostic. Please try again.");
+        setIsSubmitting(false);
+        return;
+      }
+
+      // ── Step 3: Navigate immediately ────────────────────────────────────────
       setActiveSessionId(conversationId);
       setLocation(`/chat/${conversationId}`);
 
-    } catch {
+      // ── Step 4: Fire-and-forget audit log (does not block navigation) ────────
+      fetch("/api/internal/founder-audit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, conversationId, name: n, businessName: b, industry: ind, website: web }),
+      }).catch((err) => console.warn("[FOUNDER_ENTRY] Audit log failed (non-blocking):", err));
+
+    } catch (err: any) {
+      console.error("[FOUNDER_ENTRY] Unexpected error:", err);
       setError("Unable to start diagnostic. Please try again.");
       setIsSubmitting(false);
     }

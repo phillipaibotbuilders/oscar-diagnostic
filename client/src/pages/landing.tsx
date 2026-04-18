@@ -42,6 +42,9 @@ export default function Landing() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-secondary/30 flex flex-col items-center justify-center px-4 py-10 sm:p-8">
+      <div className="w-full text-center py-1 bg-yellow-400 text-black font-mono font-bold text-sm" data-testid="build-marker">
+        &gt;&gt;&gt; THIS IS NEW BUILD V2 &lt;&lt;&lt;
+      </div>
       <div className="max-w-2xl w-full">
         <motion.div
           initial={{ opacity: 0, y: 20 }}

@@ -1,6 +1,25 @@
 import { Zap, FlaskConical, Activity } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+// ─── Client AI-Use Self-Assessment ────────────────────────────────────────────
+//
+// This component collects the CLIENT'S OWN PERCEPTION of their current AI usage
+// BEFORE the OSCAR Diagnostic begins. It is a pre-diagnostic context signal only.
+//
+// Canonical name: client_ai_use_self_assessment
+//
+// This value MUST NOT be treated as, or confused with, any final OSCAR output:
+//   • NOT lane_classification (OPERATIONAL / STRATEGIC / GOVERNANCE / CRISIS)
+//   • NOT ai_adoption_classification
+//       (HUMAN_ONLY_NO_AI / SHADOW_AI_UNCONTROLLED /
+//        AI_ASSISTED_HUMAN_LED / AI_EMBEDDED_UNGOVERNED)
+//
+// The final AI adoption / participant-state classification is determined only
+// after the complete OSCAR Diagnostic has been evaluated by Vortex Runtime.
+// This answer may later be used for contrast ("your starting view was X;
+// the diagnostic evidence indicates Y") but it is non-causal: it does not
+// determine scoring, lane, or any final report classification.
+
 export type AiPresenceLevel = "NONE" | "EXPERIMENTAL" | "ACTIVE";
 
 interface AiPresenceOption {

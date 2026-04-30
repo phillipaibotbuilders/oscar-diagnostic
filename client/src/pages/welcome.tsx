@@ -96,7 +96,7 @@ export default function Welcome() {
               Is AI currently being used anywhere in your business?
             </p>
             <p className="text-xs text-muted-foreground mb-4">
-              Select one to calibrate the diagnostic correctly.
+              Select one — this gives OSCAR your starting view. The diagnostic will test perception against evidence.
             </p>
             <AiPresenceSelector
               value={aiPresenceGate}

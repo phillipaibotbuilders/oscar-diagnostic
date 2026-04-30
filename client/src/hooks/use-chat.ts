@@ -22,6 +22,9 @@ export function useCreateConversation() {
     mutationFn: async (options?: {
       title?: string;
       priorConversationId?: number;
+      // Pre-diagnostic self-assessment only (client_ai_use_self_assessment).
+      // Non-causal: does not determine scoring, lane, or final AI adoption classification.
+      // Payload key kept as ai_presence_gate to match the Vortex Runtime contract.
       ai_presence_gate?: "NONE" | "EXPERIMENTAL" | "ACTIVE";
     }) => {
       const path = "/api/oscar/diagnostic/start";

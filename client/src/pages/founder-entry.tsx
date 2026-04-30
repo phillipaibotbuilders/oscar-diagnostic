@@ -394,7 +394,7 @@ export default function FounderEntry() {
               Is AI currently being used anywhere in your business?
             </Label>
             <p className="text-xs text-muted-foreground">
-              Select one — this calibrates the diagnostic path.
+              Select one — this gives OSCAR your starting view. The diagnostic will test perception against evidence.
             </p>
             <AiPresenceSelector
               value={aiPresenceGate}

@@ -1,0 +1,119 @@
+AGENT 4 — OSCAR DIAGNOSTIC UI REPO ONLY
+
+Repository target:
+OSCAR Diagnostic UI repo.
+
+Do not work in the Vortex Runtime repo for this task.
+
+Purpose:
+Correct the pre-diagnostic onboarding AI-use question so it is clearly treated as a client self-perception / context signal, not as the final OSCAR AI adoption / participant-state classification.
+
+Context:
+Immediately after payment, and immediately before the structured OSCAR Diagnostic begins, the client is asked a quick onboarding question:
+
+“Is AI currently being used anywhere in your business?”
+
+This is NOT the final diagnostic classification.
+
+This is the client’s own perception of their current AI usage before OSCAR tests that perception against the full diagnostic evidence.
+
+The answer must not determine, override, pre-fill, or influence the final diagnostic output.
+
+The final AI adoption / participant-state classification must only be determined after the complete OSCAR Diagnostic has been completed and evaluated.
+
+Canonical distinction to protect:
+1. OSCAR Output Standard v1.4 `lane_classification`
+Allowed values:
+- OPERATIONAL
+- STRATEGIC
+- GOVERNANCE
+- CRISIS
+
+This describes operational pressure / execution context.
+
+2. OSCAR AI adoption / participant-state classification
+Allowed values:
+- HUMAN_ONLY_NO_AI
+- SHADOW_AI_UNCONTROLLED
+- AI_ASSISTED_HUMAN_LED
+- AI_EMBEDDED_UNGOVERNED
+
+This describes the business’s actual AI adoption condition as determined by the diagnostic evidence.
+
+These two classification surfaces must remain separate.
+
+This task concerns only the pre-diagnostic onboarding question. It must not alter OSCAR Output Standard v1.4, runtime scoring, diagnostic classification, report assembly, or Vortex behaviour.
+
+Required UX correction:
+Update the onboarding helper text beneath the question:
+
+Current visible question:
+“Is AI currently being used anywhere in your business?”
+
+Current helper text appears to say:
+“Select one — this calibrates the diagnostic path.”
+
+This wording is wrong or misleading because it implies the answer affects the diagnostic path or outcome.
+
+Replace with clearer wording that frames the answer as a perception/context signal only.
+
+Use this replacement helper text:
+
+“Select one — this gives OSCAR your starting view. The diagnostic will test perception against evidence.”
+
+If space is tight on mobile, use:
+
+“Select one — this captures your starting view. OSCAR will test it against the evidence.”
+
+Preferred label/field meaning:
+Ensure this onboarding answer is treated as:
+
+client_ai_use_self_assessment
+
+or equivalent wording that clearly means:
+- client perception
+- pre-diagnostic context
+- non-causal input
+- not final classification
+
+Do not label it as:
+- lane_classification
+- ai_adoption_classification
+- participant_state
+- final_ai_state
+- diagnostic_result
+- classification
+
+Required behaviour:
+1. Locate the onboarding screen shown immediately after payment / before OSCAR starts.
+2. Update the helper text for the AI-use question.
+3. Check whether the selected answer is stored, submitted, or named in a way that could be confused with the final diagnostic classification.
+4. If the field name is misleading in the UI repo, rename or alias it safely as a pre-diagnostic self-assessment field.
+5. Ensure the answer remains non-causal:
+   - must not determine the diagnostic path
+   - must not determine scoring
+   - must not determine lane classification
+   - must not determine AI adoption / participant-state classification
+   - must not alter the final report outcome
+6. Do not make broad refactors.
+7. Do not touch runtime scoring.
+8. Do not change Vortex.
+9. Do not alter the final OSCAR report classification logic.
+10. Keep the change small, cheap, and auditable.
+
+Important wording boundary:
+This onboarding answer may be used later for contrast, for example:
+“Your starting view was X; the diagnostic evidence indicates Y.”
+
+But it must not be used as the final classification itself.
+
+Expected output:
+After completing the change, report back with:
+
+A) Files changed
+B) Exact helper text now shown under the onboarding AI-use question
+C) Field name / state key used for the onboarding answer
+D) Confirmation that the answer is treated as pre-diagnostic self-assessment only
+E) Confirmation that no Vortex Runtime files were changed
+F) Confirmation that no scoring, report assembly, lane_classification, or final AI adoption / participant-state classification logic was changed
+G) Any concern found where the current UI may still confuse self-perception with final diagnostic classification

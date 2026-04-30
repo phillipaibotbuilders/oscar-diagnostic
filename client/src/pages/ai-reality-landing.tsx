@@ -234,7 +234,7 @@ export default function AIRealityLanding() {
                 Is AI currently being used anywhere in your business?
               </p>
               <p className="text-xs text-muted-foreground mb-3">
-                Select one — this calibrates the diagnostic path.
+                Select one — this gives OSCAR your starting view. The diagnostic will test perception against evidence.
               </p>
               <AiPresenceSelector
                 value={aiPresenceGate}

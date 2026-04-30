@@ -3,8 +3,11 @@ import { cn } from "@/lib/utils";
 
 // ─── Client AI-Use Self-Assessment ────────────────────────────────────────────
 //
-// This component collects the CLIENT'S OWN PERCEPTION of their current AI usage
-// BEFORE the OSCAR Diagnostic begins. It is a pre-diagnostic context signal only.
+// client_ai_use_self_assessment is a pre-diagnostic client perception signal. It
+// is non-causal and must not determine scoring, routing, lane classification,
+// report assembly, eligibility, or final AI adoption / participant-state
+// classification. It may be referenced after diagnostic completion only as a
+// contrast point between client self-perception and diagnostic evidence.
 //
 // Canonical name: client_ai_use_self_assessment
 //

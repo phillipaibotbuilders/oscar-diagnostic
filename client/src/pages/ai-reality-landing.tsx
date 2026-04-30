@@ -28,7 +28,7 @@ type ContextValues = z.infer<typeof contextSchema>;
 
 export default function AIRealityLanding() {
   const [, setLocation] = useLocation();
-  const [aiPresenceGate, setAiPresenceGate] = useState<AiPresenceLevel | null>(null);
+  const [clientAiUseSelfAssessment, setClientAiUseSelfAssessment] = useState<AiPresenceLevel | null>(null);
   const [isPreparing, setIsPreparing] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +73,7 @@ export default function AIRealityLanding() {
         {
           origin: "LANDING_ACTIVATION",
           stage_0_context: stage0,
-          ai_presence_gate: aiPresenceGate,
+          ai_presence_gate: clientAiUseSelfAssessment,
         }
       );
 
@@ -237,8 +237,8 @@ export default function AIRealityLanding() {
                 Select one — this gives OSCAR your starting view. The diagnostic will test perception against evidence.
               </p>
               <AiPresenceSelector
-                value={aiPresenceGate}
-                onChange={setAiPresenceGate}
+                value={clientAiUseSelfAssessment}
+                onChange={setClientAiUseSelfAssessment}
                 disabled={busy}
               />
             </div>
@@ -247,7 +247,7 @@ export default function AIRealityLanding() {
             <div className="flex flex-col items-center gap-0 text-center">
               <Button
                 type="submit"
-                disabled={busy || !aiPresenceGate}
+                disabled={busy || !clientAiUseSelfAssessment}
                 size="lg"
                 className="text-base font-semibold py-5 rounded-xl shadow-lg shadow-primary/20 w-full"
                 data-testid="button-begin-diagnostic"

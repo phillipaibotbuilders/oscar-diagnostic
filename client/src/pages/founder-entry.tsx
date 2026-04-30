@@ -36,7 +36,7 @@ export default function FounderEntry() {
   const [diagnosticTrigger, setDiagnosticTrigger] = useState("");
   const [aiAccountabilityOwner, setAiAccountabilityOwner] = useState("");
   const [reportEmail, setReportEmail] = useState("");
-  const [aiPresenceGate, setAiPresenceGate] = useState<AiPresenceLevel | null>(null);
+  const [clientAiUseSelfAssessment, setClientAiUseSelfAssessment] = useState<AiPresenceLevel | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -58,7 +58,7 @@ export default function FounderEntry() {
     // ── Client-side completeness guard ──────────────────────────────────────
     // All 7 Stage 0 fields + AI Presence Gate must be supplied. Do NOT submit
     // if any required field is missing — Vortex will reject an incomplete context.
-    if (!n || !b || !ind || !trig || !aao || !re || !aiPresenceGate) {
+    if (!n || !b || !ind || !trig || !aao || !re || !clientAiUseSelfAssessment) {
       setError("All fields are required. Please complete the form before continuing.");
       return;
     }
@@ -110,7 +110,7 @@ export default function FounderEntry() {
           {
             origin:            "LANDING_ACTIVATION",
             stage_0_context:   stage0,
-            ai_presence_gate:  aiPresenceGate,
+            ai_presence_gate:  clientAiUseSelfAssessment,
           }
         ));
       } catch (vortexErr: any) {
@@ -397,8 +397,8 @@ export default function FounderEntry() {
               Select one — this gives OSCAR your starting view. The diagnostic will test perception against evidence.
             </p>
             <AiPresenceSelector
-              value={aiPresenceGate}
-              onChange={setAiPresenceGate}
+              value={clientAiUseSelfAssessment}
+              onChange={setClientAiUseSelfAssessment}
               disabled={isSubmitting}
             />
           </div>
@@ -427,7 +427,7 @@ export default function FounderEntry() {
                 !diagnosticTrigger.trim() ||
                 !aiAccountabilityOwner.trim() ||
                 !reportEmail.trim() ||
-                !aiPresenceGate
+                !clientAiUseSelfAssessment
               }
               size="lg"
               className="w-full text-base font-semibold py-5 rounded-xl shadow-lg shadow-primary/20"

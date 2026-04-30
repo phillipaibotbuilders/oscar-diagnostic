@@ -8,13 +8,13 @@ import { AiPresenceSelector, type AiPresenceLevel } from "@/components/ai-presen
 
 export default function Welcome() {
   const [, setLocation] = useLocation();
-  const [aiPresenceGate, setAiPresenceGate] = useState<AiPresenceLevel | null>(null);
+  const [clientAiUseSelfAssessment, setClientAiUseSelfAssessment] = useState<AiPresenceLevel | null>(null);
   const [isPreparing, setIsPreparing] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleBegin = async () => {
-    if (!aiPresenceGate || isPreparing || isStarting) return;
+    if (!clientAiUseSelfAssessment || isPreparing || isStarting) return;
 
     setIsPreparing(true);
     await new Promise((resolve) => setTimeout(resolve, 600));
@@ -25,7 +25,7 @@ export default function Welcome() {
     try {
       const { status, bodyText, json } = await vortexFetch("POST", "/api/oscar/diagnostic/start", {
         origin: "WELCOME_GATE",
-        ai_presence_gate: aiPresenceGate,
+        ai_presence_gate: clientAiUseSelfAssessment,
       });
 
       if (status < 200 || status >= 300) {
@@ -99,14 +99,14 @@ export default function Welcome() {
               Select one — this gives OSCAR your starting view. The diagnostic will test perception against evidence.
             </p>
             <AiPresenceSelector
-              value={aiPresenceGate}
-              onChange={setAiPresenceGate}
+              value={clientAiUseSelfAssessment}
+              onChange={setClientAiUseSelfAssessment}
               disabled={busy}
             />
           </div>
 
           <AnimatePresence>
-            {aiPresenceGate && (
+            {clientAiUseSelfAssessment && (
               <motion.div
                 key="gate-confirmed"
                 initial={{ opacity: 0, y: 8 }}

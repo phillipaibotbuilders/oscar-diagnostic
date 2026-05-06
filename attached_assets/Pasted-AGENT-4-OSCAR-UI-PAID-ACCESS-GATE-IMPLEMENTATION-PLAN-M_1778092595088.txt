@@ -1,0 +1,79 @@
+AGENT 4 — OSCAR UI PAID ACCESS GATE IMPLEMENTATION PLAN
+
+Mode: Economy first. Implementation only after confirming the plan.
+
+Founder-approved decision:
+The OSCAR Paid Access Bridge Model is approved.
+
+Approved architecture:
+- Manus remains the Stripe/payment authority.
+- OSCAR UI remains the diagnostic runtime.
+- Paid OSCAR buyers must enter the diagnostic through a signed, one-time, time-limited access token.
+- No paid buyer should be routed to Pulse or /pulse/book/qualification?source=oscar_complete.
+- /oscar/start must not remain an unpaid bypass route for the paid OSCAR Diagnostic.
+
+Required target flow:
+1. Manus verifies Stripe payment.
+2. Manus creates one-time access token.
+3. Manus sends buyer to:
+   /oscar/claim?t=<token>
+4. OSCAR UI validates token server-side with Manus.
+5. If valid, OSCAR UI starts diagnostic session.
+6. OSCAR UI redirects buyer to:
+   /chat/:conversationId
+7. Token is consumed.
+8. Invalid/expired/used token states show controlled support screens.
+
+Default decisions:
+- Token expiry: 72 hours
+- Support email: oscar@humanheartbeatai.co.uk
+- /oscar/start should be closed as a public unpaid bypass unless explicitly preserved as a demo under a different route.
+
+Task:
+Prepare the OSCAR UI implementation plan and confirm exact changes before coding.
+
+Required output:
+
+A. Files to change
+List exact files that need changes.
+
+B. New routes
+Confirm implementation of:
+/oscar/claim
+POST /api/oscar/access/claim
+
+C. Manus endpoint contract required
+Define exactly what OSCAR UI needs from Manus, including request/response shapes for:
+- token verify
+- token consume
+
+D. /oscar/start protection plan
+Explain how public access to /oscar/start will be blocked, redirected, or repurposed.
+
+E. Session start behaviour
+Confirm how the paid claim route will call the existing diagnostic start logic and redirect to /chat/:conversationId.
+
+F. Error states
+Define screens for:
+- missing token
+- invalid token
+- expired token
+- already-used token
+- Manus verification unavailable
+- diagnostic start failure
+
+G. Data storage
+State whether OSCAR UI needs its own diagnostic_access_tokens table or whether Manus remains source of truth and OSCAR UI logs only the resulting claim/session metadata.
+
+Preferred:
+Manus remains token source of truth.
+OSCAR UI stores only the claim/session audit reference unless a local table is strictly required.
+
+H. Test plan
+List tests required before deployment.
+
+Do not implement yet.
+Do not add Stripe SDK to OSCAR UI.
+Do not create payment logic inside OSCAR UI.
+Do not route to Pulse.
+Do not leave /oscar/start publicly accessible without flagging it as a blocker.

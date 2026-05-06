@@ -24,6 +24,7 @@ import ExecutionSprintDecide from "@/pages/execution-sprint-decide";
 import FounderEntry from "@/pages/founder-entry";
 import AdminTrainingSessions from "@/pages/admin-training-sessions";
 import AdminTokenSettings from "@/pages/admin-token-settings";
+import OscarClaim from "@/pages/oscar-claim";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -45,6 +46,7 @@ function Router() {
       <Route path="/progress" component={ExecutionProgress} />
       <Route path="/system-demo" component={SystemDemo} />
       <Route path="/oscar/start" component={OscarStart} />
+      <Route path="/oscar/claim" component={OscarClaim} />
       <Route path="/execution-sprint/decide" component={ExecutionSprintDecide} />
       <Route path="/execution-sprint/book" component={ExecutionSprintBook} />
       <Route path="/founder-entry" component={FounderEntry} />

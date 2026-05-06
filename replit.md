@@ -17,7 +17,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Frontend Architecture
 - **Framework**: React with TypeScript, bundled by Vite
-- **Routing**: Wouter (lightweight router) with eight routes: `/` (landing), `/welcome` (consent gate / diagnostic framing), `/chat/:id` (chat), `/analysis/:id` (analysis interstitial with staged messages), `/reveal/:id` (guided radar reveal controller — framing → muted radar → 7-sector interpretation → full activation → CTA), `/report/:id` (12-section governance report with radar chart), `/summary/:id` (transcript view), `/landing/ai-reality-leadership-diagnostic` (product landing page)
+- **Routing**: Wouter (lightweight router). Key routes: `/` (landing), `/oscar/claim` (paid access entry — ONE-TIME Manus token gate), `/chat/:id` (chat), `/analysis/:id`, `/reveal/:id`, `/report/:id`, `/summary/:id`, `/founder-entry` (founder token-gated access). Blocked routes (show AccessBlocked screen, no session starts): `/welcome`, `/oscar/start`, `/landing/ai-reality-leadership-diagnostic`, `/system-demo`
 - **State Management**: TanStack React Query for server state, with simple polling (3s interval) for conversation updates
 - **UI Components**: shadcn/ui component library (new-york style) built on Radix UI primitives, styled with Tailwind CSS
 - **Animations**: Framer Motion for page transitions and chat message animations
@@ -66,6 +66,7 @@ Preferred communication style: Simple, everyday language.
 - `GET /api/conversations/:id` — Get conversation with messages
 - `POST /api/conversations/:id/messages` — Send user message, get AI response
 - `POST /api/conversations/:id/complete` — Mark conversation as complete (used by End Session)
+- `POST /api/oscar/access/claim` — **Paid access gate**: validates Manus one-time token (server-to-server), starts Vortex session server-side, consumes token, returns `{ conversationId }`. Requires env vars: `MANUS_TOKEN_VERIFY_URL`, `MANUS_TOKEN_CONSUME_URL`, `MANUS_API_SECRET`, `VORTEX_API_BASE_URL`, `VORTEX_SHARED_KEY`. Returns 503 until configured.
 - `POST /api/internal/founder-start` — Internal endpoint to start a training diagnostic session (requires FOUNDER_ACCESS_TOKEN)
 - `GET /api/internal/admin/token-info?token=<current>` — Get token metadata (last rotated, source) without exposing the value
 - `POST /api/internal/admin/rotate-token` — Rotate the founder access token (body: `{ currentToken }`, returns `{ newToken }`)

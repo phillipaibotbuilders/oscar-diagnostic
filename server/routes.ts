@@ -516,6 +516,149 @@ export async function registerRoutes(
     }
   });
 
+  // ── PAID ACCESS CLAIM ────────────────────────────────────────────────────────
+  // POST /api/oscar/access/claim
+  //
+  // Validates a one-time Manus-issued access token, starts a Vortex diagnostic
+  // session server-side, consumes the token, and returns the conversationId.
+  //
+  // Required environment variables (server-side only — never VITE_ prefixed):
+  //   MANUS_TOKEN_VERIFY_URL   — full URL of the Manus token verify endpoint
+  //   MANUS_TOKEN_CONSUME_URL  — full URL of the Manus token consume endpoint
+  //   MANUS_API_SECRET         — shared secret for server-to-server Manus calls
+  //   VORTEX_API_BASE_URL      — Vortex Runtime base URL (server-side equivalent of VITE_VORTEX_API_BASE_URL)
+  //   VORTEX_SHARED_KEY        — Vortex X-OSCAR-UI-KEY value (server-side equivalent of VITE_OSCAR_UI_SHARED_KEY)
+  //
+  // Response codes:
+  //   200 — { conversationId: number }
+  //   400 — token field missing or empty
+  //   404 — access_token.not_found
+  //   409 — access_token.already_used
+  //   410 — access_token.expired
+  //   502 — diagnostic.start_failed (Vortex unreachable/error — token NOT consumed)
+  //   503 — access_token.verify_unavailable (Manus unreachable)
+  //   500 — unexpected server error
+  app.post("/api/oscar/access/claim", async (req, res) => {
+    const MANUS_VERIFY_URL   = process.env.MANUS_TOKEN_VERIFY_URL   || "";
+    const MANUS_CONSUME_URL  = process.env.MANUS_TOKEN_CONSUME_URL  || "";
+    const MANUS_SECRET       = process.env.MANUS_API_SECRET         || "";
+    const VORTEX_BASE        = process.env.VORTEX_API_BASE_URL      || "";
+    const VORTEX_KEY         = process.env.VORTEX_SHARED_KEY        || "";
+
+    // ── Guard: not yet configured ───────────────────────────────────────────
+    if (!MANUS_VERIFY_URL || !MANUS_CONSUME_URL || !MANUS_SECRET || !VORTEX_BASE || !VORTEX_KEY) {
+      console.warn("[PAID_CLAIM] Manus bridge not configured — required env vars missing");
+      return res.status(503).json({ error: "access_token.verify_unavailable" });
+    }
+
+    try {
+      const { token } = req.body;
+
+      // ── Step 1: validate token presence ─────────────────────────────────
+      if (!token || typeof token !== "string" || !token.trim()) {
+        return res.status(400).json({ error: "token_required" });
+      }
+      const cleanToken = token.trim();
+
+      // ── Step 2: verify token with Manus (server-to-server) ──────────────
+      let manusVerifyRes: Response;
+      let manusVerifyJson: any;
+      try {
+        manusVerifyRes = await fetch(`${MANUS_VERIFY_URL}?t=${encodeURIComponent(cleanToken)}`, {
+          method: "GET",
+          headers: { Authorization: `Bearer ${MANUS_SECRET}` },
+        });
+        manusVerifyJson = await manusVerifyRes.json();
+      } catch (err: any) {
+        console.error("[PAID_CLAIM] Manus verify unreachable:", err.message);
+        return res.status(503).json({ error: "access_token.verify_unavailable" });
+      }
+
+      if (!manusVerifyJson?.valid) {
+        const reason: string = manusVerifyJson?.reason || "unknown";
+        console.warn(`[PAID_CLAIM] Token rejected by Manus — reason: ${reason}`);
+        if (reason === "expired")      return res.status(410).json({ error: "access_token.expired" });
+        if (reason === "already_used") return res.status(409).json({ error: "access_token.already_used" });
+        return res.status(404).json({ error: "access_token.not_found" });
+      }
+
+      const buyerEmail: string  = manusVerifyJson.email   || "";
+      const product:    string  = manusVerifyJson.product  || "oscar_diagnostic";
+
+      console.log(`[PAID_CLAIM] Token valid — product: ${product}, token_prefix: ${cleanToken.slice(0, 8)}`);
+
+      // ── Step 3: start Vortex diagnostic session (server-to-server) ──────
+      // Token is NOT consumed until this succeeds — buyer can retry on failure.
+      let vortexRes: Response;
+      let vortexJson: any;
+      try {
+        vortexRes = await fetch(`${VORTEX_BASE}/api/oscar/diagnostic/start`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-OSCAR-UI-KEY": VORTEX_KEY,
+          },
+          body: JSON.stringify({
+            origin:           "PAID_ACTIVATION",
+            payment_status:   "stripe_verified",
+            email:            buyerEmail,
+          }),
+        });
+        vortexJson = await vortexRes.json();
+      } catch (err: any) {
+        console.error("[PAID_CLAIM] Vortex start failed:", err.message);
+        return res.status(502).json({ error: "diagnostic.start_failed" });
+      }
+
+      if (!vortexRes.ok || !vortexJson) {
+        console.error("[PAID_CLAIM] Vortex returned non-ok:", vortexRes.status);
+        return res.status(502).json({ error: "diagnostic.start_failed" });
+      }
+
+      const rawId = vortexJson.conversation_id ?? vortexJson.conversationId ?? vortexJson.id;
+      const conversationId = Number(rawId);
+      if (!Number.isFinite(conversationId)) {
+        console.error("[PAID_CLAIM] Vortex response missing conversationId:", JSON.stringify(vortexJson).slice(0, 200));
+        return res.status(502).json({ error: "diagnostic.start_failed" });
+      }
+
+      console.log(`[PAID_CLAIM] Vortex session started — conversationId: ${conversationId}`);
+
+      // ── Step 4: consume token with Manus (best-effort — do not fail user) ─
+      try {
+        await fetch(MANUS_CONSUME_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${MANUS_SECRET}`,
+          },
+          body: JSON.stringify({ token: cleanToken, conversation_id: conversationId }),
+        });
+      } catch (err: any) {
+        // Non-fatal — log and continue. Token will be cleaned up by Manus TTL or support.
+        console.warn("[PAID_CLAIM] Token consume call failed (non-fatal):", err.message);
+      }
+
+      // ── Step 5: log paid access entry event ─────────────────────────────
+      await storage.logEvent({
+        conversationId: String(conversationId),
+        eventType:      "paid_access_entry",
+        metadata: {
+          source:          "paid_claim",
+          product,
+          token_prefix:    cleanToken.slice(0, 8),
+          conversation_id: conversationId,
+        },
+      });
+
+      return res.status(200).json({ conversationId });
+
+    } catch (err: any) {
+      console.error("[PAID_CLAIM] Unexpected error:", err.message);
+      return res.status(500).json({ error: "internal_error" });
+    }
+  });
+
   // ── FOUNDER TRAINING ENTRY ───────────────────────────────────────────────────
   // POST /api/internal/founder-start
   //

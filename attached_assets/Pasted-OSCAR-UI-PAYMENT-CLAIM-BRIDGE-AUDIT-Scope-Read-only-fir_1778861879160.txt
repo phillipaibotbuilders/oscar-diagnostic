@@ -1,0 +1,77 @@
+OSCAR UI — PAYMENT CLAIM BRIDGE AUDIT
+
+Scope:
+Read-only first.
+Current repo should be OSCAR UI, not Vortex Runtime.
+Do not edit files.
+Do not create routes yet.
+Do not touch diagnostic scoring, report generation, prompts, classification, or Vortex runtime logic.
+
+Objective:
+Audit whether OSCAR UI contains the buyer payment claim bridge between Manus/Stripe checkout and Vortex Runtime.
+
+Check and report:
+
+1. Does a buyer-facing route/page exist for:
+   - /oscar/claim
+   - /claim
+   - /access/claim
+   - any equivalent token-claim entry route?
+
+2. Does a backend endpoint exist for:
+   - POST /api/oscar/access/claim
+   - POST /api/access/claim
+   - any equivalent token verification route?
+
+3. Search for Manus token verification logic:
+   - MANUS_TOKEN_VERIFY_URL
+   - MANUS_TOKEN_CONSUME_URL
+   - MANUS_API_SECRET
+   - Manus verify endpoint
+   - Manus consume endpoint
+   - token used / already_used / expired handling
+
+4. Search for Vortex handoff logic:
+   - VORTEX_API_BASE_URL
+   - VORTEX_SHARED_KEY
+   - POST /api/oscar/diagnostic/start
+   - verified_claim
+   - buyer_email
+   - claim_id
+   - payment_status
+   - MANUS_CLAIM
+
+5. Confirm whether the OSCAR UI can currently:
+   - read ?t=<token> from the URL
+   - verify the token server-side with Manus
+   - call Vortex with x-oscar-ui-key / VORTEX_SHARED_KEY
+   - pass verified_claim only after successful Manus verification
+   - handle expired token
+   - handle already-used token
+   - handle invalid token
+   - consume the token after successful Vortex session creation
+   - redirect the buyer into the diagnostic session
+
+6. Identify all required environment variables and whether they are present or missing:
+   - MANUS_TOKEN_VERIFY_URL
+   - MANUS_TOKEN_CONSUME_URL
+   - MANUS_API_SECRET
+   - VORTEX_API_BASE_URL
+   - VORTEX_SHARED_KEY
+
+7. Confirm whether Stripe itself is intentionally absent from OSCAR UI and remains owned by Manus checkout.
+
+8. Confirm whether any old public diagnostic start route still bypasses payment:
+   - /oscar/start
+   - /welcome
+   - /start
+   - any direct diagnostic start page
+
+Return only:
+- Verdict: GREEN / AMBER / RED
+- Existing claim bridge: present / partial / absent
+- Route inventory
+- Env readiness
+- Missing pieces before payment
+- Whether implementation is required
+- No files changed confirmation

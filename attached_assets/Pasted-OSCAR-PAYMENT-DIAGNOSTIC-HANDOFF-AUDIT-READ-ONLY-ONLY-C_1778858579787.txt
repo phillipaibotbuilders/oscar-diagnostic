@@ -1,0 +1,108 @@
+OSCAR PAYMENT → DIAGNOSTIC HANDOFF AUDIT — READ-ONLY ONLY
+
+Context:
+Human Heartbeat AI has now stabilised the public Manus front-end journey. The current priority is to verify that the backend handoff between Manus, Stripe checkout, and the OSCAR Diagnostic is safe, payment-gated, and ready for real clients.
+
+Scope:
+Audit the current Replit / OSCAR Diagnostic application only.
+
+Do not edit files.
+Do not run migrations.
+Do not create test payments unless explicitly instructed later.
+Do not change Stripe configuration.
+Do not change environment variables.
+Do not alter routes, middleware, database schema, diagnostic logic, report logic, scoring, classification, email, or access-token behaviour.
+Do not publish or deploy.
+Do not create new architecture.
+Do not make assumptions.
+
+Audit objective:
+Establish the current real state of the payment-to-diagnostic handoff.
+
+Check and report:
+
+1. Public diagnostic access
+- Identify all routes that can start or access the OSCAR Diagnostic.
+- Confirm whether any start route is publicly accessible without payment/session/token validation.
+- Specifically check for routes such as /oscar/start, /start, /diagnostic/start, /oscar/claim, /oscar/setup, or equivalents.
+
+2. Payment/access gating
+- Identify how the app currently determines that a user has paid.
+- Identify whether access is based on Stripe session, webhook, token, database record, founder token, or another mechanism.
+- Confirm whether unpaid users can reach the diagnostic runtime.
+
+3. Stripe integration state
+- Identify any Stripe-related routes, webhook handlers, checkout-session handlers, or payment verification endpoints.
+- Report whether Stripe keys are referenced safely via environment variables.
+- Do not reveal secret values.
+- Confirm whether the implementation expects Stripe Checkout to be created by Manus, Replit, or both.
+
+4. Access token model
+- Identify whether diagnostic access tokens exist.
+- If they exist, report:
+  - table/model name
+  - fields used
+  - expiry behaviour
+  - one-time-use behaviour
+  - link to Stripe session/payment/email if present
+  - whether token consumption is enforced
+- If they do not exist, state that clearly.
+
+5. Post-payment redirect / claim flow
+- Identify the expected route after successful payment.
+- Confirm what the user sees after payment.
+- Confirm whether the route verifies payment before creating or opening a diagnostic session.
+
+6. Founder/admin bypass
+- Identify any founder-start, admin-start, internal-start, test-start, or bypass routes.
+- Confirm whether they are protected.
+- Confirm whether they could be abused by a normal visitor.
+
+7. Report/delivery pathway
+- Identify what happens after a diagnostic is completed.
+- Confirm whether the immediate summary exists.
+- Confirm whether the founder-reviewed full report pathway exists.
+- Confirm whether any delivery timing is hardcoded or merely copy.
+
+8. Security and governance risks
+- List any critical risks, especially:
+  - unpaid diagnostic access
+  - reusable tokens
+  - missing webhook verification
+  - missing payment verification
+  - exposed internal routes
+  - mismatch between Manus checkout and OSCAR runtime
+  - user email/report delivery mismatch
+  - unsupported claims in UI copy
+
+Return format:
+
+A. Executive verdict
+- GREEN / AMBER / RED for payment-to-diagnostic readiness.
+- One sentence explaining why.
+
+B. Current flow map
+- Current observed flow from checkout/payment to diagnostic access.
+
+C. Route inventory
+- Route
+- Purpose
+- Public/protected
+- Payment-gated yes/no/unclear
+- Risk level
+
+D. Stripe/access-token findings
+- What exists
+- What is missing
+- What is unclear
+
+E. Critical blockers before taking payment
+- Must-fix items only.
+
+F. Recommended next implementation step
+- One tightly scoped next step only.
+- Do not implement it yet.
+
+G. Evidence
+- File paths and function/component names inspected.
+- No secrets.

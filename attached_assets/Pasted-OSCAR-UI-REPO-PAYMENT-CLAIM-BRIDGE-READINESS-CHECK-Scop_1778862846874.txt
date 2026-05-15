@@ -1,0 +1,50 @@
+OSCAR UI REPO — PAYMENT CLAIM BRIDGE READINESS CHECK
+
+Scope:
+OSCAR UI repo only.
+Read-only verification first.
+Do not edit files unless explicitly instructed after the report.
+Do not touch Vortex Runtime.
+Do not touch Manus.
+Do not touch Stripe.
+Do not reopen old public start routes.
+Do not change diagnostic content, scoring, prompts, classification logic, report generation, or Stage 0 validation.
+
+Purpose:
+Confirm the OSCAR UI side of the paid diagnostic handoff is aligned with the now-GREEN Vortex Runtime payment access patch.
+
+Verify and report:
+
+1. Confirm whether /oscar/claim exists and is registered in the frontend router.
+2. Confirm whether POST /api/oscar/access/claim exists server-side.
+3. Confirm the claim page reads ?t=<token> from the URL and calls POST /api/oscar/access/claim.
+4. Confirm POST /api/oscar/access/claim:
+   - requires MANUS_TOKEN_VERIFY_URL
+   - requires MANUS_TOKEN_CONSUME_URL
+   - requires MANUS_API_SECRET
+   - requires VORTEX_API_BASE_URL
+   - requires VORTEX_SHARED_KEY
+   - returns 503 if any are missing
+5. Confirm Manus verification happens before any Vortex call.
+6. Confirm invalid, expired, or already-used Manus tokens do not call Vortex.
+7. Confirm the Vortex call now sends:
+   - origin: "WELCOME_GATE"
+   - verified_claim: {
+       claim_id: "<full clean token>",
+       buyer_email: "<email from Manus verify response>"
+     }
+   - product: "OSCAR_DIAGNOSTIC_V1"
+8. Confirm the Vortex call sends X-OSCAR-UI-KEY using VORTEX_SHARED_KEY.
+9. Confirm whether stage_0_context is still being sent.
+10. If stage_0_context is still being sent with null required fields, report it as unnecessary/noisy but not a blocker because Vortex treats it as absent and starts interactive Stage 0.
+11. Confirm Manus consume is called only after Vortex returns a valid conversationId.
+12. Confirm Vortex failure leaves the Manus token unconsumed so the buyer can retry.
+13. Confirm no Stripe SDK, Stripe secret, webhook, or checkout logic exists in OSCAR UI.
+14. Confirm old public start routes remain blocked or inaccessible.
+15. Confirm all five required env vars are present or missing in the current Replit secrets/environment.
+
+Deliver:
+- GREEN / AMBER / RED verdict for OSCAR UI only.
+- Exact blockers before live paid checkout.
+- Whether code changes are needed or only environment configuration.
+- If code change is recommended, specify the smallest safe change and do not implement until instructed.

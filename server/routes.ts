@@ -606,15 +606,6 @@ export async function registerRoutes(
               buyer_email: buyerEmail,
             },
             product:        "OSCAR_DIAGNOSTIC_V1",
-            stage_0_context: {
-              participant_name:        null,
-              organisation_name:       null,
-              industry_description:    null,
-              website_url:             null,
-              diagnostic_trigger:      null,
-              ai_accountability_owner: null,
-              report_email:            buyerEmail || null,
-            },
           }),
         });
         vortexJson = await vortexRes.json();

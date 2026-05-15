@@ -589,6 +589,7 @@ export async function registerRoutes(
 
       // ── Step 3: start Vortex diagnostic session (server-to-server) ──────
       // Token is NOT consumed until this succeeds — buyer can retry on failure.
+      // verified_claim is sent only after Manus returns valid: true (enforced above).
       let vortexRes: Response;
       let vortexJson: any;
       try {
@@ -599,9 +600,21 @@ export async function registerRoutes(
             "X-OSCAR-UI-KEY": VORTEX_KEY,
           },
           body: JSON.stringify({
-            origin:           "PAID_ACTIVATION",
-            payment_status:   "stripe_verified",
-            email:            buyerEmail,
+            origin:         "WELCOME_GATE",
+            verified_claim: {
+              claim_id:    cleanToken,
+              buyer_email: buyerEmail,
+            },
+            product:        "OSCAR_DIAGNOSTIC_V1",
+            stage_0_context: {
+              participant_name:        null,
+              organisation_name:       null,
+              industry_description:    null,
+              website_url:             null,
+              diagnostic_trigger:      null,
+              ai_accountability_owner: null,
+              report_email:            buyerEmail || null,
+            },
           }),
         });
         vortexJson = await vortexRes.json();

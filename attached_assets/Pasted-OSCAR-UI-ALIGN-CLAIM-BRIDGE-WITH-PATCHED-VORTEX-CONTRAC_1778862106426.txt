@@ -1,0 +1,48 @@
+OSCAR UI — ALIGN CLAIM BRIDGE WITH PATCHED VORTEX CONTRACT
+
+Scope:
+OSCAR UI repo only.
+Targeted edit only.
+Do not touch diagnostic scoring, report generation, prompts, classification, runtime logic, Stripe ownership, Manus checkout, old blocked routes, or unrelated UI.
+
+Context:
+Vortex Runtime has been patched. It no longer treats origin alone or payment_status alone as sufficient to classify a session as paid. Vortex now records PAID / MANUS_CLAIM only when the request to POST /api/oscar/diagnostic/start includes a verified_claim object.
+
+Current OSCAR UI claim route appears to call Vortex using:
+- origin: "PAID_ACTIVATION"
+- payment_status: "stripe_verified"
+- email: buyerEmail
+
+This is now contract drift.
+
+Task:
+Update the OSCAR UI POST /api/oscar/access/claim route so that, after successful Manus token verification, the server-to-server call to Vortex POST /api/oscar/diagnostic/start sends the patched Vortex contract.
+
+Required Vortex request body:
+{
+  origin: "WELCOME_GATE",
+  verified_claim: {
+    claim_id: <stable Manus claim reference or clean token if no separate claim id exists>,
+    buyer_email: <buyer email returned by Manus verify>
+  },
+  product: "OSCAR_DIAGNOSTIC_V1"
+}
+
+Also include stage_0_context.report_email if Vortex requires or already accepts Stage 0 report email context.
+
+Rules:
+- Only send verified_claim after Manus returns valid: true.
+- Do not send verified_claim on invalid, expired, already_used, or failed verification.
+- Preserve existing error handling for 404, 409, 410, 502, and 503.
+- Preserve the rule that the Manus token is consumed only after Vortex successfully returns a conversationId.
+- Do not add Stripe logic to OSCAR UI.
+- Do not move Manus token ownership into Vortex.
+- Do not change blocked public routes.
+
+After edit:
+1. Report exact file changed.
+2. Show before/after request body sent to Vortex.
+3. Confirm no Stripe code added.
+4. Confirm no old public start routes reopened.
+5. Run a dry test or code-level verification proving that a valid Manus response would now call Vortex with verified_claim.
+6. Do not publish.

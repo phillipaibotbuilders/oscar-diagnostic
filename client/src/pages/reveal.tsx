@@ -13,6 +13,11 @@ interface DomainFrame {
   brief: string;
 }
 
+// DOMAIN_FRAMES: Hardcoded interpretive framing per canonical domain name.
+// These paragraphs are authored in source code and are NOT supplied by Vortex Runtime.
+// If Vortex returns a domain name that does not match a key here, fallback copy is used.
+// Replacing this with runtime-supplied framing requires a separate scoped task and Founder HDG.
+// Do not edit these paragraphs without explicit Founder instruction.
 const DOMAIN_FRAMES: DomainFrame[] = [
   {
     key: "Executive Accountability",

@@ -154,6 +154,9 @@ function ChangeBlock({ focus }: { focus: ExecutionFocus }) {
   );
 }
 
+// PRICING NOTE: These values are hardcoded fallbacks.
+// Live pricing should be supplied by Vortex Runtime or a runtime-controlled config.
+// Do not change these values without explicit Founder instruction and canonical price confirmation.
 // PricingBlock — shows a specific price when one is provided via URL param,
 // or the range fallback when absent.
 function PricingBlock({ price }: { price: string | null }) {

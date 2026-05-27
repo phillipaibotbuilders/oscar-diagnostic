@@ -1,3 +1,7 @@
+// STUB — Not yet implemented.
+// This route exists as a placeholder only.
+// No content should be added without explicit Founder instruction and scoped task prompt.
+
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";

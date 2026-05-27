@@ -1,3 +1,7 @@
+// SECURITY NOTE: This route is currently unprotected.
+// Founder HDG required before this route is accessible in any live or production environment.
+// Do not remove this note without explicit Founder instruction.
+
 import { useParams } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import type { ConversationEvent } from "@shared/schema";

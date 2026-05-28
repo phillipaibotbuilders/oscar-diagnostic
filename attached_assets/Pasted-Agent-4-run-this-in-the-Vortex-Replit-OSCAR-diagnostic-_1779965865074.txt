@@ -1,0 +1,52 @@
+Agent 4 — run this in the Vortex / Replit OSCAR diagnostic runtime repo.
+
+OSCAR paid-access bridge final proof test.
+
+Purpose:
+Run the minimum controlled pre-launch proof for the OSCAR paid-access bridge from the OSCAR diagnostic runtime side, because this runtime is the claimant that calls the Manus verify/consume endpoints before allowing diagnostic access.
+
+Known architecture:
+- Manus decision-engine owns the token store.
+- Manus exposes:
+  - https://humanheartbeatai.co.uk/api/oscar-tokens/verify
+  - https://humanheartbeatai.co.uk/api/oscar-tokens/consume
+- Vortex/Replit OSCAR runtime holds:
+  - MANUS_TOKEN_VERIFY_URL
+  - MANUS_TOKEN_CONSUME_URL
+  - MANUS_API_SECRET
+- Vortex/Replit must verify and consume a token before diagnostic access is allowed.
+
+Scope:
+Proof-of-life test only.
+No code changes.
+No config changes.
+No secret exposure.
+No endpoint redesign.
+No production launch decision.
+No customer traffic authorisation.
+
+Test sequence:
+1. Confirm a real OSCAR token is issued through the legitimate checkout/payment-token path.
+2. Submit that token through the Vortex/Replit claim bridge.
+3. Confirm verify succeeds before consumption.
+4. Confirm consume succeeds once.
+5. Confirm the same token cannot be reused after consumption.
+6. Capture any mismatch between verify and consume token state.
+
+Special check:
+Investigate the previous inconsistency where a probe token returned not_found on verify but already_consumed on consume. Determine whether this was caused by test-token artefact, table lookup difference, consumed-token storage, token hashing/normalisation mismatch, or endpoint logic divergence.
+
+Output only:
+1. Repo/runtime checked.
+2. Test token source: real checkout token / test-mode checkout token / synthetic token.
+3. Verify result before consume.
+4. Consume result.
+5. Reuse attempt result.
+6. Whether diagnostic access was allowed only after valid verification/consumption: YES / NO / UNCLEAR.
+7. Whether previous inconsistency is explained: YES / NO / PARTIAL.
+8. Any blocker.
+9. Production clearance recommendation: CLEAR / NOT CLEAR / CLEAR WITH CONDITION.
+
+Do not print token values.
+Do not print secrets.
+Do not expose customer/payment data.

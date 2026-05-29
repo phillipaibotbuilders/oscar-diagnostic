@@ -1,0 +1,99 @@
+OSCAR paid-access bridge failure investigation — claim verification only.
+
+Context:
+A real Stripe live checkout completed successfully using discount code FOUND99.
+The Manus confirmation page loaded successfully at:
+
+/oscar/confirmation?payment=success&product=oscar_diagnostic&session_id=cs_...
+
+The confirmation page displayed:
+“Payment received. Your OSCAR Diagnostic is ready to begin.”
+
+Clicking “Continue to OSCAR Diagnostic” opened the Replit OSCAR runtime claim URL:
+
+/oscar/claim?t=<token>
+
+But the OSCAR runtime displayed:
+
+“We could not verify your access at this moment.
+This is a temporary issue. Please wait a few minutes and try your link again.”
+
+Scope:
+Investigate only the paid checkout → token issue → confirmation page → claim URL → verify endpoint path.
+
+Do not refactor.
+Do not redesign the payment flow.
+Do not alter OSCAR diagnostic logic.
+Do not change pricing.
+Do not change copy unless required to expose clearer error logging.
+Do not publish unless explicitly instructed.
+
+Tasks:
+
+1. Locate where the Manus confirmation page builds the “Continue to OSCAR Diagnostic” claim URL.
+   - File path
+   - Function/component name
+   - Exact source of the token used in the `t=` query parameter
+
+2. Confirm whether that exact token is:
+   - created by the Stripe webhook
+   - read from the `oscarAccessTokens` table
+   - derived from session_id
+   - generated client-side
+   - generated server-side on confirmation page load
+   - or coming from another source
+
+3. Confirm whether the token written by the Stripe webhook matches the token placed into the Replit claim URL.
+
+4. Inspect the Stripe webhook success handler for OSCAR Diagnostic.
+   Confirm:
+   - whether it writes to `oscarAccessTokens`
+   - which email it stores
+   - which Stripe session ID it stores
+   - which token value it stores
+   - whether token write may happen after confirmation page renders
+   - whether idempotency/session lookup is handled
+
+5. Inspect the Manus verify endpoint:
+   - exact expected request shape
+   - whether it looks up the same token field
+   - whether it uses the same database/table/environment as the webhook
+   - whether it requires MANUS_API_SECRET
+   - what response it returns for not_found / expired / used / invalid secret
+
+6. Inspect the Replit/Vortex `/oscar/claim` handler:
+   - confirm it sends the token exactly as received
+   - confirm it calls the correct MANUS_TOKEN_VERIFY_URL
+   - confirm it includes the correct MANUS_API_SECRET header/body
+   - confirm whether the verification failure shown in UI corresponds to not_found, invalid_secret, network_error, expired, already_used, or generic catch
+
+7. Add temporary diagnostic logging only if needed:
+   - never log full token publicly
+   - log first 8 / last 6 chars only
+   - log session_id
+   - log whether DB lookup found token
+   - log verify response status/reason
+   - log whether webhook write completed before confirmation claim attempt
+
+8. Report findings in this format:
+
+A. Root cause found / not found
+B. Exact failure point
+C. Evidence
+D. Files inspected
+E. Whether customer payment was successful
+F. Whether token was created
+G. Whether token in claim URL matches stored token
+H. Whether Replit verify call reached Manus
+I. Whether failure is timing, token mismatch, secret/config, DB/environment, or runtime handling
+J. Minimal proposed fix
+K. Risk of fix
+L. Whether a retest requires another live checkout
+
+Authority:
+Investigation only.
+No broad code changes.
+No deployment.
+No runtime expansion.
+No payment redesign.
+Founder Human Decision Gate required before any fix is applied or published.

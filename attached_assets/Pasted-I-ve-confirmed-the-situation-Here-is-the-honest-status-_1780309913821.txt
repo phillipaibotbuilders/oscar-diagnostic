@@ -1,0 +1,34 @@
+I've confirmed the situation. Here is the honest status against the requested format.
+
+OSCAR Production Redeploy & Verification
+No code, secret, Manus, Stripe, or Vortex changes. Prefixes/hosts only.
+
+Blocking reality: I cannot perform the redeploy
+Publishing on Replit is user-initiated — it must be triggered from the Publish button in the main repl. The programmatic deploy path is not available to me (the deploy callback returns "Only the main repl can deploy"). So step 1 (republish) requires you to click Publish. Everything downstream of that is blocked until then.
+
+Current production state (verified just now)
+Deployed, healthy, public: https://oscar-diagnostic.replit.app (autoscale, current build = success).
+Empty-body probe → 400 token_required ⇒ all five vars are present, but (per the latest real-buyer logs) the MANUS_TOKEN_VERIFY_URL value is still the stale malformed one. A successful build is already live — the issue is purely that it was published before the secret corrections, so it holds stale values.
+Key nuance: an autoscale container restart will not fix this — production loads secrets from the publish-time snapshot, so a fresh Publish/redeploy is required to pick up the corrected values.
+Report (A–L)
+A. Production redeployed/restarted: ❌ NO — I cannot trigger publish; awaiting your click on Publish.
+B. Five env vars present in production process: ✅ YES (names only): MANUS_TOKEN_VERIFY_URL, MANUS_TOKEN_CONSUME_URL, MANUS_API_SECRET, VORTEX_API_BASE_URL, VORTEX_SHARED_KEY — but values are stale (pre-fix).
+C. MANUS_TOKEN_VERIFY_URL parses cleanly in production: ❌ NO — latest real claims show local Failed to parse URL (variable name embedded in value). (Not yet re-verifiable post-redeploy.)
+D. MANUS_TOKEN_CONSUME_URL parses cleanly in production: ⏳ Unknown — claim never advances past verify, so consume URL is never exercised.
+E. VORTEX_API_BASE_URL host in production: ⏳ Unknown / unverifiable until redeploy (never reached; host can't be confirmed from logs without a passing verify).
+F. Real buyer token reused: ❌ Not yet — held deliberately. Latest real token prefix 3c30937a is still valid (its attempts failed at local URL parse, never reached Manus, so it was not consumed).
+G. Manus verify result: Not run post-redeploy. (Pre-redeploy real attempts: FAIL, 503, never reached Manus.)
+H. Vortex session start result: Not reached.
+I. Manus consume result: Not reached.
+J. Final browser/user result: Currently still "We could not verify your access… temporary issue" (503) until redeploy.
+K. Was the token consumed: NO — 3c30937a remains valid for the post-redeploy test.
+L. Remaining blocker: Production has not been republished. The corrected secrets are saved globally and proven in dev (conversationId 96); production needs one Publish/redeploy to load them.
+What I need from you
+Click Publish (Republish) in the main repl to redeploy with the corrected secrets.
+Reply once it's live. I'll then immediately:
+probe production to confirm the verify URL now parses (without spending the token),
+run one controlled claim with the still-valid real token 3c30937a,
+and report the full A–L (verify → Vortex start → consume → access, and consumed status).
+The real token 3c30937a is still valid, so no fresh token is needed provided you redeploy and we test within its validity window. If it lapses before then, I'll stop and tell you a fresh token is required rather than work around it.
+
+No redeploy performed (cannot). No token spent. No code/secret/route/scoring/copy/report changes.

@@ -1,0 +1,58 @@
+Agent 4 — OSCAR Paid-Access Bridge Production Verification
+
+Scope:
+Bounded production verification only for the OSCAR paid-access bridge.
+
+Founder HDG is granted for:
+- redeploy/reload production OSCAR UI runtime only so corrected secrets are loaded
+- one controlled production claim verification using a fresh valid paid-access token only
+
+Do not change code.
+Do not modify secrets.
+Do not modify Manus.
+Do not modify Stripe.
+Do not alter diagnostic logic, scoring, copy, routes, pricing, or report display.
+Do not expose full secrets or full tokens.
+Do not generate workaround tokens unless explicitly instructed.
+
+Known current state:
+- Dev runtime has passed full end-to-end:
+  Manus verify → Vortex session start → Manus consume → OSCAR access.
+- Corrected server-side values are now present in dev:
+  MANUS_TOKEN_VERIFY_URL
+  MANUS_TOKEN_CONSUME_URL
+  MANUS_API_SECRET
+  VORTEX_API_BASE_URL
+  VORTEX_SHARED_KEY
+- VORTEX_API_BASE_URL must point to the Vortex Runtime host:
+  https://core-vortex-run-time.replit.app
+- Previous proof token prefix 2c19dc34 is consumed and must not be reused.
+
+Task sequence:
+1. Redeploy/reload the production OSCAR UI runtime so the corrected secrets are loaded.
+2. Confirm production server process has the required five env vars present by name only.
+3. Confirm URL env vars parse cleanly without printing values.
+4. Use one fresh valid claim token only.
+5. Run the production /oscar/claim?t=<token> path once.
+6. Confirm whether the chain reaches:
+   - Manus verify
+   - Vortex session start
+   - Manus consume
+   - OSCAR diagnostic access
+7. Confirm whether the token is consumed after successful access.
+8. Report without printing secrets or full token values.
+
+Required report format:
+
+A. Production redeployed/reloaded: yes/no  
+B. Five env vars present to production server process: yes/no, names only  
+C. URL parse check: pass/fail  
+D. Fresh token used: yes/no, prefix only  
+E. Manus verify result: success/fail and status only  
+F. Vortex session start result: success/fail and status only  
+G. Manus consume result: success/fail and status only  
+H. Claim route result: success/fail  
+I. Browser/user-facing result  
+J. Token consumed: yes/no  
+K. Remaining blocker, if any  
+L. Confirm no code changes, no secret exposure, no route/scoring/copy/report changes

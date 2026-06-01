@@ -1,0 +1,82 @@
+Agent 4 — OSCAR production paid-access bridge post-republish verification.
+
+Context:
+Founder has now republished the OSCAR UI repo after corrected secrets were saved globally.
+
+Prior confirmed state:
+- Dev runtime passed end-to-end.
+- Manus verify succeeded.
+- Vortex session start succeeded.
+- Manus consume succeeded.
+- Proof token was consumed in dev.
+- Production previously failed because it was still running stale pre-fix secrets.
+- Latest real buyer token prefix 3c30937a was not consumed because production failed locally before reaching Manus verify.
+- Production has now been republished and should have loaded the corrected secrets.
+
+Scope:
+Production verification only.
+No code changes.
+No secret changes.
+No Manus changes.
+No Stripe changes.
+No Vortex changes.
+No payment changes.
+No copy changes.
+No diagnostic logic changes.
+No broad testing.
+Do not expose full secrets or full tokens.
+Use token prefixes only.
+
+Task sequence:
+
+1. Confirm production runtime has restarted/redeployed after Founder republish.
+2. Confirm the five required env vars are present to the production server process by name only:
+   - MANUS_TOKEN_VERIFY_URL
+   - MANUS_TOKEN_CONSUME_URL
+   - MANUS_API_SECRET
+   - VORTEX_API_BASE_URL
+   - VORTEX_SHARED_KEY
+
+3. Confirm URL parsing safely, without printing full values:
+   - MANUS_TOKEN_VERIFY_URL parses cleanly
+   - MANUS_TOKEN_CONSUME_URL parses cleanly
+   - VORTEX_API_BASE_URL parses cleanly and points to the Vortex Runtime host, not the OSCAR UI host
+
+4. Run one controlled production claim test using the still-valid real buyer token prefix 3c30937a only if the full token is available in the existing logs/request context.
+   - Do not print the full token.
+   - Do not generate a new token.
+   - Do not run a fresh payment.
+   - If the token is unavailable, expired, or already consumed, stop and report that.
+
+5. Confirm the production chain:
+   A. Production redeployed/restarted: yes/no
+   B. Five env vars present: yes/no, names only
+   C. MANUS_TOKEN_VERIFY_URL parses cleanly: yes/no
+   D. MANUS_TOKEN_CONSUME_URL parses cleanly: yes/no
+   E. VORTEX_API_BASE_URL host: host only
+   F. Real buyer token reused: yes/no, prefix only
+   G. Manus verify result: success/fail/status
+   H. Vortex session start result: success/fail/status/conversationId if created
+   I. Manus consume result: success/fail/status
+   J. Final browser/user result
+   K. Was the token consumed: yes/no
+   L. Remaining blocker, if any
+
+6. If the full chain succeeds:
+   - Confirm production paid-access bridge is verified for this controlled test only.
+   - Do not declare launch-ready.
+   - Do not declare OSCAR fully live.
+   - State that wider launch remains a Founder HDG decision.
+
+7. If the chain fails:
+   - Identify the exact failing leg only.
+   - Do not fix anything.
+   - Do not broaden the investigation unless Founder asks.
+
+Security:
+Never print full tokens, MANUS_API_SECRET, VORTEX_SHARED_KEY, OSCAR_UI_SHARED_KEY, or any secret value.
+
+Output only the A–L report plus one short conclusion.
+
+Non-authority:
+This is verification only. No launch approval, no implementation expansion, no canon mutation, no customer-traffic authorisation, and no Founder HDG bypass.

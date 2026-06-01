@@ -1,0 +1,1 @@
+- [OSCAR paid-access bridge config](oscar-paid-access-bridge.md) — claim bridge config-failure signatures: 503 malformed/missing secret, 502 "<!DOCTYPE" = VORTEX_API_BASE_URL points at SPA not Vortex Runtime.

@@ -1,0 +1,49 @@
+Agent 4 — OSCAR production paid-access bridge redeploy and verification.
+
+Scope:
+OSCAR UI Repo only.
+Configuration/deployment verification only.
+No code changes.
+No secret value changes.
+No Manus changes.
+No Stripe changes.
+No Vortex Runtime code changes.
+No diagnostic logic changes.
+No copy, route, scoring, report, or pricing changes.
+Do not expose full secrets or full tokens.
+
+Context:
+Dev runtime has passed the full OSCAR paid-access bridge:
+Manus verify → Vortex session start → Manus consume → OSCAR access granted.
+
+Production buyer still failed with:
+access_token.verify_unavailable / HTTP 503.
+
+Production logs show the deployed runtime is still using the stale malformed MANUS_TOKEN_VERIFY_URL value where the variable name is embedded before the URL.
+
+The corrected secrets are now present in the Replit secret store, but production has not yet loaded them.
+
+Founder instruction:
+Republish/redeploy the OSCAR UI production runtime only so the deployed process loads the corrected environment variables.
+
+After redeploy, run one controlled verification using the latest real buyer claim token/link if still valid.
+
+Required report:
+
+A. Production redeployed/restarted: yes/no
+B. Five required env vars present in production process: yes/no, names only
+C. MANUS_TOKEN_VERIFY_URL parses cleanly in production: yes/no, do not print value
+D. MANUS_TOKEN_CONSUME_URL parses cleanly in production: yes/no, do not print value
+E. VORTEX_API_BASE_URL host in production: host only, no secret values
+F. Real buyer token reused: yes/no, token prefix only
+G. Manus verify result: success/fail/status
+H. Vortex session start result: success/fail/status/conversationId if returned
+I. Manus consume result: success/fail/status
+J. Final browser/user result after Continue to OSCAR Diagnostic
+K. Was the token consumed: yes/no
+L. Remaining blocker, if any
+
+Important:
+If production fails before Manus verify, report exact local error.
+If production reaches Manus verify but fails at Vortex session start, stop and report — do not inspect or modify the Vortex Runtime repo unless separately instructed.
+If token is expired or already consumed, stop and report that a fresh paid/test token is required.

@@ -1,0 +1,66 @@
+OSCAR paid-access bridge — configuration correction and verification.
+
+Scope:
+This is a bounded configuration repair and verification task for the OSCAR Replit runtime only.
+
+Do not change code unless you discover a direct code/config mismatch that must be reported first.
+Do not change Manus, Stripe, website copy, payment flow, emails, database schema, or OSCAR diagnostic logic.
+Do not expose or print full secret values or full tokens.
+Do not consume the token until after the corrected runtime has been restarted/redeployed and the claim flow is being tested intentionally.
+
+Known finding:
+The latest inspection found that "MANUS_TOKEN_VERIFY_URL" is malformed. Its stored value appears to include the literal variable name/label before the URL, causing Node fetch to fail locally with “Failed to parse URL”.
+
+Required action:
+
+1. Check the Replit server-side secret/environment values for:
+   
+   - "MANUS_TOKEN_VERIFY_URL"
+   - "MANUS_TOKEN_CONSUME_URL"
+   - "MANUS_API_SECRET"
+   - "VORTEX_API_BASE_URL"
+   - "VORTEX_SHARED_KEY"
+
+2. Correct any values that contain:
+   
+   - the variable name inside the value
+   - labels
+   - quotes
+   - leading/trailing spaces
+   - malformed URL text
+
+3. "MANUS_TOKEN_VERIFY_URL" must be the URL only, in this shape:
+   "https://<manus-domain>/api/oscar-tokens/verify"
+
+4. "MANUS_TOKEN_CONSUME_URL" must be the URL only, in this shape:
+   "https://<manus-domain>/api/oscar-tokens/consume"
+
+5. Restart the development runtime after correction.
+
+6. Confirm the runtime has loaded the corrected values without printing secrets. Safe confirmation format only:
+   
+   - present/missing
+   - URL parses yes/no
+   - hostname/path only if needed
+   - secret length/prefix only if necessary, never full value
+
+7. Re-run the still-valid OSCAR claim URL/token once, only after the runtime restart, and report whether the flow reaches:
+   
+   - Manus verify
+   - Vortex diagnostic session start
+   - Manus consume
+   - OSCAR runtime access
+
+8. If successful, redeploy production so the deployed runtime reads the corrected secrets, then run one final production claim verification.
+
+Required output:
+
+- What was wrong
+- Which env vars were corrected
+- Whether dev runtime passed
+- Whether production was redeployed
+- Whether production claim succeeded
+- Whether token was consumed
+- Any remaining blocker
+
+No broader recommendations. No governance expansion. No unrelated code changes.

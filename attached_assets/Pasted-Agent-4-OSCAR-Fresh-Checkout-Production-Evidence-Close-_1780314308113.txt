@@ -1,0 +1,52 @@
+Agent 4 — OSCAR Fresh Checkout Production Evidence Close-Out.
+
+Scope:
+Read-only close-out only.
+Do not run another claim.
+Do not spend another token.
+Do not create a new token.
+Do not change code, secrets, Stripe, Manus, Vortex, routes, copy, scoring, or reports.
+Do not declare wider launch readiness.
+This is evidence filing only.
+
+Context:
+Founder has completed a fresh discounted production checkout after the production republish. Browser evidence shows:
+1. Stripe checkout completed successfully.
+2. Human Heartbeat AI payment confirmation page loaded.
+3. Confirmation page showed “Continue to OSCAR Diagnostic”.
+4. Clicking through opened the OSCAR runtime at oscar-diagnostic.replit.app.
+5. OSCAR diagnostic chat loaded successfully with the opening message:
+   “Welcome to the Oscar Diagnostic. I am Oscar, your AI governance diagnostic director... Are you ready to begin?”
+
+Please inspect production logs for the fresh checkout attempt only and produce a final factual report.
+
+Required output:
+
+OSCAR Fresh Checkout Production Verification — Final Close-Out
+
+A. Fresh checkout completed: YES/NO
+B. Confirmation page loaded: YES/NO
+C. Continue button reached OSCAR claim route: YES/NO/UNKNOWN
+D. Manus verify result: success/failure/unknown
+E. Vortex session start result: success/failure/unknown
+F. ConversationId created: number only if visible
+G. Manus consume result: success/failure/unknown
+H. Browser/user result: diagnostic runtime opened / failed
+I. Token consumed: YES/NO/UNKNOWN
+J. Any errors in logs: list only if present
+K. Remaining blocker for paid-access bridge: none / specify
+L. What this verifies
+M. What this still does NOT verify
+N. Evidence suitable for filing
+
+Constraints:
+- Prefixes only for tokens.
+- No full tokens.
+- No secrets.
+- No customer/payment card details.
+- No new claims.
+- No changes.
+- No launch declaration.
+
+Final line must state:
+“Fresh checkout path verified as production-working for this controlled test only. Wider launch remains Founder Human Decision Gate.”

@@ -1,0 +1,62 @@
+Agent 4 — OSCAR production claim failure inspection.
+
+Scope:
+Inspection only first.
+Do not change code.
+Do not change secrets unless explicitly instructed after reporting.
+Do not print full secrets.
+Do not print the full token.
+Do not consume or retry the token unless specifically instructed.
+Use token prefix/suffix only if needed.
+
+Context:
+A new real discounted OSCAR checkout completed successfully.
+Stripe payment succeeded.
+Manus confirmation page loaded and displayed:
+“Payment received. Your OSCAR Diagnostic is ready to begin.”
+Clicking “Continue to OSCAR Diagnostic” opened the production OSCAR runtime at oscar-diagnostic.replit.app and showed:
+
+“We could not verify your access at this moment.
+This is a temporary issue. Please wait a few minutes and try your link again.”
+
+Dev runtime previously passed end-to-end after correcting:
+MANUS_TOKEN_VERIFY_URL
+MANUS_TOKEN_CONSUME_URL
+VORTEX_API_BASE_URL
+MANUS_API_SECRET
+VORTEX_SHARED_KEY
+
+Task:
+Inspect the deployed production OSCAR runtime logs and environment loading for this latest claim attempt.
+
+Report:
+
+A. Did the production runtime receive the claim request?
+B. Was the token query parameter `t` present?
+C. Did production read MANUS_TOKEN_VERIFY_URL from the server process?
+D. Did MANUS_TOKEN_VERIFY_URL parse correctly in production?
+E. Did production attempt to call Manus verify?
+F. What was the Manus verify result: success / 401 / network error / parse error / not_found / expired / already_used / other?
+G. Did production read MANUS_API_SECRET from the server process?
+H. Did production read MANUS_TOKEN_CONSUME_URL, VORTEX_API_BASE_URL, and VORTEX_SHARED_KEY from the server process?
+I. Was Vortex session start reached?
+J. Was Manus consume reached?
+K. Was the token consumed or does it remain valid?
+L. Exact remaining blocker.
+
+Also compare dev/runtime secret availability against deployed production secret availability by name only.
+
+Output format:
+1. Production failure reason
+2. Whether this is stale deployment, missing env var, malformed env var, wrong secret scope, token issue, or code issue
+3. Whether a production redeploy/restart is required
+4. Whether the same claim link can safely be retried
+5. Next single action
+
+Boundaries:
+No code changes.
+No broad refactor.
+No new checkout.
+No new token generation.
+No launch declaration.
+No full secret or token exposure.

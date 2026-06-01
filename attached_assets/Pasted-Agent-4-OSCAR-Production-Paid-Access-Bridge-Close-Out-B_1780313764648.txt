@@ -1,0 +1,73 @@
+Agent 4 — OSCAR Production Paid-Access Bridge Close-Out + Buyer Recovery Position
+
+Scope:
+Read-only close-out and recovery-position report only.
+No code changes.
+No secret changes.
+No Manus changes.
+No Stripe changes.
+No new token generation unless explicitly authorised later.
+No launch declaration.
+No customer communication sent.
+No full secrets or full tokens printed.
+
+Context:
+Production paid-access bridge has now passed one controlled end-to-end test after republish.
+
+Known verified result:
+- Token prefix: 3c30937a
+- Production conversationId created: 97
+- Manus verify: success
+- Vortex session start: success
+- Manus consume: success
+- Re-submit returned already_used / 409
+- paid access granted into the OSCAR diagnostic runtime
+- The original real buyer token is now consumed and cannot be reused.
+
+Task:
+Produce a close-out report covering:
+
+1. Production bridge status
+- Confirm whether the bridge is verified working for the controlled production test.
+- Confirm whether this proves the configuration path is now correct.
+- Confirm whether this does or does not equal full launch readiness.
+
+2. Buyer access position
+- Confirm what happens if the original consumed token/link is clicked again.
+- Confirm whether conversationId 97 is the live diagnostic session created from that buyer token.
+- Confirm whether the buyer can be routed to continue conversationId 97, if technically supported.
+- Confirm whether a fresh token/access link would require a separate authorised support/recovery action.
+
+3. Evidence to preserve
+List the exact evidence points that should be recorded:
+- production republish time
+- token prefix only
+- conversationId
+- verify success
+- Vortex start success
+- consume confirmation
+- already_used confirmation
+- any relevant logs without exposing secrets or full tokens.
+
+4. Remaining launch checks
+List only the remaining checks required before Founder could consider launch readiness, including:
+- fresh purchase test from checkout through receipt, confirmation page, Continue to OSCAR Diagnostic, diagnostic start
+- confirmation that customer-facing already-used / expired / failed states are acceptable
+- confirmation that Stripe receipt is delivered
+- confirmation that no raw token is emailed
+- confirmation that support/recovery position is defined for failed handoffs or consumed links.
+
+5. Current recommendation
+Give one recommended next operational step only.
+
+Output format:
+A. Bridge status
+B. Buyer access position
+C. Evidence to file
+D. Remaining launch checks
+E. One recommended next step
+F. Non-effect confirmation
+
+Do not run a new claim.
+Do not spend another token.
+Do not declare launch readiness.

@@ -1,0 +1,65 @@
+Agent 4 — OSCAR Production Launch Readiness Evidence Pack.
+
+Purpose:
+Create a read-only launch-readiness evidence pack from the already completed OSCAR paid-access production verification.
+
+Do not run any claim.
+Do not create, spend, inspect, consume, or re-submit any token.
+Do not alter code, secrets, routes, copy, Stripe, Manus, Vortex, deployment, reports, scoring, or UX.
+Do not declare launch approved.
+Do not treat technical verification as Founder HDG.
+
+Use only existing logs, browser evidence, and prior verified findings.
+
+Output structure:
+
+1. Technical bridge status
+- State whether the paid-access bridge is technically verified.
+- Include the proven path:
+  Stripe checkout → confirmation page → Continue to OSCAR Diagnostic → OSCAR claim route → Manus verify → Vortex Runtime session start → Manus consume → live diagnostic chat.
+- Include evidence using prefixes/status/hosts/timestamps only.
+- Do not include full tokens, secrets, payment-card details, or sensitive values.
+
+2. Evidence summary
+Include:
+- Fresh checkout token prefix only
+- conversationId
+- Manus verify result
+- Vortex Runtime start result
+- claim route status
+- live session evidence
+- any errors observed
+
+3. What remains unverified
+Include:
+- Stripe receipt delivery
+- no raw token exposure in email/receipt
+- customer-facing failure-state UX sign-off
+- support/recovery process
+- concurrency/repeatability
+- Founder HDG launch approval
+
+4. Buyer recovery position
+Explain:
+- consumed token behaviour
+- whether conversationId 98 is resumable
+- why direct recovery routing is a deliberate support action
+- whether a fresh link may be needed in some cases
+
+5. Launch readiness classification
+Use this exact classification unless contradicted by evidence:
+TECHNICALLY VERIFIED — NOT YET LAUNCH-APPROVED
+
+Explain why this is not blocked, but also not yet launch-approved.
+
+6. Founder HDG checklist
+Produce a concise checklist of the remaining decisions Phil must make before public launch.
+
+7. Non-effect confirmation
+Confirm:
+- no claim run
+- no token spent
+- no token created
+- no token consumed
+- no code/secret/Manus/Stripe/Vortex/route/copy/deployment changes
+- no launch declaration

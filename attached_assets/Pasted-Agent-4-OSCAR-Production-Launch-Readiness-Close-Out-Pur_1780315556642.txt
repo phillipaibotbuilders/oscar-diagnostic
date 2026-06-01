@@ -1,0 +1,78 @@
+Agent 4 — OSCAR Production Launch Readiness Close-Out.
+
+Purpose:
+Create a final, evidence-based launch decision pack for Founder HDG.
+
+Use only evidence already gathered in this thread/session.
+Do not run any new claim.
+Do not spend, inspect, re-submit, create, or consume any token.
+Do not make code, secret, Manus, Stripe, Vortex, route, copy, deployment, UX, or report changes.
+Do not declare OSCAR launched.
+Do not treat technical verification as Founder HDG approval.
+
+Scope:
+OSCAR paid-access production bridge only.
+
+Known evidence:
+- Fresh checkout production test succeeded.
+- Token prefix 8764cdf6 only.
+- conversationId 98 created.
+- Manus verify succeeded for oscar_diagnostic.
+- Vortex Runtime start succeeded on core-vortex-run-time.replit.app.
+- Claim route returned 200 with conversationId 98.
+- Live diagnostic chat opened and first Oscar message rendered.
+- No errors logged for that attempt.
+- Prior controlled token test: prefix 3c30937a, conversationId 97, later re-submit returned already_used.
+- Original blocker was stale malformed production MANUS_TOKEN_VERIFY_URL, resolved after republish.
+
+Output exactly in this structure:
+
+1. Final technical status
+- State whether the bridge is technically verified.
+- State what path is proven.
+- State the exact evidence supporting it.
+
+2. Launch readiness classification
+Use one of:
+- BLOCKED
+- TECHNICALLY VERIFIED — NOT YET LAUNCH-APPROVED
+- LAUNCH-READY SUBJECT TO FOUNDER HDG
+Explain why.
+
+3. Remaining HDG gates
+List only gates still outstanding before public launch, including:
+- Stripe receipt delivery
+- no raw token exposure in buyer email/receipt
+- customer-facing failure-state UX
+- support/recovery process
+- concurrency/repeatability decision
+- refund/dispute handling
+- explicit Founder HDG launch scope
+
+4. Customer recovery rule
+Define the safe position for:
+- consumed link
+- expired link
+- failed handoff
+- routing to an existing conversationId
+- issuing a fresh link
+Make clear which actions require explicit Founder/support authorisation.
+
+5. Evidence suitable for filing
+Use prefixes, hosts, timestamps, status codes, and conversationIds only.
+Do not include full tokens, secrets, payment-card details, or private customer data.
+
+6. What must not be inferred
+Include:
+- not full launch approval
+- not proof of volume handling
+- not proof of email/receipt safety
+- not approval to change copy or UX
+- not permission to bypass Founder HDG
+
+7. Recommended Founder decision
+Give one recommended HDG decision statement Phil can either approve, amend, or reject.
+Keep it narrow and scope-bound.
+
+Final line:
+“No further technical bridge testing recommended unless a fresh defect, fresh checkout failure, or Founder-authorised volume test requires it.”

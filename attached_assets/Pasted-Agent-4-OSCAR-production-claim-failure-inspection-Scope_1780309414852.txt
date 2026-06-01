@@ -1,0 +1,65 @@
+Agent 4 — OSCAR production claim failure inspection.
+
+Scope:
+OSCAR UI / Replit claimant repo only.
+
+Context:
+A real discounted OSCAR checkout has just completed successfully.
+Manus confirmation page loaded and displayed “Payment received” and the “Continue to OSCAR Diagnostic” button.
+Clicking the button reached oscar-diagnostic.replit.app but displayed:
+
+“We could not verify your access at this moment.
+This is a temporary issue. Please wait a few minutes and try your link again.”
+
+Important:
+Earlier dev-runtime proof passed end-to-end after correcting:
+- MANUS_TOKEN_VERIFY_URL
+- MANUS_TOKEN_CONSUME_URL
+- VORTEX_API_BASE_URL
+
+The proof token was consumed successfully and produced conversationId 96.
+However, the real browser claim has now failed.
+
+Task:
+Inspect production/deployed OSCAR UI claim logs for the latest real checkout attempt only.
+
+Do not change code.
+Do not change secrets.
+Do not redeploy unless explicitly instructed later.
+Do not print full tokens or secrets.
+Use token prefix only if needed.
+
+Report:
+
+A. Is the browser claim hitting the deployed production runtime or the dev runtime?
+B. Did the production runtime read these five env vars:
+   - MANUS_TOKEN_VERIFY_URL
+   - MANUS_TOKEN_CONSUME_URL
+   - MANUS_API_SECRET
+   - VORTEX_API_BASE_URL
+   - VORTEX_SHARED_KEY
+   Names only, no values.
+C. For the latest real token claim, did the server reach Manus verify?
+D. Manus verify result:
+   - success
+   - fail
+   - HTTP status / reason only
+E. If verify succeeded, did the server call Vortex Runtime /api/oscar/diagnostic/start?
+F. Vortex start result:
+   - success/fail
+   - HTTP status / error type only
+G. If Vortex start succeeded, did Manus consume run?
+H. Consume result:
+   - success/fail/not reached
+I. Did the claim route return:
+   - verify_unavailable
+   - invalid/expired/already_used
+   - diagnostic.start_failed
+   - success
+   - other
+J. Exact remaining blocker.
+
+Also confirm whether production needs a redeploy/restart to load the corrected secrets.
+
+Inspection only.
+No fixes yet.

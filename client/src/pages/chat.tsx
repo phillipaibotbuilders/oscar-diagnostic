@@ -221,7 +221,7 @@ export default function Chat() {
   const handleEndSession = async () => {
     storeTranscript(messages, id);
     try {
-      await vortexFetch("POST", `/api/conversations/${id}/complete`);
+      await vortexFetch("POST", `/api/oscar/diagnostic/${id}/complete`);
     } catch (err) {
       console.warn("[VORTEX] complete endpoint error (non-blocking):", err);
     }

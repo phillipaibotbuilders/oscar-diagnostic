@@ -1,0 +1,79 @@
+Agent 4 — OSCAR UI completion endpoint inspection and bounded correction.
+
+Scope:
+OSCAR UI repo only.
+Do not modify Vortex Runtime.
+Do not modify Manus, Stripe, tokens, secrets, payment flow, diagnostic scoring, report content, prompt logic, CTA wording, pricing, or routes unrelated to diagnostic completion.
+
+Context:
+Vortex Runtime inspection found that the real OSCAR completion/report-generation route is:
+
+POST /api/oscar/diagnostic/:conversationId/complete
+
+But production logs show the OSCAR UI calling:
+
+POST /api/conversations/:id/complete
+
+That route is not registered in Vortex. It appears to return a false 200 via SPA/catch-all behaviour and does not trigger scoring/report generation. This results in no report row being created and later report retrieval returning 404.
+
+Task 1 — Read-only confirmation:
+Find the OSCAR UI source code responsible for firing the diagnostic completion request when the OSCAR diagnostic reaches the end.
+
+Report:
+1. File path(s) inspected.
+2. Function/component name responsible.
+3. Exact endpoint currently called.
+4. Exact HTTP method.
+5. Exact request payload/body, if any.
+6. Whether the current endpoint is:
+   - /api/conversations/:id/complete
+   - /api/oscar/diagnostic/:id/complete
+   - something else
+7. Whether the UI treats any HTTP 200 response as completion success without validating that a report was generated.
+
+Stop and report before making any change.
+
+Task 2 — Bounded correction, only if Task 1 confirms the wrong endpoint:
+Change only the completion request endpoint from:
+
+/api/conversations/:id/complete
+
+to:
+
+/api/oscar/diagnostic/:id/complete
+
+Use the existing conversationId value.
+Preserve the existing request method and payload unless the Vortex contract requires otherwise.
+Do not change diagnostic flow, chat rendering, scoring, report rendering, retry UX, or any unrelated API calls.
+
+After change, report:
+- File changed
+- Exact before
+- Exact after
+- Why this change is bounded
+- Confirmation no unrelated logic changed
+
+Task 3 — Local/dev verification:
+Run the smallest safe verification available that confirms the UI now calls the corrected endpoint.
+Do not create or consume paid tokens.
+Do not run live payment flow.
+Do not deploy.
+Do not mutate production sessions.
+
+Report:
+- Whether the code now points to /api/oscar/diagnostic/:conversationId/complete
+- Whether any tests/build checks pass
+- Whether any new errors appear
+
+Task 4 — Stop:
+Do not deploy or publish without explicit Founder HDG instruction.
+
+Required final output:
+A. Root cause confirmed: yes/no
+B. Endpoint before
+C. Endpoint after
+D. Files changed
+E. Verification result
+F. Any remaining blocker
+G. Confirmation no deployment occurred
+H. Confirmation no Vortex/Manus/Stripe/secrets/payment/scoring/report-content changes occurred

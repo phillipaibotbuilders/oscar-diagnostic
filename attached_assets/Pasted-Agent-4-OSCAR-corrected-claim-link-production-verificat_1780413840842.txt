@@ -1,0 +1,88 @@
+Agent 4 — OSCAR corrected claim-link production verification.
+
+Scope:
+OSCAR UI repo / production runtime verification only.
+
+Context:
+A fresh checkout previously generated a post-payment claim link on the wrong domain:
+
+humanheartbeatai.co.uk/oscar/claim?t=<TOKEN>
+
+That produced a 404 because /oscar/claim is served by the OSCAR UI runtime, not the Human Heartbeat AI website.
+
+Manus has now applied and published the fix:
+
+File changed on Manus side:
+server/_core/env.ts
+
+Before:
+process.env.OSCAR_UI_DOMAIN ?? "https://humanheartbeatai.co.uk"
+
+After:
+process.env.OSCAR_UI_DOMAIN ?? "https://oscar-diagnostic.replit.app"
+
+Expected corrected claim URL shape:
+https://oscar-diagnostic.replit.app/oscar/claim?t=<TOKEN>
+
+Path and query parameter must remain:
+- path: /oscar/claim
+- token parameter: t
+- no change to token format
+
+Task:
+Verify whether the corrected post-payment handoff now works against the OSCAR UI production runtime.
+
+Use the latest buyer token from the failed wrong-domain link only if it is still valid and unconsumed.
+Do not print the full token.
+Use prefix only in reporting.
+
+Allowed:
+- Read production logs.
+- Use the corrected OSCAR UI claim URL shape.
+- Run one controlled claim attempt if the token is still valid.
+- Confirm whether /oscar/claim reaches the OSCAR UI claim page.
+- Confirm whether /api/oscar/access/claim executes.
+- Confirm whether Manus verify succeeds.
+- Confirm whether Vortex Runtime session start succeeds.
+- Confirm whether Manus consume succeeds.
+- Confirm whether the buyer is routed into the live diagnostic chat.
+
+Not allowed:
+- No code changes.
+- No secret changes.
+- No Manus changes.
+- No Stripe changes.
+- No token generation.
+- No token reissue.
+- No payment changes.
+- No pricing/copy/UX changes.
+- No route changes.
+- No scoring/report logic changes.
+- Do not expose full token values or secrets.
+- Do not run more than one claim attempt unless explicitly authorised.
+
+Important:
+If the token is already expired, already consumed, missing, or invalid, stop and report that. Do not invent a workaround.
+If the corrected URL works and consumes the token, report that clearly because the token cannot be reused.
+
+Required output:
+
+A. Corrected claim URL shape confirmed: yes/no  
+B. /oscar/claim served by OSCAR UI production runtime: yes/no  
+C. Token used: prefix only  
+D. Manus verify result: success/fail/not reached  
+E. Vortex Runtime session start result: success/fail/not reached  
+F. ConversationId created, if any  
+G. Manus consume result: success/fail/not reached  
+H. Browser/user result  
+I. Any production errors observed  
+J. Was the token consumed: yes/no/unknown  
+K. Remaining blocker, if any  
+L. Final classification, choose one only:
+   - LINK FIX VERIFIED — ACCESS GRANTED
+   - LINK FIX DEPLOYED — TOKEN INVALID/EXPIRED/CONSUMED
+   - LINK FIX NOT VERIFIED
+   - STILL FAILING — NEW BLOCKER
+
+Non-effect confirmation:
+Confirm no code, secret, Manus, Stripe, payment, pricing, copy, route, UX, scoring, report, or deployment changes were made.

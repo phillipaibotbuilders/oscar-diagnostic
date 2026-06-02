@@ -4,12 +4,12 @@ import { useConversation, useSendMessage } from "@/hooks/use-chat";
 import { ChatMessage } from "@/components/chat-message";
 import { TypingIndicator } from "@/components/ui/typing-indicator";
 import { Button } from "@/components/ui/button";
-import { Send, LogOut, ChevronDown, ChevronUp, Bot, User } from "lucide-react";
+import { Send, LogOut, ChevronDown, ChevronUp, Bot, User, RotateCcw } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { setActiveSessionId, clearActiveSession } from "@/lib/session";
 import { storeTranscript } from "@/lib/transcript-store";
 import { getDebugState, subscribeDebug } from "@/lib/debug-store";
-import { vortexFetch, getVortexBaseUrl } from "@/lib/vortex";
+import { vortexFetch, getVortexBaseUrl, OSCAR_NO_RESPONSE_MESSAGE } from "@/lib/vortex";
 import { logEvent } from "@/lib/telemetry";
 import { cn } from "@/lib/utils";
 
@@ -123,6 +123,7 @@ export default function Chat() {
   const sendMessage = useSendMessage();
   const [pendingUserMessage, setPendingUserMessage] = useState<string | null>(null);
   const [streamingContent, setStreamingContent] = useState<string>("");
+  const [lastAttempt, setLastAttempt] = useState<string | null>(null);
 
   const messages = conversation?.messages || [];
 
@@ -171,20 +172,12 @@ export default function Chat() {
     }
   }, [error]);
 
-  const handleSubmit = (e?: React.FormEvent) => {
-    e?.preventDefault();
-    const userMsg = inputValue.trim();
-    if (!userMsg || sendMessage.isPending) return;
-
-    const timeSpent = questionStartTime.current ? Date.now() - questionStartTime.current : undefined;
-    logEvent(id, "question_answered", {
-      questionId: currentQuestionId ?? undefined,
-      timeSpentMs: timeSpent,
-    });
-
+  // Sends a message to Vortex. Shared by first-attempt submit and retry so a
+  // failed send (empty/stalled stream) can be re-issued with the same content.
+  const dispatchSend = (userMsg: string) => {
     setPendingUserMessage(userMsg);
+    setLastAttempt(userMsg);
     setStreamingContent("");
-    setInputValue("");
 
     sendMessage.mutate(
       {
@@ -201,6 +194,28 @@ export default function Chat() {
         },
       }
     );
+  };
+
+  const handleSubmit = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const userMsg = inputValue.trim();
+    if (!userMsg || sendMessage.isPending) return;
+
+    const timeSpent = questionStartTime.current ? Date.now() - questionStartTime.current : undefined;
+    logEvent(id, "question_answered", {
+      questionId: currentQuestionId ?? undefined,
+      timeSpentMs: timeSpent,
+    });
+
+    setInputValue("");
+    dispatchSend(userMsg);
+  };
+
+  // Re-send the last attempted message after a no-response/stall failure.
+  const handleRetry = () => {
+    if (lastAttempt && !sendMessage.isPending) {
+      dispatchSend(lastAttempt);
+    }
   };
 
   const handleEndSession = async () => {
@@ -326,9 +341,32 @@ export default function Chat() {
           </AnimatePresence>
 
           {sendMessage.isError && (
-            <div className="mx-auto max-w-3xl mb-4 p-3 bg-red-50 border border-red-200 rounded-lg" data-testid="send-error-banner">
-              <p className="text-xs font-mono text-red-600 break-all">Send failed: {sendMessage.error?.message}</p>
-            </div>
+            sendMessage.error?.message === OSCAR_NO_RESPONSE_MESSAGE ? (
+              <div
+                className="mx-auto max-w-3xl mb-4 p-4 bg-muted/60 border border-border rounded-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                data-testid="no-response-banner"
+              >
+                <p className="text-sm text-muted-foreground">
+                  Oscar didn’t respond just then. Tap retry to resend your last answer.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleRetry}
+                  disabled={!lastAttempt || sendMessage.isPending}
+                  className="shrink-0 gap-2"
+                  data-testid="button-retry-send"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  Retry
+                </Button>
+              </div>
+            ) : (
+              <div className="mx-auto max-w-3xl mb-4 p-3 bg-red-50 border border-red-200 rounded-lg" data-testid="send-error-banner">
+                <p className="text-xs font-mono text-red-600 break-all">Send failed: {sendMessage.error?.message}</p>
+              </div>
+            )
           )}
 
           {/* Assistant response area — acknowledgement → streaming → done */}

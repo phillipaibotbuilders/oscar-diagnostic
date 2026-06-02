@@ -65,6 +65,14 @@ export async function vortexFetch(
   return { status: res.status, bodyText, json };
 }
 
+// Aborts the stream if no data arrives within this window. Protects against a
+// Vortex response that opens a 200 event-stream but then hangs without sending
+// or closing it, which would otherwise leave the send pending indefinitely.
+const STREAM_IDLE_TIMEOUT_MS = 45000;
+// User-facing message used when Oscar produces no reply (empty stream) or the
+// stream stalls. chat.tsx detects this prefix to show a graceful retry state.
+export const OSCAR_NO_RESPONSE_MESSAGE = "Oscar didn't respond. Please try again.";
+
 export async function vortexFetchSSE(
   method: string,
   path: string,
@@ -75,14 +83,38 @@ export async function vortexFetchSSE(
 
   console.log(`[VORTEX-SSE] ${method} ${url}`);
 
+  const controller = new AbortController();
+  let timedOut = false;
+  let idleTimer: ReturnType<typeof setTimeout> | null = null;
+  const armIdleTimer = () => {
+    if (idleTimer) clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, STREAM_IDLE_TIMEOUT_MS);
+  };
+  const clearIdleTimer = () => {
+    if (idleTimer) {
+      clearTimeout(idleTimer);
+      idleTimer = null;
+    }
+  };
+
   let res: Response;
   try {
+    armIdleTimer();
     res = await fetch(url, {
       method,
       headers: getVortexHeaders(),
+      signal: controller.signal,
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
   } catch (fetchErr: any) {
+    clearIdleTimer();
+    if (timedOut) {
+      console.error(`[VORTEX-SSE] ${method} ${url} => idle timeout before response`);
+      throw new Error(OSCAR_NO_RESPONSE_MESSAGE);
+    }
     const errMsg =
       fetchErr instanceof TypeError && fetchErr.message.includes("Failed to fetch")
         ? `CORS/Network error reaching Vortex: ${fetchErr.message}`
@@ -92,6 +124,7 @@ export async function vortexFetchSSE(
   }
 
   if (!res.ok) {
+    clearIdleTimer();
     const bodyText = await res.text().catch(() => "");
     guardHtmlResponse(bodyText, res.status, url);
     let parsed: any = null;
@@ -106,38 +139,64 @@ export async function vortexFetchSSE(
     const decoder = new TextDecoder();
     let fullContent = "";
 
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
 
-      const chunk = decoder.decode(value, { stream: true });
-      const lines = chunk.split("\n");
+        // Activity received — reset the idle watchdog.
+        armIdleTimer();
 
-      for (const line of lines) {
-        if (line.startsWith("data: ")) {
-          const dataStr = line.slice(6).trim();
-          if (dataStr === "[DONE]") continue;
-          try {
-            const parsed = JSON.parse(dataStr);
-            if (parsed.content) {
-              fullContent += parsed.content;
-              onChunk?.(parsed.content);
-            }
-          } catch {}
+        const chunk = decoder.decode(value, { stream: true });
+        const lines = chunk.split("\n");
+
+        for (const line of lines) {
+          if (line.startsWith("data: ")) {
+            const dataStr = line.slice(6).trim();
+            if (dataStr === "[DONE]") continue;
+            try {
+              const parsed = JSON.parse(dataStr);
+              if (parsed.content) {
+                fullContent += parsed.content;
+                onChunk?.(parsed.content);
+              }
+            } catch {}
+          }
         }
       }
+    } catch (streamErr: any) {
+      clearIdleTimer();
+      if (timedOut) {
+        console.error(`[VORTEX-SSE] ${method} ${url} => stream idle timeout`);
+        throw new Error(OSCAR_NO_RESPONSE_MESSAGE);
+      }
+      console.error(`[VORTEX-SSE] ${method} ${url} => stream error: ${streamErr?.message}`);
+      throw new Error(`Stream error: ${streamErr?.message || streamErr}`);
+    }
+
+    clearIdleTimer();
+
+    // A 200 stream that closes without ever emitting content is a silent
+    // failure — surface it as an error so the UI can offer a retry.
+    if (!fullContent.trim()) {
+      console.error(`[VORTEX-SSE] ${method} ${url} => empty stream (no content)`);
+      throw new Error(OSCAR_NO_RESPONSE_MESSAGE);
     }
 
     return fullContent;
   }
 
+  clearIdleTimer();
+
   const bodyText = await res.text().catch(() => "");
   guardHtmlResponse(bodyText, res.status, url);
 
-  try {
-    const json = JSON.parse(bodyText);
-    return json.content || bodyText;
-  } catch {
-    return bodyText;
+  let parsedJson: any = null;
+  try { parsedJson = JSON.parse(bodyText); } catch {}
+  const content: string = (parsedJson?.content ?? bodyText) || "";
+  if (!content.trim()) {
+    console.error(`[VORTEX-SSE] ${method} ${url} => empty response (no content)`);
+    throw new Error(OSCAR_NO_RESPONSE_MESSAGE);
   }
+  return content;
 }

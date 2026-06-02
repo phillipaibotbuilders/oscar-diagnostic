@@ -1,1 +1,2 @@
 - [OSCAR paid-access bridge config](oscar-paid-access-bridge.md) — claim bridge config-failure signatures: 503 malformed/missing secret, 502 "<!DOCTYPE" = VORTEX_API_BASE_URL points at SPA not Vortex Runtime.
+- [OSCAR Vortex stream resilience](oscar-vortex-stream-resilience.md) — empty/stalled 200 SSE = silent freeze; UI now throws + idle-watchdog; client retry can dup a turn without server idempotency.

@@ -1,0 +1,61 @@
+Agent 4 — OSCAR UI completion endpoint final production verification.
+
+Scope:
+Controlled production verification only.
+No code changes.
+No secrets printed.
+No token printed.
+No Stripe/Manus/Vortex configuration changes.
+No payment run.
+No new checkout.
+No deployment.
+No broad refactor.
+No diagnostic logic, scoring, report content, route, CTA, pricing, copy, or UX changes.
+
+Context:
+The one-line OSCAR UI fix has been deployed. Production bundle now calls:
+POST /api/oscar/diagnostic/:id/complete
+
+Static and route-level evidence is positive:
+- Correct endpoint present in production bundle
+- Old /api/conversations/:id/complete absent
+- Corrected Vortex route exists and returns 401 when called without key
+- Old route returns SPA HTML and was the root cause
+
+Remaining gap:
+A live keyed production session has not yet been run through End Session to confirm completion/report generation.
+
+Task:
+Using a valid production Founder-controlled access path only, run one controlled production OSCAR diagnostic session far enough to:
+
+1. Start a production conversation.
+2. Progress through the minimum required diagnostic flow.
+3. Click / trigger End Session.
+4. Confirm the browser sends:
+   POST /api/oscar/diagnostic/:conversationId/complete
+5. Confirm the response status and response type.
+6. Confirm whether Vortex generates/marks completion successfully.
+7. Confirm whether /analysis/:conversationId loads without 404.
+8. Confirm whether report/reveal output is retrievable.
+9. Confirm whether any Sentinel hard-block, soft-fail, retry banner, or LLM short-circuit appears.
+10. Confirm no unrelated errors appear in production logs.
+
+Important:
+Do not rotate, expose, or modify secrets unless separately authorised.
+If no valid production Founder token/access path is available, stop and report that as the blocker. Do not create or change one.
+
+Required output:
+
+A. Production controlled conversationId used
+B. Completion endpoint called — exact path only
+C. Completion HTTP status/result
+D. Analysis route result
+E. Report/reveal result
+F. Any retry banner or Oscar non-response observed
+G. Any Sentinel block/soft-fail/short-circuit observed
+H. Relevant production log evidence, redacted
+I. Whether this closes the issue as FIX VERIFIED IN PRODUCTION
+J. If not closed, exact remaining blocker
+
+Non-effect confirmation:
+Confirm no code, secret, Stripe, Manus, Vortex, payment, route, copy, scoring, report-content, deployment, or unrelated changes occurred.

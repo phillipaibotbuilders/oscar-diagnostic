@@ -1,0 +1,48 @@
+Agent 4 — OSCAR UI bounded retry-banner state fix.
+
+Context:
+The paid claim path now works and convId 102 was created successfully. Vortex production has confirmed paidUnlocked=true. The remaining issue is in the OSCAR UI chat screen: after the user sends a message, the UI shows the retry banner (“Oscar didn’t respond just then...”) even when the backend may have accepted/processed the turn. The current diagnosis found that the banner is bound to sendMessage.isError and that sendMessage.reset() is never called, so the mutation error state can remain sticky.
+
+Scope:
+OSCAR UI repo only.
+Target file: client/src/pages/chat.tsx.
+Do not modify Vortex.
+Do not modify Manus.
+Do not modify Stripe.
+Do not modify payment, token, claim, checkout, pricing, copy, prompts, scoring, reports, or backend routes.
+Do not create or consume tokens.
+Do not run a paid checkout.
+Do not deploy until I explicitly authorise.
+
+Task:
+Apply the minimal bounded UI-state reconciliation fix so that the stale retry banner clears when the conversation has demonstrably advanced after a user send.
+
+Requirements:
+1. Inspect client/src/pages/chat.tsx and confirm how messages are rendered and how sendMessage.isError controls the retry banner.
+2. Add a minimal useRef/useEffect-based reconciliation in chat.tsx only.
+3. Track assistant message count, or another safe existing conversation-state signal, before/after message updates.
+4. When a new assistant message appears after a failed/stalled send, call sendMessage.reset() and clear lastAttempt so the retry banner disappears and Retry cannot resend a turn that has already landed.
+5. Preserve genuine failure behaviour: if no assistant reply/state advancement appears, the retry banner must still remain visible and Retry must still work.
+6. Do not change the send endpoint, payload, SSE helper, polling interval, route names, or backend contract.
+7. Do not alter visible copy unless strictly unavoidable.
+8. Do not introduce idempotency logic or duplicate-message prevention beyond clearing lastAttempt after confirmed assistant advancement.
+
+Verification:
+- Run TypeScript/build checks normally used in this repo.
+- Confirm only client/src/pages/chat.tsx changed.
+- Confirm fast successful sends still work.
+- Confirm the retry banner can still appear for a genuine failure.
+- Confirm a stale banner clears when assistant messages increase via the conversation poll.
+- Confirm Retry is disabled/cleared once a reply has landed, preventing duplicate resend from a stale banner.
+- Do not publish/deploy.
+
+Required final report:
+A. Root cause confirmed or not
+B. File changed
+C. Exact change summary
+D. Verification results
+E. Whether genuine retry behaviour is preserved
+F. Whether duplicate resend risk is reduced
+G. Any remaining blocker
+H. Confirmation no deployment occurred
+I. Confirmation no out-of-scope changes occurred

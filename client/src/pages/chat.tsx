@@ -141,6 +141,25 @@ export default function Chat() {
     }
   }, [messages, pendingUserMessage]);
 
+  // Reconcile the retry banner against real conversation state. We snapshot the
+  // assistant message count at send time (assistantCountAtSend, set in
+  // dispatchSend). If a new assistant message later lands via polling — whether
+  // it arrives before OR after the send errors — the turn demonstrably completed,
+  // so clear the stale error and lastAttempt. Making the check attempt-scoped
+  // (current count > snapshot) rather than edge-triggered means it still fires
+  // when the reply is persisted (poll) while the client stream is pending and
+  // only times out afterwards. A genuine failure (no new assistant message)
+  // leaves isError set, so the banner and Retry remain.
+  const assistantCountAtSend = useRef(0);
+  useEffect(() => {
+    if (!sendMessage.isError) return;
+    const assistantCount = messages.filter((m: any) => m.role === "assistant").length;
+    if (assistantCount > assistantCountAtSend.current) {
+      sendMessage.reset();
+      setLastAttempt(null);
+    }
+  }, [messages, sendMessage.isError]);
+
   // Suppress the optimistic bubble if the real message is already in the list.
   // Prevents duplication when polling returns the message before onSettled fires.
   const showOptimisticUser =
@@ -178,6 +197,9 @@ export default function Chat() {
     setPendingUserMessage(userMsg);
     setLastAttempt(userMsg);
     setStreamingContent("");
+    // Snapshot the assistant count for this attempt so the reconciliation effect
+    // can detect a turn that lands (via polling) even if the send later errors.
+    assistantCountAtSend.current = messages.filter((m: any) => m.role === "assistant").length;
 
     sendMessage.mutate(
       {

@@ -73,6 +73,26 @@ const STREAM_IDLE_TIMEOUT_MS = 45000;
 // stream stalls. chat.tsx detects this prefix to show a graceful retry state.
 export const OSCAR_NO_RESPONSE_MESSAGE = "Oscar didn't respond. Please try again.";
 
+// Extracts the assistant text from a parsed SSE/JSON object, tolerating the
+// range of field names Vortex may use for streamed or whole-message content.
+// Returns the first non-empty STRING candidate (objects like an OpenAI-style
+// `delta` are skipped so the `choices[0].delta.content` fallback can apply).
+function extractStreamContent(parsed: any): string | null {
+  if (parsed == null || typeof parsed !== "object") return null;
+  const candidates = [
+    parsed.content,
+    parsed.delta,
+    parsed.text,
+    parsed.token,
+    parsed.message,
+    parsed.choices?.[0]?.delta?.content,
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.length > 0) return candidate;
+  }
+  return null;
+}
+
 export async function vortexFetchSSE(
   method: string,
   path: string,
@@ -151,14 +171,16 @@ export async function vortexFetchSSE(
         const lines = chunk.split("\n");
 
         for (const line of lines) {
-          if (line.startsWith("data: ")) {
-            const dataStr = line.slice(6).trim();
-            if (dataStr === "[DONE]") continue;
+          if (line.startsWith("data:")) {
+            // Tolerate "data:" with or without a following space.
+            const dataStr = line.slice(5).trim();
+            if (dataStr === "[DONE]" || dataStr === "") continue;
             try {
               const parsed = JSON.parse(dataStr);
-              if (parsed.content) {
-                fullContent += parsed.content;
-                onChunk?.(parsed.content);
+              const piece = extractStreamContent(parsed);
+              if (piece) {
+                fullContent += piece;
+                onChunk?.(piece);
               }
             } catch {}
           }
@@ -193,7 +215,7 @@ export async function vortexFetchSSE(
 
   let parsedJson: any = null;
   try { parsedJson = JSON.parse(bodyText); } catch {}
-  const content: string = (parsedJson?.content ?? bodyText) || "";
+  const content: string = (extractStreamContent(parsedJson) ?? bodyText) || "";
   if (!content.trim()) {
     console.error(`[VORTEX-SSE] ${method} ${url} => empty response (no content)`);
     throw new Error(OSCAR_NO_RESPONSE_MESSAGE);

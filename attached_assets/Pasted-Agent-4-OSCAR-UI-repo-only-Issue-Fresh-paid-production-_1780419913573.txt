@@ -1,0 +1,61 @@
+Agent 4 — OSCAR UI repo only.
+
+Issue:
+Fresh paid production session conv=102 starts correctly and shows the opening OSCAR message, but the first buyer reply shows:
+
+“Oscar didn’t respond just then. Tap retry to resend your last answer.”
+
+The buyer message appears optimistically in the UI, but no OSCAR reply renders.
+
+Important context already confirmed:
+- Claim link is now fixed.
+- Token was valid and consumed.
+- Session reached OSCAR runtime successfully.
+- Vortex start path is working.
+- paidUnlocked=true was confirmed on conv=102.
+- This is no longer a payment, token, claim-link, Manus, Stripe, or access problem.
+
+Prior OSCAR UI investigation found:
+- Send path is:
+  client/src/pages/chat.tsx → handleSubmit → dispatchSend → useSendMessage → vortexFetchSSE
+- Endpoint is:
+  POST /api/conversations/:id/messages
+- Payload is:
+  { "content": "<buyer text>" }
+- Auth/header path uses getVortexHeaders().
+- Keyless probe confirmed /api/conversations/102/messages is a registered Vortex route.
+- The banner shown is the specific OSCAR_NO_RESPONSE_MESSAGE branch, meaning the fetch likely returned OK but the UI accumulated no content from the response stream.
+- Current parser appears to only extract parsed.content from SSE lines starting with "data: " exactly.
+
+Task:
+Investigate and apply the smallest bounded OSCAR UI fix so the SSE parser can handle the actual Vortex response shape without changing chat UX, prompts, scoring, payments, routes, tokens, reports, or runtime behaviour.
+
+Required checks:
+1. Inspect client/src/lib/vortex.ts, especially vortexFetchSSE.
+2. Confirm what response fields the parser currently accepts.
+3. Make the parser tolerant of valid Vortex stream shapes, including:
+   - "data:" with or without a space after the colon
+   - parsed.content
+   - parsed.delta
+   - parsed.text
+   - parsed.token
+   - parsed.message
+   - parsed.choices?.[0]?.delta?.content
+4. Preserve existing behaviour for [DONE], JSON parsing failures, HTML guard, non-stream JSON fallback, and error handling.
+5. Do not change endpoint paths.
+6. Do not change chat page UX except enabling valid OSCAR responses to render.
+7. Do not touch Manus, Stripe, payment, token, claim, checkout, confirmation page, report generation, scoring, prompts, secrets, or Vortex runtime.
+
+Verification required:
+- Show before/after parser extraction logic.
+- Confirm TypeScript/build result.
+- Confirm no unrelated files changed.
+- Do not deploy until Founder HDG.
+- Final report must include:
+  A. Root cause confirmed or best-supported classification
+  B. Files changed
+  C. Exact parser fields now accepted
+  D. Whether endpoint/method/body changed
+  E. Build/typecheck result
+  F. Whether deployment is required
+  G. Confirmation no out-of-scope changes occurred

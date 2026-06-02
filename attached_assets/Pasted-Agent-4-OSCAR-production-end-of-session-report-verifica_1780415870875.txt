@@ -1,0 +1,71 @@
+Agent 4 — OSCAR production end-of-session/report verification.
+
+Scope:
+Read-only verification first. Do not change code unless a direct mismatch is confirmed and you stop/report before editing.
+No payment, token, Manus, Stripe, pricing, copy, diagnostic scoring, prompt, report-content, or UX changes.
+Do not consume any token.
+Do not create sessions unless explicitly required and Founder-authorised.
+
+Context:
+A corrected claim-link production session created conversationId 101.
+Vortex inspection confirms first-message pipeline is now working:
+- POST /api/conversations/101/messages returns 200
+- auth passes
+- Sentinel is not hard-blocking
+- LLM calls complete
+- onboardingStep advances
+However, two possible remaining blockers were flagged:
+1. paidUnlocked is false even though paymentStatus is PAID.
+2. There may still be an end-session completion endpoint mismatch.
+
+Task:
+Verify the OSCAR UI production bundle and runtime behaviour for end-of-session/report generation.
+
+Please report:
+
+A. Whether production OSCAR UI currently calls:
+   POST /api/oscar/diagnostic/:id/complete
+   or the old incorrect:
+   POST /api/conversations/:id/complete
+
+B. File/source location responsible for the completion call.
+
+C. Whether the live production bundle contains the corrected endpoint string.
+
+D. Whether conversationId 101 can complete successfully without creating a new payment or token.
+
+E. If completion is run or already evidenced, report:
+   - completion endpoint called
+   - HTTP status
+   - response shape
+   - whether Vortex generated analysis/report data
+   - whether /analysis/101 loads
+   - whether /report/101 or /reveal/101 loads if applicable
+   - whether any 402/paidUnlocked blocker appears
+
+F. Inspect whether paidUnlocked=false blocks:
+   - complete
+   - analysis
+   - report
+   - reveal
+   - any client-side route
+
+G. If paidUnlocked=false is a blocker, identify the exact route/file/check causing it.
+Do not fix yet. Report first.
+
+H. If the completion endpoint is still wrong in production, identify whether:
+   - repo source is wrong
+   - source is fixed but production bundle stale
+   - production needs republish
+   - another component is calling the old route
+
+I. Current classification:
+Choose one only:
+- CHAT VERIFIED / COMPLETION NOT VERIFIED
+- COMPLETION VERIFIED / REPORT BLOCKED
+- END-TO-END DIAGNOSTIC VERIFIED
+- FIX DEPLOYED BUT NOT VERIFIED
+- BLOCKED — REASON REQUIRED
+
+J. Non-effect confirmation:
+Confirm no code, secret, token, payment, Manus, Stripe, Vortex runtime, scoring, prompt, report-content, copy, route, or deployment changes occurred.

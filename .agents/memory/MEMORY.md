@@ -1,3 +1,4 @@
 - [OSCAR paid-access bridge config](oscar-paid-access-bridge.md) — claim bridge config-failure signatures: 503 malformed/missing secret, 502 "<!DOCTYPE" = VORTEX_API_BASE_URL points at SPA not Vortex Runtime.
+- [OSCAR paywall boundary](oscar-paywall-boundary.md) — OSCAR UI has ZERO paidUnlocked gating; all paywall logic is Vortex-side. paidUnlocked can be false while paymentStatus=PAID (desync) = "paid but locked".
 - [OSCAR prod DB + Vortex probe](oscar-prod-env-and-vortex-probe.md) — prod deploy uses a SEPARATE DB (dev founder token 403s on prod); keyless Vortex probe: 401-JSON = real route, 200-HTML = unregistered SPA fallback.
 - [OSCAR Vortex stream resilience](oscar-vortex-stream-resilience.md) — empty/stalled 200 SSE = silent freeze; UI now throws + idle-watchdog; client retry can dup a turn without server idempotency.

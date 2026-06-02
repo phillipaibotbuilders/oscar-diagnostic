@@ -1,0 +1,82 @@
+Agent 4 — OSCAR UI production verification after Founder HDG republish.
+
+Founder has now clicked Republish on the OSCAR UI repo after the completion-endpoint fix.
+
+Scope:
+Verification only.
+No code changes.
+No secrets changed.
+No paid checkout.
+No customer token claim.
+No Stripe/Manus/Vortex config changes.
+No diagnostic scoring/report logic changes.
+No deployment unless already triggered by Founder republish.
+Use a controlled founder/test session only.
+
+Known fix:
+client/src/pages/chat.tsx was changed from:
+POST /api/conversations/:id/complete
+
+to:
+POST /api/oscar/diagnostic/:id/complete
+
+Purpose:
+Confirm the republished production build is now using the corrected completion endpoint and that the end-session → completion → analysis/report path no longer fails because of the old unregistered route.
+
+Tasks:
+
+1. Confirm production redeploy landed
+- Check current deployed build/container start time after Founder republish.
+- Confirm production is live and healthy.
+
+2. Confirm production JS bundle contains the corrected endpoint
+- Verify production bundle now includes:
+  /api/oscar/diagnostic/${id}/complete
+  or equivalent minified production string.
+- Verify the old completion path:
+  /api/conversations/${id}/complete
+  is no longer present as the completion call.
+- Do not infer from source only — confirm against production-served bundle where possible.
+
+3. Run one controlled non-payment production session
+- Use founder/test entry only.
+- Do not use Stripe.
+- Do not use paid claim token.
+- Do not consume or inspect any customer token.
+- Start a controlled diagnostic session.
+- Submit enough interaction to reach the end-session action.
+- Click/use End Session.
+- Confirm the completion POST is sent to:
+  /api/oscar/diagnostic/:conversationId/complete
+
+4. Verify completion result
+Report:
+A. Production redeployed/restarted: yes/no, timestamp if visible.
+B. Production bundle contains corrected endpoint: yes/no.
+C. Old completion endpoint absent from production completion path: yes/no.
+D. Controlled conversationId used.
+E. Completion POST endpoint actually called.
+F. Completion HTTP result/status.
+G. Analysis route loaded: yes/no.
+H. Report/reveal data generated or retrievable: yes/no.
+I. Any Sentinel hard-block / soft-fail / LLM short-circuit observed: yes/no, exact safe log line if available.
+J. Any remaining blocker.
+
+5. Boundaries
+- No code changes.
+- No deployment.
+- No payment.
+- No customer token.
+- No full secrets.
+- No broad refactor.
+- No unrelated testing.
+- No launch declaration.
+
+Final classification options:
+Choose one only:
+- FIX VERIFIED IN PRODUCTION
+- FIX DEPLOYED BUT NOT VERIFIED
+- STILL FAILING — SAME COMPLETION ENDPOINT ISSUE
+- STILL FAILING — DIFFERENT VORTEX/LLM/SENTINEL ISSUE
+
+Return concise evidence only.

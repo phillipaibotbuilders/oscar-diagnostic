@@ -1,0 +1,100 @@
+Agent 4 — OSCAR production chat failure investigation.
+
+Context:
+A fresh real paid purchase has now reached OSCAR successfully.
+
+Confirmed:
+- Manus confirmation page now routes to the correct OSCAR runtime domain.
+- Claim link no longer 404s.
+- Token was valid and consumed.
+- OSCAR opened successfully at:
+  https://oscar-diagnostic.replit.app/chat/102
+- Vortex/Robbie side has confirmed conversationId 102 exists.
+- Vortex/Robbie side has confirmed paymentStatus: PAID and paidUnlocked: true for conv=102.
+- The opening OSCAR message rendered:
+  “Are you ready to begin?”
+
+Current failure:
+When the buyer replies “Yes I am — are you??”, the message appears in the UI, but OSCAR does not respond. The retry banner appears:
+“Oscar didn’t respond just then. Tap retry to resend your last answer.”
+
+Retry does not resolve it.
+
+Important:
+This is no longer the payment claim-link bug.
+This is no longer the paidUnlocked=false bug, assuming the conv=102 log confirmation is correct.
+This is now the first buyer-message submission / response handling failure inside the chat UI or the UI-to-Vortex message route.
+
+Required task:
+Investigate the OSCAR UI chat message submission path for conversationId 102.
+
+Please confirm:
+
+A. Exact file and function that handles sending a chat message from the input box.
+
+B. Exact endpoint currently called when the buyer sends a message.
+
+C. Exact method, headers, and request body sent.
+
+D. Whether the UI is optimistically rendering the user bubble before the POST succeeds.
+
+E. Whether the POST to Vortex is actually being fired from the browser.
+
+F. Whether the POST response is:
+- 200 with malformed/unexpected payload
+- 4xx
+- 5xx
+- CORS blocked
+- network failure
+- timeout
+- swallowed exception
+- response shape mismatch
+
+G. Whether the UI is expecting a response field name that no longer matches the Vortex response contract.
+
+H. Whether retry resends the same payload to the same endpoint, or only re-renders the local message.
+
+I. Whether any auth/header requirement differs between:
+- starting the paid conversation
+- fetching the conversation
+- sending a message
+
+J. Whether conversationId 102 is being sent as string/number correctly.
+
+K. Whether the issue is in OSCAR UI, Vortex runtime, or contract mismatch between them.
+
+Scope:
+Read and inspect first.
+Do not change Manus.
+Do not change Stripe.
+Do not change payment, claim, token, pricing, checkout, or confirmation page logic.
+Do not create or consume tokens.
+Do not run another payment.
+Do not redesign the chat UI.
+Do not alter prompts, scoring, reports, or diagnostic logic.
+
+If a one-line or tightly bounded UI fix is found, report it before applying unless clearly safe and within this scope.
+
+Required output:
+1. Root cause classification:
+   - UI did not send message
+   - UI sent wrong endpoint
+   - UI sent wrong payload
+   - UI missing required auth/header
+   - Vortex rejected request
+   - Vortex returned unexpected shape
+   - UI failed to render valid response
+   - timeout/network/CORS
+   - other, specify
+
+2. Evidence from source files.
+
+3. Evidence from browser/network/logs if available.
+
+4. Exact proposed fix.
+
+5. Files that would change.
+
+6. Whether production publish would be required.
+
+7. Confirmation no out-of-scope changes occurred.

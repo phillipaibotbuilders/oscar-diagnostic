@@ -22,6 +22,11 @@ and every subsequent send repeats the blank cycle — a silent freeze on the liv
 paid path. The empty/stall ORIGINATES in Vortex (e.g. terse directive deep in a
 session producing an empty completion); the silent-failure UX was the UI gap.
 
+# SSE parser is contract-fragile — a Vortex shape change looks identical to an empty stream
+`vortexFetchSSE` extracts assistant text ONLY from lines that `startsWith("data: ")` (space required) and ONLY from the `parsed.content` field (non-stream branch: `parsedJson?.content`). If Vortex changes its SSE framing (`data:{...}` with no space, `event:`-typed frames) OR the content field name (`delta` / `text` / `token` / `choices[0].delta.content` / `message`), the UI accumulates nothing and throws `OSCAR_NO_RESPONSE_MESSAGE` — the **exact same "Oscar didn't respond" banner** as a genuine empty stream.
+**Why:** endpoint/auth/method/payload can all be correct (POST `/api/conversations/:id/messages`, `X-OSCAR-UI-KEY`, body `{content}`) and the send still "fails" purely because the parser doesn't recognize the stream shape. This is a contract mismatch, not a UI send bug.
+**How to apply:** when chat shows "Oscar didn't respond" but the POST returns 200 (not 4xx/5xx, not the HTML-guard error, not CORS), capture ONE live message SSE (or ask Vortex for the current event shape) BEFORE assuming Vortex is emitting empty. The disambiguator is the raw `data:` bytes. A safe bounded UI fix is to make extraction tolerant of `data:` w/ or w/o space and multiple field names — but confirm the real shape first so you don't mask a real Vortex empty-completion.
+
 **How to apply / open risk:** Client-side retry re-sends the same answer text. If
 the first attempt actually reached/persisted in Vortex but the client stream
 timed out, retry can **duplicate a turn**. There is no safe client-only dedupe —

@@ -22,6 +22,11 @@ and every subsequent send repeats the blank cycle — a silent freeze on the liv
 paid path. The empty/stall ORIGINATES in Vortex (e.g. terse directive deep in a
 session producing an empty completion); the silent-failure UX was the UI gap.
 
+# Retry banner is bound to a STICKY mutation error, not to conversation state
+The "Oscar didn't respond" banner renders from `sendMessage.isError` (react-query) + `error.message === OSCAR_NO_RESPONSE_MESSAGE` in `chat.tsx`. That mutation-error state only clears on the next `mutate()` (new send / Retry) or `reset()` — and `reset()` is called **nowhere**. Meanwhile `useConversation` polls every 3s and renders any newly-persisted assistant reply via `messages.map`. So when a send throws client-side (e.g. 45s idle-timeout abort) but Vortex actually persisted the reply and advanced onboarding, the assistant message **renders AND the stale banner stays on top of it** — looks like "no response" over a successful turn.
+**Why:** the banner is derived from a transient send-attempt error, never reconciled against the real conversation state that arrives via polling.
+**How to apply:** fix in `chat.tsx` only — when the assistant message count increases after a send, call `sendMessage.reset()` and clear `lastAttempt` (also stops an unnecessary Retry → which would duplicate the turn, since Vortex has no client idempotency). Do NOT "fix" this in Vortex; the backend turn already succeeded.
+
 # SSE parser is contract-fragile — a Vortex shape change looks identical to an empty stream
 `vortexFetchSSE` extracts assistant text ONLY from lines that `startsWith("data: ")` (space required) and ONLY from the `parsed.content` field (non-stream branch: `parsedJson?.content`). If Vortex changes its SSE framing (`data:{...}` with no space, `event:`-typed frames) OR the content field name (`delta` / `text` / `token` / `choices[0].delta.content` / `message`), the UI accumulates nothing and throws `OSCAR_NO_RESPONSE_MESSAGE` — the **exact same "Oscar didn't respond" banner** as a genuine empty stream.
 **Why:** endpoint/auth/method/payload can all be correct (POST `/api/conversations/:id/messages`, `X-OSCAR-UI-KEY`, body `{content}`) and the send still "fails" purely because the parser doesn't recognize the stream shape. This is a contract mismatch, not a UI send bug.

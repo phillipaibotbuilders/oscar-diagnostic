@@ -33,3 +33,18 @@ specific log/HTTP signature:
   mean silent consume failure.
 - Replit Secrets are global (shared dev+prod), but the running processes still need
   restart (dev) / redeploy (prod) to pick up new values.
+
+## Vortex entitlement contract — raw claim_token must be passed through
+
+Hardened Vortex `POST /api/oscar/diagnostic/start` no longer trusts a
+browser/UI-supplied `verified_claim` alone for paid classification. It looks for the
+raw Manus claim token in one of: `claim_token` (top-level), `verified_claim.claim_token`,
+or `verified_claim.token`. Sending only `verified_claim.claim_id` (an arbitrary
+metadata field, NOT one of the accepted names) means the token never arrives in a
+recognised slot → the session lands `accessSource=UNKNOWN paymentStatus=UNPAID
+paidUnlocked=false` even though Manus verify succeeded UI-side.
+**Why:** Vortex re-verifies the raw token server-to-server with Manus itself; it won't
+accept the UI's word that the claim is valid. **How to apply:** the OSCAR UI claim
+route (`/api/oscar/access/claim`) must include the original token as top-level
+`claim_token` in the Vortex start payload (verified_claim can stay as supplementary
+metadata). Never log the full token — prefix only.

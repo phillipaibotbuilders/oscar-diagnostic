@@ -1,0 +1,73 @@
+Agent 4 — OSCAR UI claim-to-Vortex entitlement handoff fix.
+
+Scope:
+Bounded inspection and correction only.
+Do not change Manus.
+Do not change Stripe.
+Do not change pricing, checkout, copy, UX, prompts, scoring, reports, or onboarding.
+Do not create, print, expose, rotate, or consume tokens.
+Do not run a fresh checkout.
+Do not deploy until Founder HDG.
+
+Context:
+Vortex entitlement verification is now hardened and live. It no longer trusts browser-supplied verified_claim unless the original paid claim token is passed into Vortex and verified server-to-server with Manus.
+
+Latest paid session conv=103 was created as:
+accessSource=UNKNOWN
+paymentStatus=UNPAID
+paidUnlocked=false
+
+Vortex inspection found the cause:
+The claim token never reached Vortex /api/oscar/diagnostic/start.
+Vortex expects one of:
+- claim_token
+- verified_claim.claim_token
+- verified_claim.token
+or origin=PAID_CLIENT_ENTRY with token.
+
+Task:
+Inspect the OSCAR UI paid claim flow:
+
+1. /oscar/claim page:
+- how it reads ?t=<token>
+- how it calls /api/oscar/access/claim
+
+2. /api/oscar/access/claim server route:
+- how it receives token
+- how it verifies token with Manus
+- how it calls Vortex /api/oscar/diagnostic/start
+- whether the original claim token is included in that Vortex start payload
+
+3. Confirm why conv=103 reached Vortex as WELCOME_GATE with no claim token.
+
+Required correction if confirmed:
+When OSCAR UI calls Vortex /api/oscar/diagnostic/start after Manus verification succeeds, include the original token in the payload as:
+
+claim_token: <token>
+
+Keep existing verified_claim fields if needed, but do not rely on browser-trusted claim data alone.
+
+Expected Vortex start payload should include:
+origin: "WELCOME_GATE" or the current approved origin
+claim_token: <original-token>
+verified_claim: existing safe metadata if already present
+product: "OSCAR_DIAGNOSTIC_V1"
+
+Do not print the token. Redact in logs.
+
+Verification:
+- Show before/after payload shape with token redacted.
+- Confirm no endpoint paths changed.
+- Confirm no token generation/consumption logic changed.
+- Confirm no Manus, Stripe, Vortex, pricing, checkout, copy, prompt, scoring, report, or UX changes occurred.
+- Build/typecheck result.
+- Do not deploy until Founder confirms.
+
+Final output:
+A. Root cause confirmed yes/no
+B. File(s) changed
+C. Before payload
+D. After payload
+E. Whether Vortex will now receive claim_token
+F. Whether production publish is required
+G. Non-effect confirmation

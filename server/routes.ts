@@ -601,6 +601,12 @@ export async function registerRoutes(
           },
           body: JSON.stringify({
             origin:         "WELCOME_GATE",
+            // Original Manus-issued claim token, passed through so Vortex can
+            // re-verify it server-to-server with Manus. Hardened Vortex no longer
+            // trusts browser-supplied verified_claim alone — it requires the raw
+            // token at claim_token (top-level), verified_claim.claim_token, or
+            // verified_claim.token. We send the top-level claim_token form.
+            claim_token:    cleanToken,
             verified_claim: {
               claim_id:    cleanToken,
               buyer_email: buyerEmail,

@@ -3,7 +3,7 @@ import { api, buildUrl, type SendMessageInput } from "@shared/routes";
 import { useLocation } from "wouter";
 import { setActiveSessionId, clearActiveSession } from "@/lib/session";
 import { addDebugEntry } from "@/lib/debug-store";
-import { vortexFetch, vortexFetchSSE, vortexUrl } from "@/lib/vortex";
+import { vortexFetch, vortexFetchSSE, vortexUrl, type TerminalInfo } from "@/lib/vortex";
 
 function logDiag(direction: string, method: string, url: string, extra?: Record<string, any>) {
   addDebugEntry({
@@ -85,13 +85,18 @@ export function useSendMessage() {
       conversationId,
       content,
       onChunk,
-    }: { conversationId: number; onChunk?: (chunk: string) => void } & SendMessageInput) => {
+      onTerminal,
+    }: {
+      conversationId: number;
+      onChunk?: (chunk: string) => void;
+      onTerminal?: (info: TerminalInfo) => void;
+    } & SendMessageInput) => {
       const path = buildUrl(api.conversations.sendMessage.path, { id: conversationId });
       const validated = api.conversations.sendMessage.input.parse({ content });
 
       logDiag("req", "POST", vortexUrl(path), { headersPresent: { contentType: true, oscarKey: true } });
 
-      const fullContent = await vortexFetchSSE("POST", path, validated, onChunk);
+      const fullContent = await vortexFetchSSE("POST", path, validated, onChunk, onTerminal);
 
       logDiag("res", "POST", vortexUrl(path), { status: 200, body: fullContent.slice(0, 200) });
 

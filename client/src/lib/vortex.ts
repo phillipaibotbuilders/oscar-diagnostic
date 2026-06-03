@@ -73,6 +73,38 @@ const STREAM_IDLE_TIMEOUT_MS = 45000;
 // stream stalls. chat.tsx detects this prefix to show a graceful retry state.
 export const OSCAR_NO_RESPONSE_MESSAGE = "Oscar didn't respond. Please try again.";
 
+// Terminal control signal Vortex sends when the diagnostic message cap is
+// reached and the session transitions out of the chat phase. These fields are
+// part of the response envelope — NOT assistant chat content — so the UI must
+// surface them explicitly instead of treating the turn as a normal reply (or as
+// an empty/no-response failure).
+export type TerminalInfo = {
+  status: string;
+  message: string | null;
+  next: string | null;
+};
+
+const TERMINAL_STATUSES = new Set(["DIAGNOSTIC_COMPLETE"]);
+const TERMINAL_NEXT_PHASES = new Set(["ANALYSIS_PHASE"]);
+
+// Detects the diagnostic-complete / analysis-phase terminal envelope from a
+// parsed SSE event or whole-message JSON object. Bounded to the terminal
+// signals defined by the Vortex contract; returns null for normal content.
+function extractTerminal(parsed: any): TerminalInfo | null {
+  if (parsed == null || typeof parsed !== "object") return null;
+  const status = typeof parsed.status === "string" ? parsed.status : null;
+  const next = typeof parsed.next === "string" ? parsed.next : null;
+  const isTerminal =
+    (status != null && TERMINAL_STATUSES.has(status)) ||
+    (next != null && TERMINAL_NEXT_PHASES.has(next));
+  if (!isTerminal) return null;
+  return {
+    status: status ?? "DIAGNOSTIC_COMPLETE",
+    message: typeof parsed.message === "string" ? parsed.message : null,
+    next,
+  };
+}
+
 // Extracts the assistant text from a parsed SSE/JSON object, tolerating the
 // range of field names Vortex may use for streamed or whole-message content.
 // Returns the first non-empty STRING candidate (objects like an OpenAI-style
@@ -97,7 +129,8 @@ export async function vortexFetchSSE(
   method: string,
   path: string,
   body?: any,
-  onChunk?: (text: string) => void
+  onChunk?: (text: string) => void,
+  onTerminal?: (info: TerminalInfo) => void
 ): Promise<string> {
   const url = vortexUrl(path);
 
@@ -158,6 +191,7 @@ export async function vortexFetchSSE(
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     let fullContent = "";
+    let terminalSeen = false;
 
     try {
       while (true) {
@@ -177,6 +211,16 @@ export async function vortexFetchSSE(
             if (dataStr === "[DONE]" || dataStr === "") continue;
             try {
               const parsed = JSON.parse(dataStr);
+              const terminal = extractTerminal(parsed);
+              if (terminal) {
+                // Terminal envelope — surface the phase transition and stop
+                // treating this event as assistant chat content.
+                if (!terminalSeen) {
+                  terminalSeen = true;
+                  onTerminal?.(terminal);
+                }
+                continue;
+              }
               const piece = extractStreamContent(parsed);
               if (piece) {
                 fullContent += piece;
@@ -199,8 +243,10 @@ export async function vortexFetchSSE(
     clearIdleTimer();
 
     // A 200 stream that closes without ever emitting content is a silent
-    // failure — surface it as an error so the UI can offer a retry.
-    if (!fullContent.trim()) {
+    // failure — surface it as an error so the UI can offer a retry. A terminal
+    // envelope (DIAGNOSTIC_COMPLETE / ANALYSIS_PHASE) legitimately carries no
+    // chat content, so it is NOT a no-response failure.
+    if (!fullContent.trim() && !terminalSeen) {
       console.error(`[VORTEX-SSE] ${method} ${url} => empty stream (no content)`);
       throw new Error(OSCAR_NO_RESPONSE_MESSAGE);
     }
@@ -215,6 +261,13 @@ export async function vortexFetchSSE(
 
   let parsedJson: any = null;
   try { parsedJson = JSON.parse(bodyText); } catch {}
+  const terminal = extractTerminal(parsedJson);
+  if (terminal) {
+    // Terminal envelope delivered as a whole-message JSON response — surface
+    // the phase transition; there is no chat content to return.
+    onTerminal?.(terminal);
+    return "";
+  }
   const content: string = (extractStreamContent(parsedJson) ?? bodyText) || "";
   if (!content.trim()) {
     console.error(`[VORTEX-SSE] ${method} ${url} => empty response (no content)`);

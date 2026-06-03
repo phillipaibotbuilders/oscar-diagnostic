@@ -4,12 +4,12 @@ import { useConversation, useSendMessage } from "@/hooks/use-chat";
 import { ChatMessage } from "@/components/chat-message";
 import { TypingIndicator } from "@/components/ui/typing-indicator";
 import { Button } from "@/components/ui/button";
-import { Send, LogOut, ChevronDown, ChevronUp, Bot, User, RotateCcw } from "lucide-react";
+import { Send, LogOut, ChevronDown, ChevronUp, Bot, User, RotateCcw, ArrowRight, CheckCircle2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { setActiveSessionId, clearActiveSession } from "@/lib/session";
 import { storeTranscript } from "@/lib/transcript-store";
 import { getDebugState, subscribeDebug } from "@/lib/debug-store";
-import { vortexFetch, getVortexBaseUrl, OSCAR_NO_RESPONSE_MESSAGE } from "@/lib/vortex";
+import { vortexFetch, getVortexBaseUrl, OSCAR_NO_RESPONSE_MESSAGE, type TerminalInfo } from "@/lib/vortex";
 import { logEvent } from "@/lib/telemetry";
 import { cn } from "@/lib/utils";
 
@@ -124,6 +124,10 @@ export default function Chat() {
   const [pendingUserMessage, setPendingUserMessage] = useState<string | null>(null);
   const [streamingContent, setStreamingContent] = useState<string>("");
   const [lastAttempt, setLastAttempt] = useState<string | null>(null);
+  // Terminal diagnostic state: when Vortex signals DIAGNOSTIC_COMPLETE /
+  // ANALYSIS_PHASE, the chat phase is over — show a transition state and the
+  // next action instead of waiting for an assistant reply.
+  const [terminalInfo, setTerminalInfo] = useState<TerminalInfo | null>(null);
 
   const messages = conversation?.messages || [];
 
@@ -206,6 +210,12 @@ export default function Chat() {
         conversationId: id,
         content: userMsg,
         onChunk: (chunk) => setStreamingContent((prev) => prev + chunk),
+        onTerminal: (info) => {
+          // Diagnostic reached its terminal phase. Stop expecting an assistant
+          // reply and clear any retry/no-response state from this attempt.
+          setTerminalInfo(info);
+          setLastAttempt(null);
+        },
       },
       {
         onSettled: () => {
@@ -247,6 +257,15 @@ export default function Chat() {
     } catch (err) {
       console.warn("[VORTEX] complete endpoint error (non-blocking):", err);
     }
+    clearActiveSession();
+    setLocation(`/analysis/${id}`);
+  };
+
+  // Next action for a completed diagnostic. Vortex has already transitioned the
+  // session server-side (DIAGNOSTIC_COMPLETE), so we just hand off to the
+  // existing analysis route, mirroring the End Session destination.
+  const handleContinueToAnalysis = () => {
+    storeTranscript(messages, id);
     clearActiveSession();
     setLocation(`/analysis/${id}`);
   };
@@ -362,7 +381,7 @@ export default function Chat() {
             )}
           </AnimatePresence>
 
-          {sendMessage.isError && (
+          {!terminalInfo && sendMessage.isError && (
             sendMessage.error?.message === OSCAR_NO_RESPONSE_MESSAGE ? (
               <div
                 className="mx-auto max-w-3xl mb-4 p-4 bg-muted/60 border border-border rounded-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
@@ -393,7 +412,7 @@ export default function Chat() {
 
           {/* Assistant response area — acknowledgement → streaming → done */}
           <AnimatePresence>
-            {sendMessage.isPending && (
+            {!terminalInfo && sendMessage.isPending && (
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -427,32 +446,93 @@ export default function Chat() {
               </motion.div>
             )}
           </AnimatePresence>
+
+          {/* Terminal diagnostic transition — shown when Vortex signals the
+              diagnostic is complete and the next phase is analysis. Replaces
+              silence with a clear completion state and next action. */}
+          {terminalInfo && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3 }}
+              className="mx-auto max-w-3xl mb-6"
+              data-testid="diagnostic-complete-card"
+            >
+              <div className="rounded-2xl border border-primary/20 bg-primary/5 p-6 sm:p-8 text-center">
+                <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-primary/10 mb-4">
+                  <CheckCircle2 className="w-6 h-6 text-primary" />
+                </div>
+                <h3
+                  className="font-display font-semibold text-lg text-foreground mb-2"
+                  data-testid="text-diagnostic-complete-title"
+                >
+                  Diagnostic complete
+                </h3>
+                <p
+                  className="text-sm text-muted-foreground mb-6"
+                  data-testid="text-diagnostic-complete-message"
+                >
+                  {terminalInfo.message || "Your diagnostic is complete — moving to analysis."}
+                </p>
+                <Button
+                  onClick={handleContinueToAnalysis}
+                  className="gap-2"
+                  data-testid="button-continue-analysis"
+                >
+                  Continue to analysis
+                  <ArrowRight className="w-4 h-4" />
+                </Button>
+              </div>
+            </motion.div>
+          )}
         </div>
       </div>
 
       <div className="flex-shrink-0 bg-white border-t border-border/50 relative z-20 p-4 sm:p-6">
         <div className="max-w-3xl mx-auto">
-          <form onSubmit={handleSubmit} className="relative flex items-center gap-2">
-            <AutoExpandTextarea
-              value={inputValue}
-              onChange={setInputValue}
-              onSubmit={() => handleSubmit()}
-              disabled={sendMessage.isPending}
-              placeholder="Type your response..."
-            />
-            <Button
-              type="submit"
-              size="icon"
-              disabled={!inputValue.trim() || sendMessage.isPending}
-              className="absolute right-2 bottom-2 h-10 w-10 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:shadow-none"
-              data-testid="button-send"
+          {terminalInfo ? (
+            <div
+              className="flex flex-col sm:flex-row items-center justify-center gap-3 text-center"
+              data-testid="terminal-footer"
             >
-              <Send className="w-4 h-4" />
-            </Button>
-          </form>
-          <div className="text-center mt-3">
-            <span className="text-[10px] text-muted-foreground/50 uppercase tracking-widest font-medium">Diagnostic Mode Active</span>
-          </div>
+              <p className="text-sm text-muted-foreground">
+                This diagnostic has finished. Continue to see your analysis.
+              </p>
+              <Button
+                onClick={handleContinueToAnalysis}
+                size="sm"
+                className="gap-2 shrink-0"
+                data-testid="button-continue-analysis-footer"
+              >
+                Continue to analysis
+                <ArrowRight className="w-4 h-4" />
+              </Button>
+            </div>
+          ) : (
+            <>
+              <form onSubmit={handleSubmit} className="relative flex items-center gap-2">
+                <AutoExpandTextarea
+                  value={inputValue}
+                  onChange={setInputValue}
+                  onSubmit={() => handleSubmit()}
+                  disabled={sendMessage.isPending}
+                  placeholder="Type your response..."
+                />
+                <Button
+                  type="submit"
+                  size="icon"
+                  disabled={!inputValue.trim() || sendMessage.isPending}
+                  className="absolute right-2 bottom-2 h-10 w-10 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:shadow-none"
+                  data-testid="button-send"
+                >
+                  <Send className="w-4 h-4" />
+                </Button>
+              </form>
+              <div className="text-center mt-3">
+                <span className="text-[10px] text-muted-foreground/50 uppercase tracking-widest font-medium">Diagnostic Mode Active</span>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

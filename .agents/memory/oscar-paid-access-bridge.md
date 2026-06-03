@@ -45,6 +45,9 @@ recognised slot → the session lands `accessSource=UNKNOWN paymentStatus=UNPAID
 paidUnlocked=false` even though Manus verify succeeded UI-side.
 **Why:** Vortex re-verifies the raw token server-to-server with Manus itself; it won't
 accept the UI's word that the claim is valid. **How to apply:** the OSCAR UI claim
-route (`/api/oscar/access/claim`) must include the original token as top-level
-`claim_token` in the Vortex start payload (verified_claim can stay as supplementary
-metadata). Never log the full token — prefix only.
+route (`/api/oscar/access/claim`) must set `origin: "PAID_CLIENT_ENTRY"` AND include
+the original token as top-level `claim_token` in the Vortex start payload
+(verified_claim can stay as supplementary metadata). `origin: "PAID_CLIENT_ENTRY"`
+signals a paid attempt but still requires the token. Manus consume happens AFTER a
+successful Vortex start (no ordering conflict with Vortex verify). Never log the full
+token — prefix only.

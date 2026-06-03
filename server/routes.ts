@@ -600,7 +600,9 @@ export async function registerRoutes(
             "X-OSCAR-UI-KEY": VORTEX_KEY,
           },
           body: JSON.stringify({
-            origin:         "WELCOME_GATE",
+            // PAID_CLIENT_ENTRY signals a paid attempt to hardened Vortex; it
+            // still requires the raw token alongside it.
+            origin:         "PAID_CLIENT_ENTRY",
             // Original Manus-issued claim token, passed through so Vortex can
             // re-verify it server-to-server with Manus. Hardened Vortex no longer
             // trusts browser-supplied verified_claim alone — it requires the raw

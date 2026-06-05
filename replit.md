@@ -98,3 +98,19 @@ Preferred communication style: Simple, everyday language.
 - **connect-pg-simple**: PostgreSQL session store (available but sessions not prominently used)
 - **openai**: OpenAI SDK for AI integrations
 - **date-fns**: Date formatting
+
+## Agent 4 Global Replit Rules
+
+Standing instructions for Agent 4 work in this repo. These are governance rules, not architecture notes.
+
+### Repo-Specific Addendum
+
+- **Repo purpose:** OSCAR user interface and customer-facing experience, including OSCAR entry, checkout-adjacent navigation, access/claim surfaces, reveal/report surfaces, and related front-end presentation.
+- **Production status:** Customer-facing / payment-adjacent. Treat as high-risk because visible copy, CTA wording, routing, checkout access, claim flow, and report surfaces may affect buyer trust and paid diagnostic fulfilment.
+- **Allowed build areas:** Only files, routes, components, copy, or UI states explicitly named in a completed Founder-authorised Build Packet.
+- **Forbidden areas:** No checkout route changes, no Stripe/payment link changes, no OSCAR CTA wording changes, no access-token flow changes, no claim/reveal/report routing changes, no customer-facing promise changes, no price wording changes, no form behaviour changes, no analytics/tracking changes, no deployment actions, and no publication of new customer-facing surfaces unless explicitly authorised.
+- **Test commands:** Must be provided in the Build Packet. If missing, Agent 4 must ask for the correct test command and must not invent one.
+- **Deployment restrictions:** No deployment, publish, or production promotion without explicit Founder HDG instruction.
+- **Secrets boundaries:** Do not read, print, modify, rotate, rename, infer, or expose secrets. If a task appears to require secrets, stop and request Founder instruction.
+- **Rollback rules:** Any customer-facing UI, route, CTA, checkout-adjacent, claim, or reveal change must include rollback instructions before work starts. If no rollback plan is provided, stop and return the packet as incomplete.
+- **Review route:** Verification Report goes to ALEX for governance check and Founder decision preparation. Founder HDG required before any customer-facing change, payment-adjacent change, checkout routing change, or production deployment.

@@ -1,0 +1,36 @@
+Agent 4 — install the Agent 4 Global Replit Rules into this repo’s `replit.md`.
+
+Scope:
+Documentation / standing instruction edit only.
+
+Do not change code.
+Do not change routes.
+Do not change checkout links.
+Do not change CTA wording.
+Do not change design.
+Do not change secrets.
+Do not create integrations.
+Do not deploy.
+Do not alter OSCAR checkout, claim, access, reveal, report, or customer-facing flow.
+
+Task:
+
+1. Open the existing `replit.md`.
+2. Preserve all existing content exactly.
+3. Append the Agent 4 Global Replit Rules block if it is not already present.
+4. Complete the Repo-Specific Addendum for this repo using the wording below.
+5. Report exact before/after location and confirm no other files were touched.
+
+Repo-Specific Addendum to insert:
+
+* **Repo purpose:** OSCAR user interface and customer-facing experience, including OSCAR entry, checkout-adjacent navigation, access/claim surfaces, reveal/report surfaces, and related front-end presentation.
+* **Production status:** Customer-facing / payment-adjacent. Treat as high-risk because visible copy, CTA wording, routing, checkout access, claim flow, and report surfaces may affect buyer trust and paid diagnostic fulfilment.
+* **Allowed build areas:** Only files, routes, components, copy, or UI states explicitly named in a completed Founder-authorised Build Packet.
+* **Forbidden areas:** No checkout route changes, no Stripe/payment link changes, no OSCAR CTA wording changes, no access-token flow changes, no claim/reveal/report routing changes, no customer-facing promise changes, no price wording changes, no form behaviour changes, no analytics/tracking changes, no deployment actions, and no publication of new customer-facing surfaces unless explicitly authorised.
+* **Test commands:** Must be provided in the Build Packet. If missing, Agent 4 must ask for the correct test command and must not invent one.
+* **Deployment restrictions:** No deployment, publish, or production promotion without explicit Founder HDG instruction.
+* **Secrets boundaries:** Do not read, print, modify, rotate, rename, infer, or expose secrets. If a task appears to require secrets, stop and request Founder instruction.
+* **Rollback rules:** Any customer-facing UI, route, CTA, checkout-adjacent, claim, or reveal change must include rollback instructions before work starts. If no rollback plan is provided, stop and return the packet as incomplete.
+* **Review route:** Verification Report goes to ALEX for governance check and Founder decision preparation. Founder HDG required before any customer-facing change, payment-adjacent change, checkout routing change, or production deployment.
+
+If any instruction conflicts with existing repo instructions, stop and report the conflict. Do not resolve it yourself.

@@ -1,0 +1,113 @@
+AGENT 4 — OSCAR UI WORKSTREAM A COMPATIBILITY FIX
+
+TASK CLASS
+
+BOUNDED UI BUILD AND VERIFICATION
+
+REPO
+
+OSCAR UI only.
+
+FOUNDER AUTHORITY
+
+Founder HDG authorises one bounded UI compatibility correction for OSCAR Workstream A.
+
+NO DEPLOYMENT IS AUTHORISED.
+
+PURPOSE
+
+Update the OSCAR UI so it truthfully handles the new Vortex Founder Review lifecycle.
+
+The UI must:
+
+1. recognise when the full report is under Founder Review;
+2. render the immediate summary;
+3. stop treating under-review as diagnostic incomplete;
+4. stop routing the participant back into the diagnostic;
+5. stop presenting indicative radar or “View Full Governance Report” before release;
+6. preserve the existing released-report experience.
+
+KNOWN CURRENT ISSUE
+
+Current flow:
+
+diagnostic complete → analysis → reveal → report
+
+The UI currently has no explicit under-review state.
+
+When the report endpoint returns an unreleased/under-review response, the UI may:
+
+- show “The diagnostic has not reached a complete state yet”;
+- route the participant back to `/chat/:id`;
+- render a blank report;
+- show indicative radar;
+- imply the full report is ready.
+
+These behaviours are incorrect because the diagnostic is complete and the report is undergoing Founder Review.
+
+KNOWN VORTEX CONTRACT
+
+The Vortex completion response now includes:
+
+- `report_status: "AWAITING_FOUNDER_REVIEW"`
+- `report_under_review: true`
+- `full_report_available: false`
+- `immediate_summary`
+  - `content`
+  - `status`
+  - `version`
+- `closing_sequence`
+
+Full-report retrieval remains unavailable until the report is explicitly released.
+
+Under-review report retrieval may return:
+
+- HTTP 403 with a neutral under-review envelope; or
+- a structured object containing under-review status.
+
+The UI must safely recognise both.
+
+AUTHORISED FILES
+
+Inspect and change only the exact relevant files, expected to include:
+
+- `client/src/lib/report.ts`
+- `client/src/pages/report.tsx`
+- `client/src/pages/reveal.tsx`
+- `client/src/pages/summary.tsx`, only if required
+- `client/src/lib/vortex.ts`, only if required
+- targeted test files
+- minimum type definitions required for this state
+
+Do not change unrelated pages or global architecture.
+
+REQUIRED TARGET MODEL
+
+Introduce a discriminated report retrieval result with three states:
+
+- `READY`
+- `UNDER_REVIEW`
+- `INCOMPLETE`
+
+Suggested shape:
+
+```ts
+type ImmediateSummary = {
+  content: string;
+  status: string;
+  version: number;
+};
+
+type ReportRetrievalResult =
+  | {
+      state: "READY";
+      report: ExistingReportType;
+    }
+  | {
+      state: "UNDER_REVIEW";
+      immediateSummary: ImmediateSummary | null;
+      reportStatus: string;
+    }
+  | {
+      state: "INCOMPLETE";
+    };

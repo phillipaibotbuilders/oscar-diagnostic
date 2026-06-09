@@ -89,6 +89,24 @@ export interface ReportData {
   interpretation: OperationalInterpretation | null;
 }
 
+// ─── Founder Review lifecycle types ───────────────────────────────────────────
+//
+// ImmediateSummary — returned by Vortex on /complete and on /report while
+//   the full report is under Founder Review.
+// ReportRetrievalResult — discriminated union for all report-fetch outcomes.
+//   Consumers must switch on `.state` before accessing any report content.
+
+export interface ImmediateSummary {
+  content: string;
+  status: string;
+  version: number;
+}
+
+export type ReportRetrievalResult =
+  | { state: "READY"; report: ReportData }
+  | { state: "UNDER_REVIEW"; immediateSummary: ImmediateSummary | null; reportStatus: string }
+  | { state: "INCOMPLETE" };
+
 // ─── Canonical domain label set ───────────────────────────────────────────────
 // Used for radar chart axis labels only.
 // Scores always come from Vortex — these labels are not fabricated.
@@ -140,6 +158,37 @@ function isValidDomainScores(val: unknown): val is DomainScore[] {
       typeof item.domain === "string" &&
       typeof item.score === "number" &&
       typeof item.max === "number"
+  );
+}
+
+// ─── Immediate summary extractor ──────────────────────────────────────────────
+//
+// Safely extracts ImmediateSummary from an unknown runtime value.
+// Returns null if the value is absent or structurally invalid.
+
+function extractImmediateSummary(raw: unknown): ImmediateSummary | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, any>;
+  if (typeof r.content !== "string" || r.content.trim() === "") return null;
+  return {
+    content: sanitizeString(r.content),
+    status:  typeof r.status  === "string" ? r.status  : "",
+    version: typeof r.version === "number" ? r.version : 0,
+  };
+}
+
+// ─── Under-review detector ────────────────────────────────────────────────────
+//
+// Recognises both forms of an under-review response that Vortex may return:
+//   • full_report_available === false
+//   • report_status === "AWAITING_FOUNDER_REVIEW"
+//   • report_under_review === true
+
+function isUnderReview(j: Record<string, any>): boolean {
+  return (
+    j.full_report_available === false ||
+    j.report_under_review === true ||
+    j.report_status === "AWAITING_FOUNDER_REVIEW"
   );
 }
 
@@ -232,16 +281,35 @@ function extractInterpretation(raw: unknown): OperationalInterpretation | null {
 //
 // Fetches structured report from Vortex Runtime only.
 //
+// Returns a ReportRetrievalResult discriminated union — callers must switch
+// on `.state` before accessing report content.
+//
 // Contract:
-// - Returns ReportData only when Vortex returns a valid structured report.
-// - If Vortex returns no structured report → throws "NO_DATA".
-// - No content is derived, inferred, or fabricated by this layer.
+// - READY         — Vortex returned a valid structured report.
+// - UNDER_REVIEW  — Report exists but is withheld pending Founder Review.
+//                   Recognised on HTTP 403 (with or without body) and on
+//                   HTTP 200 carrying under-review envelope fields.
+// - INCOMPLETE    — Diagnostic has not yet produced a retrievable report.
+//
+// No content is derived, inferred, or fabricated by this layer.
 
-export async function fetchReportData(conversationId: number): Promise<ReportData> {
+export async function fetchReportData(conversationId: number): Promise<ReportRetrievalResult> {
   const { status, json } = await vortexFetch(
     "GET",
     `/api/conversations/${conversationId}/report`
   );
+
+  // ── 403: report withheld — may carry under-review envelope ──────────────────
+  if (status === 403) {
+    const body = json && typeof json === "object" ? (json as Record<string, any>) : null;
+    return {
+      state: "UNDER_REVIEW",
+      immediateSummary: extractImmediateSummary(body?.immediate_summary ?? null),
+      reportStatus: typeof body?.report_status === "string"
+        ? body.report_status
+        : "AWAITING_FOUNDER_REVIEW",
+    };
+  }
 
   if (
     status === 200 &&
@@ -249,13 +317,27 @@ export async function fetchReportData(conversationId: number): Promise<ReportDat
     typeof json === "object" &&
     !json.message?.includes?.("not found")
   ) {
+    const j = json as Record<string, any>;
+
+    // ── 200 with under-review envelope ────────────────────────────────────────
+    if (isUnderReview(j)) {
+      return {
+        state: "UNDER_REVIEW",
+        immediateSummary: extractImmediateSummary(j.immediate_summary ?? null),
+        reportStatus: typeof j.report_status === "string"
+          ? j.report_status
+          : "AWAITING_FOUNDER_REVIEW",
+      };
+    }
+
+    // ── 200 with valid structured report ──────────────────────────────────────
     const {
       sentinelAudit, sentinel_audit,
       sentinelVeto, sentinel_veto,
       traceId, trace_id,
       markerId, marker_id,
       ...safeJson
-    } = json;
+    } = j;
 
     const rawScores = safeJson.domainScores || safeJson.domain_scores;
     const hasRealDomainScores = isValidDomainScores(rawScores);
@@ -289,28 +371,31 @@ export async function fetchReportData(conversationId: number): Promise<ReportDat
     );
 
     return {
-      conversationId,
-      hasRealDomainScores,
-      executiveNarrative:        sanitizeString(safeJson.executiveNarrative || safeJson.executive_narrative),
-      keySignals:                sanitizeStringArray(safeJson.keySignals || safeJson.key_signals),
-      signalDistribution:        sanitizeString(safeJson.signalDistribution || safeJson.signal_distribution),
-      adoptionPersonality:       sanitizeString(safeJson.adoptionPersonality || safeJson.adoption_personality),
-      realitySummary:            sanitizeString(safeJson.realitySummary || safeJson.reality_summary),
-      positioning:               sanitizeString(safeJson.positioning),
-      domainScores:              hasRealDomainScores ? rawScores : [],
-      highestRiskDomains:        sanitizeStringArray(safeJson.highestRiskDomains || safeJson.highest_risk_domains),
-      governanceTensions:        sanitizeStringArray(safeJson.governanceTensions || safeJson.governance_tensions),
-      domainObservations:        sanitizeStringArray(safeJson.domainObservations || safeJson.domain_observations),
-      structuralPatternAlignment: spaVal ? sanitizeString(spaVal) : null,
-      recommendedActions:        sanitizeStringArray(safeJson.recommendedActions || safeJson.recommended_actions),
-      nextGovernanceMove:        sanitizeString(safeJson.nextGovernanceMove || safeJson.next_governance_move),
-      reflectionQuestion:        sanitizeString(safeJson.reflectionQuestion || safeJson.reflection_question),
-      nextStep,
-      interpretation,
+      state: "READY",
+      report: {
+        conversationId,
+        hasRealDomainScores,
+        executiveNarrative:        sanitizeString(safeJson.executiveNarrative || safeJson.executive_narrative),
+        keySignals:                sanitizeStringArray(safeJson.keySignals || safeJson.key_signals),
+        signalDistribution:        sanitizeString(safeJson.signalDistribution || safeJson.signal_distribution),
+        adoptionPersonality:       sanitizeString(safeJson.adoptionPersonality || safeJson.adoption_personality),
+        realitySummary:            sanitizeString(safeJson.realitySummary || safeJson.reality_summary),
+        positioning:               sanitizeString(safeJson.positioning),
+        domainScores:              hasRealDomainScores ? rawScores : [],
+        highestRiskDomains:        sanitizeStringArray(safeJson.highestRiskDomains || safeJson.highest_risk_domains),
+        governanceTensions:        sanitizeStringArray(safeJson.governanceTensions || safeJson.governance_tensions),
+        domainObservations:        sanitizeStringArray(safeJson.domainObservations || safeJson.domain_observations),
+        structuralPatternAlignment: spaVal ? sanitizeString(spaVal) : null,
+        recommendedActions:        sanitizeStringArray(safeJson.recommendedActions || safeJson.recommended_actions),
+        nextGovernanceMove:        sanitizeString(safeJson.nextGovernanceMove || safeJson.next_governance_move),
+        reflectionQuestion:        sanitizeString(safeJson.reflectionQuestion || safeJson.reflection_question),
+        nextStep,
+        interpretation,
+      },
     };
   }
 
   // Vortex did not return a structured report.
   // Do not derive, infer, or generate content — signal incomplete state.
-  throw new Error("NO_DATA");
+  return { state: "INCOMPLETE" };
 }

@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { GuidedRadar, type RadarPhase } from "@/components/guided-radar";
-import { fetchReportData, type ReportData, type DomainScore } from "@/lib/report";
+import { fetchReportData, type ReportData, type DomainScore, type ReportRetrievalResult } from "@/lib/report";
 
 interface DomainFrame {
   key: string;
@@ -217,10 +217,17 @@ export default function Reveal() {
       return;
     }
     fetchReportData(id)
-      .then(setReport)
+      .then((retrieval: ReportRetrievalResult) => {
+        if (retrieval.state === "UNDER_REVIEW" || retrieval.state === "INCOMPLETE") {
+          // Full report not yet released or diagnostic not complete.
+          // Route to report page which renders the correct state.
+          setLocation(`/report/${id}`);
+          return;
+        }
+        setReport(retrieval.report);
+      })
       .catch(() => {
-        // Runtime did not return a complete report — route to report page
-        // which will display the incomplete state. Do not fabricate data.
+        // Unexpected fetch error — route to report page which handles the state.
         setLocation(`/report/${id}`);
       })
       .finally(() => setLoading(false));

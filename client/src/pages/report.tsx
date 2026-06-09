@@ -9,8 +9,8 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { GovernanceRadar } from "@/components/radar-chart";
 import {
-  fetchReportData, type ReportData, type OperationalInterpretation,
-  type RecommendedPath,
+  fetchReportData, type ReportData, type ReportRetrievalResult,
+  type OperationalInterpretation, type RecommendedPath,
 } from "@/lib/report";
 import {
   getLaneRoute, emitCtaClicked,
@@ -651,9 +651,13 @@ export default function Report() {
   const params = useParams();
   const id = Number(params.id);
   const [, setLocation] = useLocation();
-  const [report, setReport] = useState<ReportData | null>(null);
+  const [result, setResult] = useState<ReportRetrievalResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
+
+  // Derived — null unless the runtime returned a released report.
+  // All report-section renders below consume this value.
+  const report: ReportData | null = result?.state === "READY" ? result.report : null;
 
   useEffect(() => {
     if (!id || isNaN(id)) {
@@ -662,9 +666,10 @@ export default function Report() {
     }
 
     fetchReportData(id)
-      .then(setReport)
+      .then(setResult)
       .catch((err: Error) => {
         console.warn("[REPORT] Report not available:", err?.message);
+        setResult({ state: "INCOMPLETE" });
       })
       .finally(() => setLoading(false));
   }, [id]);
@@ -716,8 +721,9 @@ export default function Report() {
 
   // ─── Incomplete state ──────────────────────────────────────────────────────
   // Interpretation and decision panels must not render here.
+  // Only shown when the diagnostic itself has not completed — not for under-review.
 
-  if (!report) {
+  if (!result || result.state === "INCOMPLETE") {
     return (
       <div
         className="min-h-screen bg-background flex items-center justify-center p-6"
@@ -750,9 +756,79 @@ export default function Report() {
     );
   }
 
-  // ─── Derived values ────────────────────────────────────────────────────────
+  // ─── Under Founder Review state ────────────────────────────────────────────
+  // The diagnostic is complete and the report has been received by the runtime.
+  // The full report is withheld pending Founder Review and explicit release.
+  // Renders the immediate summary when available; otherwise a neutral holding screen.
+  // Does NOT imply the report is missing, the diagnostic is incomplete, or payment failed.
 
-  const interpretation = report.interpretation ?? null;
+  if (result.state === "UNDER_REVIEW") {
+    const { immediateSummary } = result;
+    return (
+      <div
+        className="min-h-screen bg-background flex items-center justify-center p-6"
+        data-testid="page-report-under-review"
+      >
+        <div className="max-w-xl w-full space-y-8">
+          <p className="font-display font-semibold text-primary text-xl" data-testid="text-under-review-logo">
+            O
+          </p>
+
+          <div className="space-y-3">
+            <p
+              className="text-lg font-display font-semibold text-foreground tracking-tight"
+              data-testid="text-under-review-heading"
+            >
+              Your diagnostic is complete.
+            </p>
+            <p
+              className="text-foreground/65 leading-relaxed"
+              data-testid="text-under-review-status"
+            >
+              Your full governance report is currently undergoing Founder Review.
+              It will be made available to you once released.
+            </p>
+          </div>
+
+          {immediateSummary?.content && (
+            <div
+              className="border border-border/40 rounded-lg p-6 space-y-3"
+              data-testid="block-immediate-summary"
+            >
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-foreground/35">
+                Immediate Summary
+              </p>
+              <p
+                className="text-base text-foreground/75 leading-relaxed"
+                data-testid="text-immediate-summary-content"
+              >
+                {immediateSummary.content}
+              </p>
+            </div>
+          )}
+
+          <p
+            className="text-sm text-foreground/45 leading-relaxed"
+            data-testid="text-under-review-sovereignty"
+          >
+            No action is taken on your behalf. You remain in control of what
+            happens next.
+          </p>
+
+          <Link href="/">
+            <Button variant="outline" size="sm" data-testid="button-under-review-home">
+              Return Home
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // ─── Derived values ────────────────────────────────────────────────────────
+  // result.state === "READY" is guaranteed here — all other states returned early above.
+
+  const interpretation = report!.interpretation ?? null;
   const recommendedPath = interpretation?.pathway_recommendation.recommended_path ?? null;
 
   // ─── Document ──────────────────────────────────────────────────────────────

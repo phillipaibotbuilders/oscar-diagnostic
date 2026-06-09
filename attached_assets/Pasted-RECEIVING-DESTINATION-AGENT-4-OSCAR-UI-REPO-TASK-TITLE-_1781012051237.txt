@@ -1,0 +1,294 @@
+RECEIVING DESTINATION
+
+AGENT 4 — OSCAR UI REPO
+
+TASK TITLE
+
+OSCAR WORKSTREAM A — BOUNDED CONTRACT-CORRECTION PASS
+
+TASK CLASS
+
+BOUNDED CORRECTION AND VERIFICATION
+
+FOUNDER HDG STATUS
+
+Founder HDG authorises one bounded OSCAR UI correction containing only:
+
+1. explicit incomplete/in-progress classification;
+2. HTTP 400 and 404 access-denied classification;
+3. strong versus neutral under-review wording;
+4. dedicated immediate-summary retrieval and persistence across refresh;
+5. targeted tests for those exact cases.
+
+NO DEPLOYMENT.
+
+REPO SCOPE
+
+OSCAR UI repo only.
+
+Do not change Vortex Runtime.
+
+PRIMARY OBJECTIVE
+
+Bring the OSCAR UI into exact alignment with the verified Vortex Workstream A response contract.
+
+AUTHORISED CORRECTIONS
+
+## 1. EXPLICIT INCOMPLETE CLASSIFICATION
+
+In `client/src/lib/report.ts`, ensure these successful HTTP 200 response bodies classify as `INCOMPLETE`:
+
+```json
+{
+  "status": "DIAGNOSTIC_INCOMPLETE"
+}
+```
+
+```json
+{
+  "status": "DIAGNOSTIC_IN_PROGRESS"
+}
+```
+
+They must not fall through to `READY`.
+
+The UI must render the existing incomplete-state surface and must not render the full Governance Report.
+
+## 2. HTTP 400 AND 404 ACCESS-DENIED CLASSIFICATION
+
+Ensure these classify as `ACCESS_DENIED`:
+
+* HTTP 400 with invalid-token or equivalent access error;
+* HTTP 404 with report-not-found, expired, revoked or unknown-token behaviour;
+* generic missing-report access responses where no explicit incomplete diagnostic signal exists.
+
+Do not map these to `INCOMPLETE`.
+
+The UI must not offer “Continue diagnostic” for an invalid token or missing report.
+
+Generic HTTP 403 without an explicit under-review signal must remain `ACCESS_DENIED`.
+
+## 3. STRONG VS NEUTRAL UNDER-REVIEW WORDING
+
+Preserve a distinction between:
+
+### Explicit Founder Review signal
+
+Use strong Founder Review wording only when the response explicitly contains a governed Founder-review signal such as:
+
+```json
+{
+  "report_under_review": true
+}
+```
+
+or the completion response explicitly confirms Founder Review.
+
+Permitted concept:
+
+* immediate summary ready;
+* full report undergoing Founder Review;
+* Human Decision Gate;
+* delivery within three working days.
+
+### Neutral under-review signal
+
+Where the response contains only:
+
+```json
+{
+  "status": "UNDER_REVIEW",
+  "message": "This report is being prepared and is not yet available."
+}
+```
+
+without `report_under_review: true`, use neutral preparation wording.
+
+Do not claim Founder Review is actively underway because the underlying internal state may instead be:
+
+* revision required;
+* generation failed;
+* withheld;
+* legacy review required;
+* unknown state;
+* version mismatch.
+
+Do not expose those raw internal states.
+
+The result model may be extended with a bounded discriminator such as:
+
+* `reviewMode: "FOUNDER_REVIEW"`
+* `reviewMode: "NEUTRAL_PREPARATION"`
+
+Use the smallest type-safe implementation.
+
+## 4. DEDICATED IMMEDIATE-SUMMARY RETRIEVAL
+
+Implement consumption of the Vortex endpoint:
+
+```text
+GET /api/oscar/summary/:conversationId
+```
+
+Available response:
+
+```json
+{
+  "status": "AVAILABLE",
+  "summary_version": 1,
+  "summary_content": "...",
+  "generated_at": "...",
+  "participant_visible_at": "..."
+}
+```
+
+Unavailable response:
+
+```json
+{
+  "status": "UNAVAILABLE"
+}
+```
+
+Required behaviour:
+
+* retrieve the persisted immediate summary when the report is under review;
+* allow the summary to survive refresh or revisit;
+* do not rely only on `immediate_summary` embedded in the completion/report response;
+* prefer embedded immediate-summary data when present and valid;
+* otherwise fetch the dedicated summary route;
+* render only when summary status is `AVAILABLE`;
+* never serialize or render full-report fields from the summary route;
+* summary unavailability must not imply report readiness;
+* summary fetch failure must not expose internal errors or change a valid access-denied classification.
+
+Do not change the Vortex endpoint or response shape.
+
+## 5. TARGETED TESTS
+
+Update or add targeted tests for:
+
+1. HTTP 200 + `DIAGNOSTIC_INCOMPLETE` → `INCOMPLETE`;
+2. HTTP 200 + `DIAGNOSTIC_IN_PROGRESS` → `INCOMPLETE`;
+3. HTTP 400 invalid token → `ACCESS_DENIED`;
+4. HTTP 404 report not found → `ACCESS_DENIED`;
+5. generic 403 without explicit review signal → `ACCESS_DENIED`;
+6. `report_under_review: true` → strong Founder Review mode;
+7. `status: "UNDER_REVIEW"` without explicit Founder-review signal → neutral preparation mode;
+8. strong mode renders Founder Review/Human Decision Gate wording;
+9. neutral mode does not claim Founder Review;
+10. available dedicated summary response is parsed correctly;
+11. unavailable summary response does not render summary;
+12. under-review page retrieves summary after refresh/revisit;
+13. summary response cannot populate full-report fields;
+14. non-ready states never render full-report components;
+15. released-report flow remains unchanged;
+16. reveal routing remains non-ready-safe;
+17. workspace remains READY-only.
+
+Correct any existing test that currently asserts HTTP 404 → `INCOMPLETE`.
+
+MANDATORY FIRST STEP
+
+Before editing, return:
+
+1. current branch and commit;
+2. working-tree status;
+3. exact files proposed for change;
+4. exact current classification branches;
+5. exact current under-review render logic;
+6. exact current summary-consumption logic;
+7. proposed minimal type and data-flow change;
+8. confirmation no Vortex or excluded subsystem change is required;
+9. confirmation all stop conditions are clear.
+
+Then proceed only if the correction remains bounded.
+
+EXPECTED FILE BOUNDARY
+
+Likely files:
+
+* `client/src/lib/report.ts`
+* `client/src/pages/report.tsx`
+* possibly `client/src/pages/reveal.tsx` only if required for summary loading or state preservation
+* possibly `client/src/pages/workspace.tsx` only if required by the changed discriminated union
+* `client/src/lib/__tests__/report.classification.test.ts`
+* one narrowly scoped summary-retrieval test file if necessary
+
+Do not modify other files without stopping and explaining why.
+
+STRICT EXCLUSIONS
+
+Do not change:
+
+* Vortex Runtime;
+* Manus;
+* payment or checkout;
+* token issuance or claim logic;
+* Decision Gate;
+* AI Reality taxonomy;
+* participant-state classification;
+* `lane_classification`;
+* `LANE_1/2/3`;
+* Shadow AI;
+* Shadow Authority;
+* Human Only;
+* scoring or rubric logic;
+* report narrative content;
+* released-report content;
+* Claude integration;
+* Execution Sprint;
+* Academy;
+* analytics unless strictly required for an existing event shape;
+* production secrets;
+* deployment configuration.
+
+Do not perform broad refactoring.
+
+VALIDATION
+
+Run:
+
+* configured Vitest command;
+* `npm run build`;
+* `npm run check` or the repo’s actual TypeScript command.
+
+Report full truth:
+
+* exact test count;
+* pass/fail result;
+* build result;
+* remaining TypeScript errors;
+* whether errors are pre-existing;
+* whether all changed files are type-clean.
+
+Do not claim global TypeScript success if errors remain.
+
+FINAL OUTPUT
+
+Return:
+
+1. pre-edit check;
+2. exact files changed;
+3. classification behaviour before and after;
+4. strong/neutral review-mode behaviour;
+5. summary retrieval behaviour;
+6. tests added or amended;
+7. exact commands and results;
+8. TypeScript truth;
+9. scope-compliance confirmation;
+10. remaining risks;
+11. confirmation no deployment occurred.
+
+FINAL STATUS
+
+Return exactly one:
+
+* READY TO RERUN PASS 2
+* CORRECTION INCOMPLETE — LIST EXACT FAILURES
+* SCOPE EXPANSION REQUIRED — FOUNDER HDG NEEDED
+* VERIFICATION BLOCKED — LIST EXACT BLOCKERS
+
+FINAL CONTROL LINE
+
+RECEIVING DESTINATION: AGENT 4 IN OSCAR UI REPO — WORKSTREAM A BOUNDED CONTRACT CORRECTION ONLY — NO VORTEX CHANGE — NO MANUS CHANGE — NO PAYMENT CHANGE — NO TAXONOMY CHANGE — NO DECISION GATE CHANGE — NO DEPLOYMENT.

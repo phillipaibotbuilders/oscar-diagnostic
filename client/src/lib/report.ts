@@ -111,9 +111,17 @@ export interface ImmediateSummary {
   version: number;
 }
 
+// reviewMode discriminates the two under-review rendering modes:
+//   FOUNDER_REVIEW       — response explicitly contained `report_under_review: true`.
+//                          Use strong Founder Review / Human Decision Gate wording.
+//   NEUTRAL_PREPARATION  — response only carried `status: "UNDER_REVIEW"` or another
+//                          governed signal without explicit Founder Review confirmation.
+//                          Use neutral wording. Do not claim Founder Review is underway.
+export type UnderReviewMode = "FOUNDER_REVIEW" | "NEUTRAL_PREPARATION";
+
 export type ReportRetrievalResult =
   | { state: "READY"; report: ReportData }
-  | { state: "UNDER_REVIEW"; immediateSummary: ImmediateSummary | null; reportStatus: string }
+  | { state: "UNDER_REVIEW"; immediateSummary: ImmediateSummary | null; reportStatus: string; reviewMode: UnderReviewMode }
   | { state: "INCOMPLETE" }
   | { state: "ACCESS_DENIED" };
 
@@ -370,6 +378,10 @@ export function classifyReportResponse(
     if (j && hasUnderReviewSignal(j)) {
       return {
         state: "UNDER_REVIEW",
+        // FOUNDER_REVIEW only when the response explicitly carries report_under_review:true.
+        // All other governed signals (status:"UNDER_REVIEW", report_status:AWAITING_..., etc.)
+        // use NEUTRAL_PREPARATION — internal state may be revision/generation failure/withheld.
+        reviewMode: j.report_under_review === true ? "FOUNDER_REVIEW" : "NEUTRAL_PREPARATION",
         immediateSummary: extractImmediateSummary(j.immediate_summary ?? null),
         reportStatus: typeof j.report_status === "string"
           ? j.report_status
@@ -381,6 +393,13 @@ export function classifyReportResponse(
     return { state: "ACCESS_DENIED" };
   }
 
+  // HTTP 400 (invalid/malformed token) and 404 (expired, revoked, unknown token, missing report)
+  // are auth/access failures — not diagnostic-incomplete states.
+  // Must map to ACCESS_DENIED so the UI does not offer "Continue diagnostic".
+  if (status === 400 || status === 404) {
+    return { state: "ACCESS_DENIED" };
+  }
+
   if (status === 200 && body && typeof body === "object") {
     const j = body as Record<string, any>;
 
@@ -388,9 +407,16 @@ export function classifyReportResponse(
       return { state: "INCOMPLETE" };
     }
 
+    // Explicit diagnostic-status strings must not fall through to READY.
+    // These indicate the conversation has not yet produced a reportable result.
+    if (j.status === "DIAGNOSTIC_INCOMPLETE" || j.status === "DIAGNOSTIC_IN_PROGRESS") {
+      return { state: "INCOMPLETE" };
+    }
+
     if (hasUnderReviewSignal(j)) {
       return {
         state: "UNDER_REVIEW",
+        reviewMode: j.report_under_review === true ? "FOUNDER_REVIEW" : "NEUTRAL_PREPARATION",
         immediateSummary: extractImmediateSummary(j.immediate_summary ?? null),
         reportStatus: typeof j.report_status === "string"
           ? j.report_status
@@ -418,4 +444,48 @@ export async function fetchReportData(conversationId: number): Promise<ReportRet
     `/api/conversations/${conversationId}/report`
   );
   return classifyReportResponse(status, json, conversationId);
+}
+
+// ─── Dedicated immediate-summary fetcher ──────────────────────────────────────
+//
+// Consumes GET /api/oscar/summary/:conversationId.
+// This is the persistence path — it allows the immediate summary to survive
+// page refresh or revisit when the embedded summary from the completion
+// response is no longer in memory.
+//
+// Available response shape:
+//   { status: "AVAILABLE", summary_version: 1, summary_content: "...", ... }
+// Unavailable response shape:
+//   { status: "UNAVAILABLE" }
+//
+// Note: this route uses summary_content at the root level (not a nested object),
+// which differs from the embedded immediate_summary shape. Both are normalised
+// into ImmediateSummary before returning.
+//
+// Returns null on UNAVAILABLE, structural mismatch, or fetch failure.
+// Failures must not alter a valid ACCESS_DENIED classification or expose
+// internal error details to the participant.
+
+export async function fetchSummaryRoute(
+  conversationId: number
+): Promise<ImmediateSummary | null> {
+  try {
+    const { status, json } = await vortexFetch(
+      "GET",
+      `/api/oscar/summary/${conversationId}`
+    );
+    if (status !== 200 || !json || typeof json !== "object") return null;
+    const j = json as Record<string, any>;
+    if (j.status !== "AVAILABLE") return null;
+    const raw = typeof j.summary_content === "string" ? j.summary_content.trim() : "";
+    if (!raw) return null;
+    return {
+      content:  sanitizeString(raw),
+      status:   j.status,
+      version:  typeof j.summary_version === "number" ? j.summary_version : 0,
+    };
+  } catch {
+    // Silent — fetch failure must not change report classification
+    return null;
+  }
 }

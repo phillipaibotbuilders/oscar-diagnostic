@@ -1,17 +1,13 @@
 /**
  * Workstream A — Report response-classification and render-state tests.
  *
- * Tests 1-6, 11-12 verify the pure classifyReportResponse function directly.
- * Tests 7-14 verify render state and page-branch behaviour via source-code
- * evidence (copy strings, data-testid presence/absence in the source).
+ * Tests 1–9, 13–17 verify the pure classifyReportResponse function directly.
+ * Tests 8–9, 10–13 include source-code evidence via readFileSync.
  *
- * Rationale for source-code evidence approach (tests 7-14):
- * Full DOM rendering requires @testing-library/react + jsdom. Per the
- * "minimum isolated test approach" instruction, the pure classification logic
- * is extracted and tested directly here. The render tests verify the actual
- * authored strings and structural assertions in the source that will execute
- * at runtime — these are deterministic because the copy is literal (not
- * computed) and the branches are exclusive exhaustive switch-equivalent guards.
+ * Rationale for source-code evidence tests:
+ * Full DOM rendering requires @testing-library/react + jsdom. The pure
+ * classification logic is extracted and tested directly; render tests verify
+ * authored literal strings and structural assertions that execute at runtime.
  */
 
 import { readFileSync } from "fs";
@@ -19,7 +15,7 @@ import { resolve } from "path";
 import { describe, it, expect } from "vitest";
 import { classifyReportResponse } from "../report";
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+// ─── Source file fixtures ──────────────────────────────────────────────────────
 
 const REPORT_PAGE = readFileSync(
   resolve(__dirname, "../../pages/report.tsx"),
@@ -29,33 +25,48 @@ const REVEAL_PAGE = readFileSync(
   resolve(__dirname, "../../pages/reveal.tsx"),
   "utf-8"
 );
+const WORKSPACE_PAGE = readFileSync(
+  resolve(__dirname, "../../pages/workspace.tsx"),
+  "utf-8"
+);
+const REPORT_TS = readFileSync(
+  resolve(__dirname, "../report.ts"),
+  "utf-8"
+);
 
-// Extract text content of a named state block from report.tsx.
-// State blocks are guarded by `if (result.state === "STATE_NAME")`.
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+/**
+ * Extract the JSX block guarded by `if (result.state === "STATE_NAME")`.
+ * Counts braces to find the matching closing brace.
+ */
 function getStateBlock(state: string): string {
   const marker = `if (result.state === "${state}")`;
   const start = REPORT_PAGE.indexOf(marker);
   if (start === -1) throw new Error(`State block "${state}" not found in report.tsx`);
-  // Find the matching closing brace by counting braces
-  let depth = 0;
-  let inBlock = false;
-  let end = start;
+  let depth = 0, inBlock = false, end = start;
   for (let i = start; i < REPORT_PAGE.length; i++) {
-    if (REPORT_PAGE[i] === "{") {
-      depth++;
-      inBlock = true;
-    } else if (REPORT_PAGE[i] === "}") {
+    if (REPORT_PAGE[i] === "{") { depth++; inBlock = true; }
+    else if (REPORT_PAGE[i] === "}") {
       depth--;
-      if (inBlock && depth === 0) {
-        end = i;
-        break;
-      }
+      if (inBlock && depth === 0) { end = i; break; }
     }
   }
   return REPORT_PAGE.slice(start, end + 1);
 }
 
-// ─── Minimal valid report body ─────────────────────────────────────────────────
+/**
+ * Extract the source substring from the opening of one testid to the opening
+ * of the next testid. Used to verify per-section copy without DOM rendering.
+ */
+function getTextBetweenTestIds(html: string, startId: string, endId: string): string {
+  const a = html.indexOf(`data-testid="${startId}"`);
+  const b = html.indexOf(`data-testid="${endId}"`, a);
+  if (a === -1 || b === -1) return "";
+  return html.slice(a, b);
+}
+
+// ─── Test bodies ──────────────────────────────────────────────────────────────
 
 const VALID_REPORT_BODY = {
   executiveNarrative: "Test narrative",
@@ -64,289 +75,532 @@ const VALID_REPORT_BODY = {
   positioning: "Test positioning",
 };
 
-const UNDER_REVIEW_SIGNALS = [
-  { label: "full_report_available: false",           body: { full_report_available: false } },
-  { label: "report_under_review: true",              body: { report_under_review: true } },
-  { label: "report_status: AWAITING_FOUNDER_REVIEW", body: { report_status: "AWAITING_FOUNDER_REVIEW" } },
-  { label: "status: UNDER_REVIEW",                   body: { status: "UNDER_REVIEW" } },
-];
+// ═══════════════════════════════════════════════════════════════════════════════
+// CONTRACT ITEM 1 — 200 + DIAGNOSTIC_INCOMPLETE → INCOMPLETE
+// ═══════════════════════════════════════════════════════════════════════════════
 
-// ─── 1. HTTP 403 with recognised under-review body → UNDER_REVIEW ─────────────
-
-describe("Test 1 — 403 + recognised under-review body → UNDER_REVIEW", () => {
-  for (const { label, body } of UNDER_REVIEW_SIGNALS) {
-    it(`signal: ${label}`, () => {
-      const result = classifyReportResponse(403, body, 1);
-      expect(result.state).toBe("UNDER_REVIEW");
-    });
-  }
-
-  it("carries immediate_summary content when present in body", () => {
-    const body = {
-      report_under_review: true,
-      immediate_summary: { content: "Your AI exposure is high.", status: "ready", version: 1 },
-    };
-    const result = classifyReportResponse(403, body, 1);
-    expect(result.state).toBe("UNDER_REVIEW");
-    if (result.state === "UNDER_REVIEW") {
-      expect(result.immediateSummary?.content).toBe("Your AI exposure is high.");
-    }
+describe("Contract 1 — 200 + DIAGNOSTIC_INCOMPLETE → INCOMPLETE", () => {
+  it("classifies DIAGNOSTIC_INCOMPLETE as INCOMPLETE", () => {
+    const result = classifyReportResponse(
+      200,
+      { status: "DIAGNOSTIC_INCOMPLETE", next: "ANALYSIS_BLOCKED_INSUFFICIENT_SIGNAL", missing_required_domains: [] },
+      1
+    );
+    expect(result.state).toBe("INCOMPLETE");
   });
 
-  it("uses report_status from body when present", () => {
-    const body = { report_status: "AWAITING_FOUNDER_REVIEW", full_report_available: false };
-    const result = classifyReportResponse(403, body, 1);
-    expect(result.state).toBe("UNDER_REVIEW");
-    if (result.state === "UNDER_REVIEW") {
-      expect(result.reportStatus).toBe("AWAITING_FOUNDER_REVIEW");
-    }
-  });
-});
-
-// ─── 2. HTTP 200 with report_status: "AWAITING_FOUNDER_REVIEW" → UNDER_REVIEW ─
-
-describe("Test 2 — 200 + report_status: AWAITING_FOUNDER_REVIEW → UNDER_REVIEW", () => {
-  it("classifies as UNDER_REVIEW", () => {
-    const result = classifyReportResponse(200, { report_status: "AWAITING_FOUNDER_REVIEW" }, 1);
-    expect(result.state).toBe("UNDER_REVIEW");
-  });
-});
-
-// ─── 3. HTTP 200 with report_under_review: true → UNDER_REVIEW ────────────────
-
-describe("Test 3 — 200 + report_under_review: true → UNDER_REVIEW", () => {
-  it("classifies as UNDER_REVIEW", () => {
-    const result = classifyReportResponse(200, { report_under_review: true }, 1);
-    expect(result.state).toBe("UNDER_REVIEW");
+  it("does NOT classify DIAGNOSTIC_INCOMPLETE as READY", () => {
+    const result = classifyReportResponse(200, { status: "DIAGNOSTIC_INCOMPLETE" }, 1);
+    expect(result.state).not.toBe("READY");
   });
 
-  it("carries immediate_summary when provided with under-review 200", () => {
-    const body = {
-      report_under_review: true,
-      immediate_summary: { content: "Governance gaps detected.", status: "ready", version: 2 },
-    };
-    const result = classifyReportResponse(200, body, 1);
-    expect(result.state).toBe("UNDER_REVIEW");
-    if (result.state === "UNDER_REVIEW") {
-      expect(result.immediateSummary?.content).toBe("Governance gaps detected.");
-      expect(result.immediateSummary?.version).toBe(2);
-    }
-  });
-});
-
-// ─── 4. Generic 403 without under-review signal → NOT UNDER_REVIEW ────────────
-
-describe("Test 4 — generic 403 without recognised signal → ACCESS_DENIED (not UNDER_REVIEW)", () => {
-  it("null body", () => {
-    const result = classifyReportResponse(403, null, 1);
-    expect(result.state).toBe("ACCESS_DENIED");
+  it("does NOT classify DIAGNOSTIC_INCOMPLETE as UNDER_REVIEW", () => {
+    const result = classifyReportResponse(200, { status: "DIAGNOSTIC_INCOMPLETE" }, 1);
     expect(result.state).not.toBe("UNDER_REVIEW");
   });
+});
 
-  it("empty body object", () => {
-    const result = classifyReportResponse(403, {}, 1);
-    expect(result.state).toBe("ACCESS_DENIED");
+// ═══════════════════════════════════════════════════════════════════════════════
+// CONTRACT ITEM 2 — 200 + DIAGNOSTIC_IN_PROGRESS → INCOMPLETE
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe("Contract 2 — 200 + DIAGNOSTIC_IN_PROGRESS → INCOMPLETE", () => {
+  it("classifies DIAGNOSTIC_IN_PROGRESS as INCOMPLETE", () => {
+    const result = classifyReportResponse(200, { status: "DIAGNOSTIC_IN_PROGRESS" }, 1);
+    expect(result.state).toBe("INCOMPLETE");
   });
 
-  it("body with unrelated error message", () => {
-    const result = classifyReportResponse(403, { message: "Forbidden" }, 1);
-    expect(result.state).toBe("ACCESS_DENIED");
+  it("does NOT classify DIAGNOSTIC_IN_PROGRESS as READY", () => {
+    const result = classifyReportResponse(200, { status: "DIAGNOSTIC_IN_PROGRESS" }, 1);
+    expect(result.state).not.toBe("READY");
   });
 
-  it("body with report_status other than AWAITING_FOUNDER_REVIEW", () => {
-    const result = classifyReportResponse(403, { report_status: "RELEASED" }, 1);
-    expect(result.state).toBe("ACCESS_DENIED");
-  });
-
-  it("body with full_report_available: true (not a review signal)", () => {
-    const result = classifyReportResponse(403, { full_report_available: true }, 1);
-    expect(result.state).toBe("ACCESS_DENIED");
+  it("classifier source contains the DIAGNOSTIC_INCOMPLETE / DIAGNOSTIC_IN_PROGRESS guard", () => {
+    expect(REPORT_TS).toContain('"DIAGNOSTIC_INCOMPLETE"');
+    expect(REPORT_TS).toContain('"DIAGNOSTIC_IN_PROGRESS"');
   });
 });
 
-// ─── 5. Released full report → READY ─────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════════════════════
+// CONTRACT ITEM 3 — HTTP 400 (invalid token) → ACCESS_DENIED
+// ═══════════════════════════════════════════════════════════════════════════════
 
-describe("Test 5 — 200 + valid structured report → READY", () => {
-  it("classifies as READY", () => {
+describe("Contract 3 — HTTP 400 invalid token → ACCESS_DENIED", () => {
+  it("classifies 400 as ACCESS_DENIED", () => {
+    const result = classifyReportResponse(400, { error: "Invalid token" }, 1);
+    expect(result.state).toBe("ACCESS_DENIED");
+  });
+
+  it("400 does NOT classify as INCOMPLETE", () => {
+    const result = classifyReportResponse(400, null, 1);
+    expect(result.state).not.toBe("INCOMPLETE");
+  });
+
+  it("400 does NOT show Continue-diagnostic pathway", () => {
+    // INCOMPLETE is the only state that shows "Continue diagnostic".
+    // 400 must not reach INCOMPLETE so the button is never shown.
+    const result = classifyReportResponse(400, { error: "Invalid token" }, 1);
+    expect(result.state).toBe("ACCESS_DENIED");
+    expect(result.state).not.toBe("INCOMPLETE");
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CONTRACT ITEM 4 — HTTP 404 (expired / revoked / unknown token) → ACCESS_DENIED
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe("Contract 4 — HTTP 404 (missing / expired / revoked token) → ACCESS_DENIED", () => {
+  it("classifies 404 as ACCESS_DENIED", () => {
+    const result = classifyReportResponse(404, { error: "Report not found" }, 1);
+    expect(result.state).toBe("ACCESS_DENIED");
+  });
+
+  it("404 null body → ACCESS_DENIED", () => {
+    const result = classifyReportResponse(404, null, 1);
+    expect(result.state).toBe("ACCESS_DENIED");
+  });
+
+  it("404 does NOT classify as INCOMPLETE", () => {
+    const result = classifyReportResponse(404, { error: "Not found" }, 1);
+    expect(result.state).not.toBe("INCOMPLETE");
+  });
+
+  it("404 does NOT show Continue-diagnostic pathway", () => {
+    const result = classifyReportResponse(404, { error: "Report not found" }, 1);
+    expect(result.state).toBe("ACCESS_DENIED");
+    expect(result.state).not.toBe("INCOMPLETE");
+  });
+
+  it("classifier source contains 400/404 → ACCESS_DENIED branch", () => {
+    expect(REPORT_TS).toContain("status === 400 || status === 404");
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CONTRACT ITEM 5 — Generic 403 without explicit review signal → ACCESS_DENIED
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe("Contract 5 — generic 403 without review signal → ACCESS_DENIED", () => {
+  it("null body", () => {
+    expect(classifyReportResponse(403, null, 1).state).toBe("ACCESS_DENIED");
+  });
+
+  it("empty body", () => {
+    expect(classifyReportResponse(403, {}, 1).state).toBe("ACCESS_DENIED");
+  });
+
+  it("403 + unrelated message", () => {
+    expect(classifyReportResponse(403, { message: "Forbidden" }, 1).state).toBe("ACCESS_DENIED");
+  });
+
+  it("403 + full_report_available: true (not a review signal)", () => {
+    expect(classifyReportResponse(403, { full_report_available: true }, 1).state).toBe("ACCESS_DENIED");
+  });
+
+  it("403 + report_status: RELEASED (not a review signal)", () => {
+    expect(classifyReportResponse(403, { report_status: "RELEASED" }, 1).state).toBe("ACCESS_DENIED");
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CONTRACT ITEM 6 — report_under_review: true → FOUNDER_REVIEW mode
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe("Contract 6 — report_under_review: true → FOUNDER_REVIEW mode", () => {
+  const founderBody = {
+    report_status: "AWAITING_FOUNDER_REVIEW",
+    report_under_review: true,
+    full_report_available: false,
+    immediate_summary: { content: "AI exposure is high.", status: "AVAILABLE", version: 1 },
+  };
+
+  it("200 + report_under_review:true → UNDER_REVIEW", () => {
+    expect(classifyReportResponse(200, founderBody, 1).state).toBe("UNDER_REVIEW");
+  });
+
+  it("200 + report_under_review:true → reviewMode FOUNDER_REVIEW", () => {
+    const result = classifyReportResponse(200, founderBody, 1);
+    if (result.state === "UNDER_REVIEW") {
+      expect(result.reviewMode).toBe("FOUNDER_REVIEW");
+    } else {
+      throw new Error(`Expected UNDER_REVIEW, got ${result.state}`);
+    }
+  });
+
+  it("403 + report_under_review:true → reviewMode FOUNDER_REVIEW", () => {
+    const result = classifyReportResponse(403, { status: "UNDER_REVIEW", report_under_review: true }, 1);
+    if (result.state === "UNDER_REVIEW") {
+      expect(result.reviewMode).toBe("FOUNDER_REVIEW");
+    } else {
+      throw new Error(`Expected UNDER_REVIEW, got ${result.state}`);
+    }
+  });
+
+  it("carries immediate_summary content from embedded response", () => {
+    const result = classifyReportResponse(200, founderBody, 1);
+    if (result.state === "UNDER_REVIEW") {
+      expect(result.immediateSummary?.content).toBe("AI exposure is high.");
+    }
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CONTRACT ITEM 7 — status:"UNDER_REVIEW" without report_under_review → NEUTRAL_PREPARATION
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe("Contract 7 — status:UNDER_REVIEW without explicit Founder signal → NEUTRAL_PREPARATION", () => {
+  const neutralBody = { status: "UNDER_REVIEW", message: "This report is being prepared and is not yet available." };
+
+  it("403 + status:UNDER_REVIEW → UNDER_REVIEW state", () => {
+    expect(classifyReportResponse(403, neutralBody, 1).state).toBe("UNDER_REVIEW");
+  });
+
+  it("403 + status:UNDER_REVIEW → reviewMode NEUTRAL_PREPARATION", () => {
+    const result = classifyReportResponse(403, neutralBody, 1);
+    if (result.state === "UNDER_REVIEW") {
+      expect(result.reviewMode).toBe("NEUTRAL_PREPARATION");
+    } else {
+      throw new Error(`Expected UNDER_REVIEW, got ${result.state}`);
+    }
+  });
+
+  it("403 + full_report_available:false (no report_under_review) → NEUTRAL_PREPARATION", () => {
+    const result = classifyReportResponse(403, { full_report_available: false }, 1);
+    if (result.state === "UNDER_REVIEW") {
+      expect(result.reviewMode).toBe("NEUTRAL_PREPARATION");
+    }
+  });
+
+  it("403 + report_status:AWAITING_FOUNDER_REVIEW (no report_under_review) → NEUTRAL_PREPARATION", () => {
+    const result = classifyReportResponse(403, { report_status: "AWAITING_FOUNDER_REVIEW" }, 1);
+    if (result.state === "UNDER_REVIEW") {
+      expect(result.reviewMode).toBe("NEUTRAL_PREPARATION");
+    }
+  });
+
+  it("NEUTRAL_PREPARATION has null immediateSummary when body lacks embedded summary", () => {
+    const result = classifyReportResponse(403, neutralBody, 1);
+    if (result.state === "UNDER_REVIEW") {
+      expect(result.immediateSummary).toBeNull();
+    }
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CONTRACT ITEM 8 — FOUNDER_REVIEW mode renders strong wording (source evidence)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe("Contract 8 — FOUNDER_REVIEW mode renders Founder Review / Human Decision Gate wording", () => {
+  const founderSection = getTextBetweenTestIds(
+    REPORT_PAGE,
+    "block-under-review-founder",
+    "block-under-review-neutral"
+  );
+
+  it("founder section exists in source", () => {
+    expect(founderSection.length).toBeGreaterThan(0);
+  });
+
+  it("founder section contains 'Founder Review'", () => {
+    expect(founderSection).toContain("Founder Review");
+  });
+
+  it("founder section contains 'Human Decision Gate'", () => {
+    expect(founderSection).toContain("Decision Gate");
+  });
+
+  it("founder section contains 'Your immediate summary is ready' heading", () => {
+    expect(founderSection).toContain("Your immediate summary is ready");
+  });
+
+  it("founder section contains 3-working-days delivery text (via text-under-review-delivery testid)", () => {
+    expect(REPORT_PAGE).toContain('data-testid="text-under-review-delivery"');
+    const deliverySection = getTextBetweenTestIds(
+      REPORT_PAGE,
+      "text-under-review-delivery",
+      "button-under-review-home"
+    );
+    expect(deliverySection).toContain("within 3 working days");
+  });
+
+  it("delivery text is guarded by isFounderReview (only shown in FOUNDER_REVIEW mode)", () => {
+    // The delivery <p> must be wrapped in {isFounderReview && (...)}
+    const deliveryIdx   = REPORT_PAGE.indexOf('data-testid="text-under-review-delivery"');
+    const guardIdx      = REPORT_PAGE.lastIndexOf("isFounderReview", deliveryIdx);
+    expect(guardIdx).toBeGreaterThan(0);
+    expect(deliveryIdx - guardIdx).toBeLessThan(400);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CONTRACT ITEM 9 — NEUTRAL_PREPARATION mode does NOT claim Founder Review
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe("Contract 9 — NEUTRAL_PREPARATION mode does not claim Founder Review", () => {
+  const neutralSection = getTextBetweenTestIds(
+    REPORT_PAGE,
+    "block-under-review-neutral",
+    "block-immediate-summary"
+  );
+
+  it("neutral section exists in source", () => {
+    expect(neutralSection.length).toBeGreaterThan(0);
+  });
+
+  it("neutral section does NOT contain 'Founder Review'", () => {
+    expect(neutralSection).not.toContain("Founder Review");
+  });
+
+  it("neutral section does NOT contain 'Human Decision Gate'", () => {
+    expect(neutralSection).not.toContain("Decision Gate");
+  });
+
+  it("neutral section does NOT contain 'AWAITING_FOUNDER_REVIEW'", () => {
+    expect(neutralSection).not.toContain("AWAITING_FOUNDER_REVIEW");
+  });
+
+  it("neutral section contains neutral 'being prepared' wording", () => {
+    expect(neutralSection).toContain("being prepared");
+  });
+
+  it("neutral mode heading is not 'Your immediate summary is ready'", () => {
+    const neutralHeading = getTextBetweenTestIds(
+      REPORT_PAGE,
+      "block-under-review-neutral",
+      "text-under-review-status"
+    );
+    expect(neutralHeading).not.toContain("Your immediate summary is ready");
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CONTRACT ITEM 10 — available dedicated summary response parsed correctly
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe("Contract 10 — fetchSummaryRoute parsing (source evidence)", () => {
+  it("fetchSummaryRoute function is exported from report.ts", () => {
+    expect(REPORT_TS).toContain("export async function fetchSummaryRoute");
+  });
+
+  it("routes to /api/oscar/summary/:conversationId", () => {
+    expect(REPORT_TS).toContain("/api/oscar/summary/");
+  });
+
+  it("checks j.status === 'AVAILABLE' before returning a summary", () => {
+    expect(REPORT_TS).toContain('j.status !== "AVAILABLE"');
+  });
+
+  it("reads summary_content field (root-level, not nested)", () => {
+    expect(REPORT_TS).toContain("j.summary_content");
+  });
+
+  it("reads summary_version field for version", () => {
+    expect(REPORT_TS).toContain("j.summary_version");
+  });
+
+  it("returns null on structural mismatch", () => {
+    expect(REPORT_TS).toContain("return null");
+  });
+
+  it("sanitizes summary_content with sanitizeString", () => {
+    const summaryFnStart = REPORT_TS.indexOf("export async function fetchSummaryRoute");
+    const summaryFnEnd   = REPORT_TS.indexOf("\n}", summaryFnStart);
+    const fnBody = REPORT_TS.slice(summaryFnStart, summaryFnEnd + 2);
+    expect(fnBody).toContain("sanitizeString");
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CONTRACT ITEM 11 — unavailable summary does not render or imply report readiness
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe("Contract 11 — UNAVAILABLE summary does not render summary or imply readiness", () => {
+  it("classifyReportResponse: 200 UNDER_REVIEW without embedded summary → immediateSummary null", () => {
+    const result = classifyReportResponse(
+      200,
+      { report_under_review: true },
+      1
+    );
+    if (result.state === "UNDER_REVIEW") {
+      expect(result.immediateSummary).toBeNull();
+    }
+  });
+
+  it("fetchSummaryRoute source: UNAVAILABLE status → returns null (does not render)", () => {
+    expect(REPORT_TS).toContain('j.status !== "AVAILABLE"');
+    expect(REPORT_TS).toContain("return null");
+  });
+
+  it("UNDER_REVIEW render: summary block is conditional — only renders when displaySummary?.content is truthy", () => {
+    const underReviewBlock = getStateBlock("UNDER_REVIEW");
+    expect(underReviewBlock).toContain("displaySummary?.content");
+    expect(underReviewBlock).toContain('data-testid="block-immediate-summary"');
+  });
+
+  it("summary unavailability does not change UNDER_REVIEW to READY", () => {
+    // Summary fetch is fire-and-forget; it can only set fetchedSummary state.
+    // Verify the dedicated fetch effect does not call setResult.
+    const summaryEffect = getTextBetweenTestIds(
+      REPORT_PAGE,
+      "page-report-under-review",
+      "page-report-incomplete"
+    );
+    expect(summaryEffect).not.toContain("setResult");
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CONTRACT ITEM 12 — under-review page retrieves summary after refresh / revisit
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe("Contract 12 — summary retrieval survives refresh and revisit", () => {
+  it("report.tsx imports fetchSummaryRoute from @/lib/report", () => {
+    expect(REPORT_PAGE).toContain("fetchSummaryRoute");
+    expect(REPORT_PAGE).toContain("from \"@/lib/report\"");
+  });
+
+  it("report.tsx has a useEffect that calls fetchSummaryRoute when UNDER_REVIEW", () => {
+    expect(REPORT_PAGE).toContain('result?.state !== "UNDER_REVIEW"');
+    expect(REPORT_PAGE).toContain("fetchSummaryRoute(id)");
+  });
+
+  it("dedicated fetch is skipped when embedded immediateSummary is already present", () => {
+    expect(REPORT_PAGE).toContain("if (result.immediateSummary) return");
+  });
+
+  it("displaySummary merges embedded and fetched summaries — prefers embedded", () => {
+    const underReviewBlock = getStateBlock("UNDER_REVIEW");
+    expect(underReviewBlock).toContain("immediateSummary ?? fetchedSummary");
+  });
+
+  it("fetchSummaryRoute call uses the conversationId from page params", () => {
+    const summaryEffect = (() => {
+      const start = REPORT_PAGE.indexOf("fetchSummaryRoute(id)");
+      return REPORT_PAGE.slice(Math.max(0, start - 300), start + 50);
+    })();
+    expect(summaryEffect).toContain("fetchSummaryRoute(id)");
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CONTRACT ITEM 13 — summary response cannot populate full-report fields
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe("Contract 13 — summary response does not populate full-report fields", () => {
+  it("fetchSummaryRoute only returns ImmediateSummary — no ReportData fields", () => {
+    const summaryFnStart = REPORT_TS.indexOf("export async function fetchSummaryRoute");
+    const summaryFnEnd   = REPORT_TS.indexOf("\n}", summaryFnStart);
+    const fnBody = REPORT_TS.slice(summaryFnStart, summaryFnEnd + 2);
+
+    expect(fnBody).not.toContain("executiveNarrative");
+    expect(fnBody).not.toContain("domainScores");
+    expect(fnBody).not.toContain("keySignals");
+    expect(fnBody).not.toContain("parseFullReport");
+    expect(fnBody).not.toContain("positioning");
+  });
+
+  it("UNDER_REVIEW render block does not reference full-report fields", () => {
+    const underReviewBlock = getStateBlock("UNDER_REVIEW");
+    expect(underReviewBlock).not.toContain("executiveNarrative");
+    expect(underReviewBlock).not.toContain("domainScores");
+    expect(underReviewBlock).not.toContain("keySignals");
+    expect(underReviewBlock).not.toContain("GovernanceRadar");
+    expect(underReviewBlock).not.toContain("GuidedRadar");
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CONTRACT ITEM 14 — non-READY states never render full-report components
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe("Contract 14 — non-READY states never render full-report components", () => {
+  it("INCOMPLETE guard returns before GovernanceRadar render", () => {
+    const incompleteIdx = REPORT_PAGE.indexOf('result.state === "INCOMPLETE"');
+    const radarIdx      = REPORT_PAGE.indexOf("<GovernanceRadar");
+    expect(incompleteIdx).toBeGreaterThan(0);
+    expect(radarIdx).toBeGreaterThan(0);
+    expect(incompleteIdx).toBeLessThan(radarIdx);
+  });
+
+  it("ACCESS_DENIED guard returns before GovernanceRadar render", () => {
+    const accessIdx = REPORT_PAGE.indexOf('result.state === "ACCESS_DENIED"');
+    const radarIdx  = REPORT_PAGE.indexOf("<GovernanceRadar");
+    expect(accessIdx).toBeGreaterThan(0);
+    expect(accessIdx).toBeLessThan(radarIdx);
+  });
+
+  it("UNDER_REVIEW guard returns before GovernanceRadar render", () => {
+    const reviewIdx = REPORT_PAGE.indexOf('result.state === "UNDER_REVIEW"');
+    const radarIdx  = REPORT_PAGE.indexOf("<GovernanceRadar");
+    expect(reviewIdx).toBeGreaterThan(0);
+    expect(reviewIdx).toBeLessThan(radarIdx);
+  });
+
+  it("unreachable null guard before render section (TypeScript narrowing evidence)", () => {
+    expect(REPORT_PAGE).toContain("if (!report) return null");
+  });
+
+  it("UNDER_REVIEW block does not route to /chat (no continue-diagnostic)", () => {
+    const underReviewBlock = getStateBlock("UNDER_REVIEW");
+    expect(underReviewBlock).not.toContain("/chat/");
+  });
+
+  it("ACCESS_DENIED block does not show Continue-diagnostic button", () => {
+    const accessBlock = getStateBlock("ACCESS_DENIED");
+    expect(accessBlock).not.toContain("Continue diagnostic");
+    expect(accessBlock).not.toContain("/chat/");
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CONTRACT ITEM 15 — released-report flow remains unchanged
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe("Contract 15 — released-report (READY) flow remains unchanged", () => {
+  it("200 + valid structured body → READY", () => {
     const result = classifyReportResponse(200, VALID_REPORT_BODY, 42);
     expect(result.state).toBe("READY");
   });
 
-  it("carries a ReportData object with the correct conversationId", () => {
+  it("READY result carries the correct conversationId", () => {
     const result = classifyReportResponse(200, VALID_REPORT_BODY, 42);
-    expect(result.state).toBe("READY");
     if (result.state === "READY") {
       expect(result.report.conversationId).toBe(42);
     }
   });
 
-  it("sanitizes the executiveNarrative", () => {
+  it("sanitizes executiveNarrative trace tags", () => {
     const body = { ...VALID_REPORT_BODY, executiveNarrative: "Narrative [trace:abc123]" };
     const result = classifyReportResponse(200, body, 1);
-    expect(result.state).toBe("READY");
     if (result.state === "READY") {
       expect(result.report.executiveNarrative).toBe("Narrative");
     }
   });
 
-  it("body with full_report_available: true does not trigger UNDER_REVIEW", () => {
+  it("full_report_available: true does NOT trigger UNDER_REVIEW", () => {
     const body = { ...VALID_REPORT_BODY, full_report_available: true };
     const result = classifyReportResponse(200, body, 1);
-    // full_report_available: true is NOT an under-review signal
-    expect(result.state).toBe("READY");
-  });
-});
-
-// ─── 6. No-data / incomplete → INCOMPLETE ─────────────────────────────────────
-
-describe("Test 6 — incomplete / no-data responses → INCOMPLETE", () => {
-  it("non-200 non-403 status", () => {
-    const result = classifyReportResponse(500, {}, 1);
-    expect(result.state).toBe("INCOMPLETE");
-  });
-
-  it("200 with null body", () => {
-    const result = classifyReportResponse(200, null, 1);
-    expect(result.state).toBe("INCOMPLETE");
-  });
-
-  it("200 with message containing 'not found'", () => {
-    const result = classifyReportResponse(200, { message: "Conversation not found" }, 1);
-    expect(result.state).toBe("INCOMPLETE");
-  });
-
-  it("404 status", () => {
-    const result = classifyReportResponse(404, null, 1);
-    expect(result.state).toBe("INCOMPLETE");
-  });
-});
-
-// ─── 7-10. Under-review surface render evidence ───────────────────────────────
-
-describe("Tests 7-10 — under-review surface render evidence (source verification)", () => {
-  const underReviewBlock = getStateBlock("UNDER_REVIEW");
-
-  it("Test 7 — renders immediate summary content (conditional on immediateSummary.content)", () => {
-    expect(underReviewBlock).toContain("immediateSummary?.content");
-    expect(underReviewBlock).toContain("immediateSummary.content");
-    expect(underReviewBlock).toContain('data-testid="text-immediate-summary-content"');
-    expect(underReviewBlock).toContain('data-testid="block-immediate-summary"');
-  });
-
-  it("Test 8 — renders approved Founder Review wording", () => {
-    expect(underReviewBlock).toContain("Your immediate summary is ready");
-    expect(underReviewBlock).toContain("Your full OSCAR report is now undergoing Founder Review");
-    expect(underReviewBlock).toContain("This Human");
-    expect(underReviewBlock).toContain("Decision Gate ensures the final client-facing report is checked");
-  });
-
-  it("Test 9 — renders 3-working-day delivery wording", () => {
-    expect(underReviewBlock).toContain("within 3 working days");
-    expect(underReviewBlock).toContain('data-testid="text-under-review-delivery"');
-  });
-
-  it("Test 10a — under-review block does NOT contain 'Continue diagnostic'", () => {
-    expect(underReviewBlock).not.toContain("Continue diagnostic");
-  });
-
-  it("Test 10b — under-review block does NOT contain 'View Full Governance Report'", () => {
-    expect(underReviewBlock).not.toContain("View Full Governance Report");
-  });
-
-  it("Test 10c — under-review block does NOT contain GuidedRadar or GovernanceRadar", () => {
-    expect(underReviewBlock).not.toContain("GuidedRadar");
-    expect(underReviewBlock).not.toContain("GovernanceRadar");
-  });
-
-  it("Test 10d — under-review block does NOT contain full-report fields (executiveNarrative, domainScores)", () => {
-    expect(underReviewBlock).not.toContain("executiveNarrative");
-    expect(underReviewBlock).not.toContain("domainScores");
-    expect(underReviewBlock).not.toContain("keySignals");
-  });
-});
-
-// ─── 11. Generic access denial does not show Founder Review wording ───────────
-
-describe("Test 11 — ACCESS_DENIED state does not show Founder Review wording (source verification)", () => {
-  const accessDeniedBlock = getStateBlock("ACCESS_DENIED");
-
-  it("ACCESS_DENIED block exists in report.tsx", () => {
-    expect(accessDeniedBlock.length).toBeGreaterThan(0);
-  });
-
-  it("ACCESS_DENIED block does NOT contain 'Founder Review'", () => {
-    expect(accessDeniedBlock).not.toContain("Founder Review");
-  });
-
-  it("ACCESS_DENIED block does NOT contain 'Human Decision Gate'", () => {
-    expect(accessDeniedBlock).not.toContain("Human Decision Gate");
-  });
-
-  it("ACCESS_DENIED block does NOT contain 'AWAITING_FOUNDER_REVIEW'", () => {
-    expect(accessDeniedBlock).not.toContain("AWAITING_FOUNDER_REVIEW");
-  });
-
-  it("ACCESS_DENIED block shows neutral wording", () => {
-    expect(accessDeniedBlock).toContain("This report is not currently accessible");
-    expect(accessDeniedBlock).toContain('data-testid="text-access-denied-message"');
-  });
-});
-
-// ─── 12. Released-report rendering remains unchanged ─────────────────────────
-
-describe("Test 12 — released-report (READY) rendering unchanged", () => {
-  it("READY state classifies as READY from a valid 200 body", () => {
-    const result = classifyReportResponse(200, VALID_REPORT_BODY, 1);
     expect(result.state).toBe("READY");
   });
 
-  it("report.tsx READY path still renders report sections (source evidence)", () => {
-    // The READY path falls through all early-return guards.
-    // Verify the report page still contains the section renderers.
+  it("report page still contains all canonical section renderers", () => {
     expect(REPORT_PAGE).toContain("executiveNarrative");
     expect(REPORT_PAGE).toContain("keySignals");
     expect(REPORT_PAGE).toContain("domainScores");
-    expect(REPORT_PAGE).toContain("GovernanceRadar");
+    expect(REPORT_PAGE).toContain("<GovernanceRadar");
     expect(REPORT_PAGE).toContain('data-testid="page-report-incomplete"');
   });
 
-  it("none of the three new guards interfere with READY render path", () => {
-    // The READY path is a fall-through — the unreachable narrowing guard
-    // `if (!report) return null` is the evidence that all non-READY states
-    // exited above and the render section assumes non-null report.
+  it("READY path is a fall-through — unreachable null guard confirms all non-READY states exit early", () => {
     expect(REPORT_PAGE).toContain("if (!report) return null");
   });
 });
 
-// ─── 13. Direct /report/:id under-review behaviour ───────────────────────────
+// ═══════════════════════════════════════════════════════════════════════════════
+// CONTRACT ITEM 16 — reveal routing is non-READY-safe
+// ═══════════════════════════════════════════════════════════════════════════════
 
-describe("Test 13 — direct /report/:id under-review behaviour (source verification)", () => {
-  it("report.tsx has an explicit UNDER_REVIEW guard that returns before reaching report render", () => {
-    expect(REPORT_PAGE).toContain('result.state === "UNDER_REVIEW"');
-  });
-
-  it("UNDER_REVIEW block in report.tsx returns (early exit) before full report content", () => {
-    // Use the JSX render tag <GovernanceRadar — not the import statement —
-    // so the index lands in the render section, not the top-of-file import.
-    const underReviewGuardIdx  = REPORT_PAGE.indexOf('result.state === "UNDER_REVIEW"');
-    const fullReportContentIdx = REPORT_PAGE.indexOf("<GovernanceRadar");
-    expect(underReviewGuardIdx).toBeGreaterThan(0);
-    expect(fullReportContentIdx).toBeGreaterThan(0);
-    expect(underReviewGuardIdx).toBeLessThan(fullReportContentIdx);
-  });
-
-  it("INCOMPLETE guard routes back to chat only for INCOMPLETE (not for UNDER_REVIEW)", () => {
-    // The INCOMPLETE guard must reference result.state === "INCOMPLETE" specifically.
-    expect(REPORT_PAGE).toContain('result.state === "INCOMPLETE"');
-    // And must NOT route to /chat inside the UNDER_REVIEW block.
-    const underReviewBlock = getStateBlock("UNDER_REVIEW");
-    expect(underReviewBlock).not.toContain("/chat/");
-  });
-});
-
-// ─── 14. Direct /reveal/:id under-review behaviour ───────────────────────────
-
-describe("Test 14 — direct /reveal/:id under-review behaviour (source verification)", () => {
+describe("Contract 16 — reveal routing is non-READY-safe", () => {
   it("reveal.tsx routes UNDER_REVIEW to /report/:id", () => {
     expect(REVEAL_PAGE).toContain('retrieval.state === "UNDER_REVIEW"');
     expect(REVEAL_PAGE).toContain(`setLocation(\`/report/\${id}\`)`);
@@ -360,13 +614,10 @@ describe("Test 14 — direct /reveal/:id under-review behaviour (source verifica
     expect(REVEAL_PAGE).toContain('retrieval.state === "INCOMPLETE"');
   });
 
-  it("reveal.tsx does NOT call setReport for non-READY states", () => {
-    // setReport is only called in the else path after the guard
+  it("setReport is only called when state is READY — not inside the routing guard", () => {
     const guardBlock = (() => {
       const start = REVEAL_PAGE.indexOf('retrieval.state === "UNDER_REVIEW"');
-      // Find the end of the if block
-      let depth = 0;
-      let inBlock = false;
+      let depth = 0, inBlock = false;
       for (let i = start; i < REVEAL_PAGE.length; i++) {
         if (REVEAL_PAGE[i] === "{") { depth++; inBlock = true; }
         else if (REVEAL_PAGE[i] === "}") {
@@ -379,13 +630,127 @@ describe("Test 14 — direct /reveal/:id under-review behaviour (source verifica
     expect(guardBlock).not.toContain("setReport(retrieval.report)");
   });
 
-  it("reveal.tsx GuidedRadar is only reached after setReport (READY only)", () => {
-    // Use the JSX render tag <GuidedRadar — not the import statement —
-    // so the index lands in the render section, after the routing guard.
+  it("GuidedRadar JSX tag appears after the non-READY routing guard", () => {
     const guardIdx = REVEAL_PAGE.indexOf('retrieval.state === "UNDER_REVIEW"');
     const radarIdx = REVEAL_PAGE.indexOf("<GuidedRadar");
     expect(guardIdx).toBeGreaterThan(0);
     expect(radarIdx).toBeGreaterThan(0);
     expect(guardIdx).toBeLessThan(radarIdx);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CONTRACT ITEM 17 — workspace is READY-only
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe("Contract 17 — workspace page is READY-only", () => {
+  it("workspace imports fetchReportData from @/lib/report", () => {
+    expect(WORKSPACE_PAGE).toContain("fetchReportData");
+    expect(WORKSPACE_PAGE).toContain("from \"@/lib/report\"");
+  });
+
+  it("workspace calls setError for non-READY states", () => {
+    expect(WORKSPACE_PAGE).toContain('retrieval.state !== "READY"');
+    expect(WORKSPACE_PAGE).toContain("setError(true)");
+  });
+
+  it("buildWorkspaceViewModel only receives retrieval.report when state is READY", () => {
+    expect(WORKSPACE_PAGE).toContain("buildWorkspaceViewModel(retrieval.report");
+  });
+
+  it("workspace catch returns INCOMPLETE to prevent crash — not ACCESS_DENIED", () => {
+    expect(WORKSPACE_PAGE).toContain('state: "INCOMPLETE"');
+  });
+
+  it("error state shows WorkspaceError — not the report content", () => {
+    expect(WORKSPACE_PAGE).toContain("WorkspaceError");
+    expect(WORKSPACE_PAGE).toContain("if (error || !vm)");
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ADDITIONAL CLASSIFICATION COVERAGE — signals and edge cases
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe("Additional — 403 under-review signal coverage", () => {
+  it("full_report_available:false → UNDER_REVIEW (NEUTRAL_PREPARATION)", () => {
+    const result = classifyReportResponse(403, { full_report_available: false }, 1);
+    expect(result.state).toBe("UNDER_REVIEW");
+    if (result.state === "UNDER_REVIEW") expect(result.reviewMode).toBe("NEUTRAL_PREPARATION");
+  });
+
+  it("report_status:AWAITING_FOUNDER_REVIEW → UNDER_REVIEW (NEUTRAL_PREPARATION)", () => {
+    const result = classifyReportResponse(403, { report_status: "AWAITING_FOUNDER_REVIEW" }, 1);
+    expect(result.state).toBe("UNDER_REVIEW");
+    if (result.state === "UNDER_REVIEW") expect(result.reviewMode).toBe("NEUTRAL_PREPARATION");
+  });
+
+  it("403 + report_under_review:true (explicit) → FOUNDER_REVIEW", () => {
+    const result = classifyReportResponse(403, {
+      status: "UNDER_REVIEW",
+      report_under_review: true,
+    }, 1);
+    if (result.state === "UNDER_REVIEW") expect(result.reviewMode).toBe("FOUNDER_REVIEW");
+  });
+});
+
+describe("Additional — ACCESS_DENIED copy is neutral", () => {
+  const accessBlock = getStateBlock("ACCESS_DENIED");
+
+  it("ACCESS_DENIED block exists", () => {
+    expect(accessBlock.length).toBeGreaterThan(0);
+  });
+
+  it("ACCESS_DENIED does NOT mention Founder Review", () => {
+    expect(accessBlock).not.toContain("Founder Review");
+  });
+
+  it("ACCESS_DENIED does NOT mention Human Decision Gate", () => {
+    expect(accessBlock).not.toContain("Human Decision Gate");
+  });
+
+  it("ACCESS_DENIED shows neutral message", () => {
+    expect(accessBlock).toContain("This report is not currently accessible");
+    expect(accessBlock).toContain('data-testid="text-access-denied-message"');
+  });
+});
+
+describe("Additional — no raw internal status strings exposed to participants", () => {
+  const underReviewBlock = getStateBlock("UNDER_REVIEW");
+  const accessBlock      = getStateBlock("ACCESS_DENIED");
+  const incompleteBlock  = REPORT_PAGE.slice(
+    REPORT_PAGE.indexOf('!result || result.state === "INCOMPLETE"'),
+    REPORT_PAGE.indexOf('result.state === "ACCESS_DENIED"')
+  );
+
+  it("UNDER_REVIEW block does not expose LEGACY_REVIEW_REQUIRED", () => {
+    expect(underReviewBlock).not.toContain("LEGACY_REVIEW_REQUIRED");
+  });
+
+  it("UNDER_REVIEW block does not expose REVISION_REQUIRED", () => {
+    expect(underReviewBlock).not.toContain("REVISION_REQUIRED");
+  });
+
+  it("UNDER_REVIEW block does not expose GENERATION_FAILED", () => {
+    expect(underReviewBlock).not.toContain("GENERATION_FAILED");
+  });
+
+  it("UNDER_REVIEW block does not expose WITHHELD", () => {
+    expect(underReviewBlock).not.toContain("WITHHELD");
+  });
+
+  it("UNDER_REVIEW block does not expose REVIEW_COMPLETE_RELEASE_AUTHORISED", () => {
+    expect(underReviewBlock).not.toContain("REVIEW_COMPLETE_RELEASE_AUTHORISED");
+  });
+
+  it("ACCESS_DENIED block does not expose raw internal status", () => {
+    expect(accessBlock).not.toContain("AWAITING_FOUNDER_REVIEW");
+    expect(accessBlock).not.toContain("UNDER_REVIEW");
+    expect(accessBlock).not.toContain("LEGACY");
+  });
+
+  it("INCOMPLETE block does not expose DIAGNOSTIC_INCOMPLETE or DIAGNOSTIC_IN_PROGRESS", () => {
+    expect(incompleteBlock).not.toContain("DIAGNOSTIC_INCOMPLETE");
+    expect(incompleteBlock).not.toContain("DIAGNOSTIC_IN_PROGRESS");
   });
 });

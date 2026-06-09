@@ -9,7 +9,8 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { GovernanceRadar } from "@/components/radar-chart";
 import {
-  fetchReportData, type ReportData, type ReportRetrievalResult,
+  fetchReportData, fetchSummaryRoute,
+  type ReportData, type ReportRetrievalResult, type ImmediateSummary,
   type OperationalInterpretation, type RecommendedPath,
 } from "@/lib/report";
 import {
@@ -654,6 +655,10 @@ export default function Report() {
   const [result, setResult] = useState<ReportRetrievalResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
+  // fetchedSummary — populated from the dedicated summary route when the report is
+  // UNDER_REVIEW and no summary was embedded in the report response. This is the
+  // persistence path: allows the summary to survive page refresh or revisit.
+  const [fetchedSummary, setFetchedSummary] = useState<ImmediateSummary | null>(null);
 
   // Derived — null unless the runtime returned a released report.
   // All report-section renders below consume this value.
@@ -673,6 +678,18 @@ export default function Report() {
       })
       .finally(() => setLoading(false));
   }, [id]);
+
+  // Dedicated summary fetch — fires only when UNDER_REVIEW and no embedded summary.
+  // Prefers the embedded summary (present on /complete response); falls back to the
+  // dedicated GET /api/oscar/summary/:id route for refresh/revisit persistence.
+  // Failure is silent and must not alter the UNDER_REVIEW or ACCESS_DENIED classification.
+  useEffect(() => {
+    if (result?.state !== "UNDER_REVIEW" || !id || isNaN(id)) return;
+    if (result.immediateSummary) return;
+    fetchSummaryRoute(id)
+      .then((s) => { if (s) setFetchedSummary(s); })
+      .catch(() => {/* silent */});
+  }, [result?.state, id]);
 
   useEffect(() => {
     if (report) {
@@ -784,42 +801,73 @@ export default function Report() {
     );
   }
 
-  // ─── Under Founder Review state ────────────────────────────────────────────
-  // The diagnostic is complete and the report has been received by the runtime.
-  // The full report is withheld pending Founder Review and explicit release.
-  // Renders the immediate summary when available; otherwise a neutral holding screen.
-  // Does NOT imply the report is missing, the diagnostic is incomplete, or payment failed.
+  // ─── Under-review state ────────────────────────────────────────────────────
+  //
+  // Two render modes controlled by result.reviewMode:
+  //
+  //   FOUNDER_REVIEW      — response contained report_under_review:true.
+  //                         Show strong Founder Review / Human Decision Gate wording.
+  //                         Show delivery timeframe.
+  //
+  //   NEUTRAL_PREPARATION — response only carried status:"UNDER_REVIEW" or another
+  //                         governed signal without explicit Founder Review confirmation.
+  //                         Show neutral "being prepared" wording.
+  //                         Do NOT claim Founder Review is underway.
+  //
+  // Immediate summary shown in both modes when available (embedded or fetched).
+  // Does not render full-report components in either mode.
 
   if (result.state === "UNDER_REVIEW") {
-    const { immediateSummary } = result;
+    const { immediateSummary, reviewMode } = result;
+    const isFounderReview = reviewMode === "FOUNDER_REVIEW";
+    const displaySummary = immediateSummary ?? fetchedSummary;
+
     return (
       <div
         className="min-h-screen bg-background flex items-center justify-center p-6"
         data-testid="page-report-under-review"
+        data-review-mode={reviewMode}
       >
         <div className="max-w-xl w-full space-y-8">
           <p className="font-display font-semibold text-primary text-xl" data-testid="text-under-review-logo">
             O
           </p>
 
-          <div className="space-y-3">
-            <p
-              className="text-lg font-display font-semibold text-foreground tracking-tight"
-              data-testid="text-under-review-heading"
-            >
-              Your immediate summary is ready
-            </p>
-            <p
-              className="text-foreground/65 leading-relaxed"
-              data-testid="text-under-review-status"
-            >
-              Your full OSCAR report is now undergoing Founder Review. This Human
-              Decision Gate ensures the final client-facing report is checked
-              before release.
-            </p>
-          </div>
+          {isFounderReview ? (
+            <div className="space-y-3" data-testid="block-under-review-founder">
+              <p
+                className="text-lg font-display font-semibold text-foreground tracking-tight"
+                data-testid="text-under-review-heading"
+              >
+                Your immediate summary is ready
+              </p>
+              <p
+                className="text-foreground/65 leading-relaxed"
+                data-testid="text-under-review-status"
+              >
+                Your full OSCAR report is now undergoing Founder Review. This Human
+                Decision Gate ensures the final client-facing report is checked
+                before release.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3" data-testid="block-under-review-neutral">
+              <p
+                className="text-lg font-display font-semibold text-foreground tracking-tight"
+                data-testid="text-under-review-heading"
+              >
+                Your report is being prepared
+              </p>
+              <p
+                className="text-foreground/65 leading-relaxed"
+                data-testid="text-under-review-status"
+              >
+                Your full report is being prepared and is not yet available.
+              </p>
+            </div>
+          )}
 
-          {immediateSummary?.content && (
+          {displaySummary?.content && (
             <div
               className="border border-border/40 rounded-lg p-6 space-y-3"
               data-testid="block-immediate-summary"
@@ -831,17 +879,19 @@ export default function Report() {
                 className="text-base text-foreground/75 leading-relaxed"
                 data-testid="text-immediate-summary-content"
               >
-                {immediateSummary.content}
+                {displaySummary.content}
               </p>
             </div>
           )}
 
-          <p
-            className="text-sm text-foreground/55 leading-relaxed"
-            data-testid="text-under-review-delivery"
-          >
-            Your reviewed full report will be released within 3 working days.
-          </p>
+          {isFounderReview && (
+            <p
+              className="text-sm text-foreground/55 leading-relaxed"
+              data-testid="text-under-review-delivery"
+            >
+              Your reviewed full report will be released within 3 working days.
+            </p>
+          )}
 
           <Link href="/">
             <Button variant="outline" size="sm" data-testid="button-under-review-home">

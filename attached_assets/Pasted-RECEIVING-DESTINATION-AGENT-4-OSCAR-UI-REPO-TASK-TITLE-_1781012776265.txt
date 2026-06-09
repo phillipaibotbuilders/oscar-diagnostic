@@ -1,0 +1,299 @@
+RECEIVING DESTINATION
+
+AGENT 4 — OSCAR UI REPO
+
+TASK TITLE
+
+OSCAR WORKSTREAM A — PASS 2 VERIFICATION RERUN
+
+TASK CLASS
+
+READ-ONLY VERIFICATION
+
+PURPOSE
+
+Independently verify that the newly completed OSCAR UI Workstream A corrections now align with the authoritative Vortex Runtime contract.
+
+Do not modify code.
+
+Do not add tests.
+
+Do not change copy.
+
+Do not deploy.
+
+Do not touch Vortex, Manus, payment, token, taxonomy, Decision Gate, or any other subsystem.
+
+CURRENT EXPECTED UI BEHAVIOUR
+
+The OSCAR UI should now classify:
+
+* HTTP 200 + `DIAGNOSTIC_INCOMPLETE` → `INCOMPLETE`
+* HTTP 200 + `DIAGNOSTIC_IN_PROGRESS` → `INCOMPLETE`
+* HTTP 400 invalid token → `ACCESS_DENIED`
+* HTTP 404 report not found / expired / revoked / unknown → `ACCESS_DENIED`
+* generic HTTP 403 without explicit review signal → `ACCESS_DENIED`
+* `report_under_review: true` → `UNDER_REVIEW` with strong Founder Review wording
+* `status: "UNDER_REVIEW"` without `report_under_review: true` → `UNDER_REVIEW` with neutral preparation wording
+* released HTTP 200 full-report payload → `READY`
+
+The dedicated summary route should now be consumed:
+
+`GET /api/oscar/summary/:conversationId`
+
+Available summary response:
+
+```json
+{
+  "status": "AVAILABLE",
+  "summary_version": 1,
+  "summary_content": "...",
+  "generated_at": "...",
+  "participant_visible_at": "..."
+}
+```
+
+Expected behaviour:
+
+* embedded immediate summary is preferred when present;
+* dedicated summary route is used on refresh/revisit when embedded summary is absent;
+* only `AVAILABLE` summaries render;
+* summary retrieval cannot populate full-report fields;
+* summary failure must not alter a valid `ACCESS_DENIED` or `INCOMPLETE` state.
+
+MANDATORY FIRST STEP
+
+Before verification:
+
+1. confirm this is the OSCAR UI repo;
+2. return current branch and commit;
+3. return working-tree status;
+4. confirm no deployment occurred;
+5. confirm these files exist:
+
+   * `client/src/lib/report.ts`
+   * `client/src/pages/report.tsx`
+   * `client/src/pages/reveal.tsx`
+   * `client/src/pages/workspace.tsx`
+   * `client/src/lib/__tests__/report.classification.test.ts`
+   * `vitest.config.ts`
+6. confirm no tracked file changes are pending other than the completed authorised correction.
+
+If this is not the OSCAR UI repo, stop and return:
+
+`WRONG REPOSITORY — PASS 2 CANNOT PROCEED`
+
+PHASE 1 — CURRENT CONTRACT REGISTER
+
+Inspect and report:
+
+* current `ReportRetrievalResult` union;
+* all classification branches;
+* how `reviewMode` is derived;
+* how embedded summary is extracted;
+* how dedicated summary is fetched;
+* how report.tsx chooses:
+
+  * incomplete;
+  * access denied;
+  * strong Founder Review;
+  * neutral preparation;
+  * ready report;
+* reveal-page routing;
+* workspace READY-only behaviour.
+
+Return exact source files and line ranges.
+
+PHASE 2 — COMPATIBILITY MATRIX
+
+Verify these cases:
+
+1. HTTP 200 + `DIAGNOSTIC_INCOMPLETE`
+2. HTTP 200 + `DIAGNOSTIC_IN_PROGRESS`
+3. HTTP 200 + explicit Founder Review completion envelope
+4. HTTP 403 + explicit `report_under_review: true`
+5. HTTP 403 + only `status: "UNDER_REVIEW"`
+6. HTTP 403 generic/unrelated body
+7. HTTP 400 invalid token
+8. HTTP 404 report not found
+9. HTTP 404 expired/revoked/unknown token
+10. HTTP 200 released full-report payload
+11. dedicated summary route returns `AVAILABLE`
+12. dedicated summary route returns `UNAVAILABLE`
+13. summary route fails
+14. revisit/refresh under-review page with no embedded summary
+15. reveal receives non-READY state
+16. workspace receives non-READY state
+17. raw internal statuses appear in response but must not surface
+
+For each row include:
+
+* input status/body;
+* expected UI state;
+* actual UI state;
+* rendered heading;
+* rendered body;
+* summary rendered yes/no;
+* full report rendered yes/no;
+* raw internal status exposed yes/no;
+* MATCH / MISMATCH / NOT EVIDENCED;
+* severity;
+* source file and line range.
+
+PHASE 3 — COPY TRUTH CHECK
+
+Verify:
+
+### Strong Founder Review mode
+
+Only permitted when explicit Founder Review evidence exists, such as:
+
+`report_under_review: true`
+
+Expected concepts:
+
+* immediate summary ready;
+* full report undergoing Founder Review;
+* Human Decision Gate;
+* delivery within three working days.
+
+### Neutral preparation mode
+
+Used when response contains only neutral under-review evidence such as:
+
+`status: "UNDER_REVIEW"`
+
+Expected concepts:
+
+* report being prepared;
+* not yet available;
+* no Founder Review claim;
+* no Human Decision Gate claim;
+* no delivery timeframe unless explicitly supported.
+
+### Access denied
+
+Expected concept:
+
+`This report is not currently accessible`
+
+No Founder Review wording.
+
+### Incomplete
+
+Expected concept:
+
+Diagnostic incomplete or still in progress.
+
+Return any wording mismatch.
+
+PHASE 4 — SUMMARY PERSISTENCE CHECK
+
+Verify from code and tests that:
+
+1. embedded summary is preferred;
+2. dedicated summary endpoint is called only when under review and embedded summary is absent;
+3. summary survives refresh/revisit;
+4. unavailable summary does not render;
+5. failed summary fetch is silent and safe;
+6. summary response cannot create `READY`;
+7. summary response cannot populate full-report fields;
+8. access-denied and incomplete classifications remain unchanged by summary retrieval.
+
+PHASE 5 — TEST EXECUTION
+
+Run:
+
+```bash
+npx vitest run
+npm run build
+npx tsc
+```
+
+Return:
+
+* exact command output summary;
+* exact test count;
+* pass/fail count;
+* build result;
+* all remaining TypeScript errors;
+* whether those errors are pre-existing;
+* whether all Workstream A changed files are type-clean.
+
+Do not claim global TypeScript success if errors remain.
+
+PHASE 6 — TEST COVERAGE MAP
+
+Map tests to every case above.
+
+For each case state:
+
+* directly tested;
+* indirectly tested;
+* not tested.
+
+Do not add tests.
+
+If any critical case is not tested, return:
+
+`TEST GAP FOUND — FOUNDER HDG REQUIRED BEFORE CORRECTION`
+
+PHASE 7 — FINAL PASS 2 REPORT
+
+Return:
+
+1. OSCAR UI commit;
+2. working-tree state;
+3. current state model;
+4. compatibility matrix;
+5. copy truth result;
+6. summary persistence result;
+7. released-report result;
+8. access-denied result;
+9. reveal/workspace result;
+10. test results;
+11. TypeScript truth;
+12. remaining mismatches;
+13. confirmation no code changed;
+14. confirmation no deployment occurred.
+
+STRICT EXCLUSIONS
+
+Do not change:
+
+* any code;
+* Vortex Runtime;
+* Manus;
+* payment or checkout;
+* token issuance or claim logic;
+* Decision Gate;
+* AI Reality taxonomy;
+* participant-state classification;
+* `lane_classification`;
+* `LANE_1/2/3`;
+* Shadow AI;
+* Shadow Authority;
+* Human Only;
+* scoring;
+* rubric logic;
+* report narrative content;
+* released-report content;
+* Claude integration;
+* Execution Sprint;
+* Academy;
+* secrets;
+* deployment configuration.
+
+FINAL OUTCOME
+
+Return exactly one:
+
+* PASS 2 COMPLETE — READY FOR CONTROLLED FOUNDER AUTH AND E2E PROOF
+* MISMATCH FOUND — FOUNDER HDG REQUIRED BEFORE CORRECTION
+* TEST GAP FOUND — FOUNDER HDG REQUIRED BEFORE CORRECTION
+* VERIFICATION BLOCKED — LIST EXACT BLOCKERS
+* WRONG REPOSITORY — PASS 2 CANNOT PROCEED
+
+FINAL CONTROL LINE
+
+RECEIVING DESTINATION: AGENT 4 IN OSCAR UI REPO — WORKSTREAM A PASS 2 VERIFICATION RERUN ONLY — READ-ONLY — NO CODE CHANGE — NO VORTEX CHANGE — NO MANUS CHANGE — NO PAYMENT CHANGE — NO TAXONOMY CHANGE — NO DECISION GATE CHANGE — NO DEPLOYMENT.

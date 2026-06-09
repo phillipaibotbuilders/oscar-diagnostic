@@ -1,0 +1,605 @@
+RECEIVING DESTINATION
+
+AGENT 4 — OSCAR UI REPO
+
+TASK TITLE
+
+OSCAR WORKSTREAM A — PASS 2 CONTRACT-CONSUMPTION VERIFICATION
+
+TASK CLASS
+
+READ-ONLY VERIFICATION FIRST
+
+PRIMARY PURPOSE
+
+Verify that the OSCAR UI correctly consumes and renders the authoritative Workstream A response contract produced by Vortex Runtime.
+
+This is Pass 2 of the two-pass verification.
+
+Do not modify code unless:
+
+1. a concrete mismatch is found;
+2. the mismatch is precisely evidenced;
+3. the correction is small and bounded;
+4. Founder HDG is separately obtained before editing.
+
+NO DEPLOYMENT.
+NO VORTEX CHANGE.
+NO MANUS CHANGE.
+NO PAYMENT CHANGE.
+NO TAXONOMY CHANGE.
+NO DECISION GATE CHANGE.
+NO SECRET CHANGE.
+NO BROAD REFACTOR.
+
+AUTHORITATIVE VORTEX CONTRACT TO VERIFY AGAINST
+
+Vortex Runtime commit:
+
+`5df2635e8cff0f186ebcb73a40d26c368236f428`
+
+Authoritative Vortex response behaviour:
+
+1. Diagnostic incomplete
+
+Route:
+`POST /api/conversations/:id/report`
+
+HTTP:
+`200`
+
+Response examples:
+
+```json
+{
+  "status": "DIAGNOSTIC_INCOMPLETE",
+  "next": "ANALYSIS_BLOCKED_INSUFFICIENT_SIGNAL",
+  "missing_required_domains": [],
+  "incomplete_reason": "..."
+}
+```
+
+or:
+
+```json
+{
+  "status": "DIAGNOSTIC_IN_PROGRESS"
+}
+```
+
+Expected UI classification:
+
+`INCOMPLETE`
+
+2. Diagnostic complete with immediate summary available
+
+Route:
+`POST /api/oscar/diagnostic/:id/complete`
+
+HTTP:
+`200`
+
+Response shape:
+
+```json
+{
+  "report_status": "AWAITING_FOUNDER_REVIEW",
+  "report_under_review": true,
+  "full_report_available": false,
+  "immediate_summary": {
+    "content": "...",
+    "status": "AVAILABLE",
+    "version": 1
+  },
+  "closing_sequence": {}
+}
+```
+
+No full-report content must be present.
+
+Expected UI classification:
+
+`UNDER_REVIEW`
+
+Expected UI behaviour:
+
+* render immediate summary;
+* render under-review wording;
+* do not render full report.
+
+3. Full report awaiting Founder Review
+
+Any unreleased retrieval route returns:
+
+HTTP:
+`403`
+
+Body:
+
+```json
+{
+  "status": "UNDER_REVIEW",
+  "message": "This report is being prepared and is not yet available."
+}
+```
+
+Expected UI classification:
+
+`UNDER_REVIEW`
+
+4. Revision required
+
+Current Vortex participant-facing response:
+
+HTTP:
+`403`
+
+Body:
+
+```json
+{
+  "status": "UNDER_REVIEW",
+  "message": "This report is being prepared and is not yet available."
+}
+```
+
+Expected UI classification:
+
+`UNDER_REVIEW`
+
+Important:
+
+The UI must not invent “revision required” wording unless Vortex provides a governed public signal.
+
+5. Generation failed
+
+Current Vortex participant-facing response:
+
+HTTP:
+`403`
+
+Body:
+
+```json
+{
+  "status": "UNDER_REVIEW",
+  "message": "This report is being prepared and is not yet available."
+}
+```
+
+Expected UI classification:
+
+`UNDER_REVIEW`
+
+Important:
+
+The UI must not claim Founder Review is actively underway if the only evidence is a neutral under-review response. It may use neutral wording such as “Your full report is being prepared” unless the explicit response also contains `report_under_review: true`.
+
+6. Withheld
+
+Current Vortex participant-facing response:
+
+HTTP:
+`403`
+
+Body:
+
+```json
+{
+  "status": "UNDER_REVIEW",
+  "message": "This report is being prepared and is not yet available."
+}
+```
+
+Expected UI classification:
+
+`UNDER_REVIEW`
+
+Important:
+
+Do not surface raw `WITHHELD` status or internal reason.
+
+7. Released
+
+Report retrieval returns:
+
+HTTP:
+`200`
+
+Body:
+full report payload including report content and canonical presentation.
+
+Expected UI classification:
+
+`READY`
+
+Expected UI behaviour:
+
+* render full report;
+* preserve existing released-report flow.
+
+8. Generic access denied — missing report
+
+Possible responses:
+
+```json
+{
+  "error": "No report generated for this conversation"
+}
+```
+
+with `404`, or neutral `403` from a gated route where no explicit under-review signal exists.
+
+Expected UI classification:
+
+`ACCESS_DENIED`
+
+The UI must not classify a generic `403` or unrelated error body as `UNDER_REVIEW`.
+
+9. Invalid token
+
+HTTP:
+`400`
+
+Body:
+
+```json
+{
+  "error": "Invalid token"
+}
+```
+
+Expected UI classification:
+
+`ACCESS_DENIED`
+
+10. Expired, revoked or unknown token
+
+HTTP:
+`404`
+
+Body:
+
+```json
+{
+  "error": "Report not found"
+}
+```
+
+Expected UI classification:
+
+`ACCESS_DENIED`
+
+11. Missing or unknown report state
+
+Current Vortex participant-facing response:
+
+HTTP:
+`403`
+
+Body:
+
+```json
+{
+  "status": "UNDER_REVIEW",
+  "message": "This report is being prepared and is not yet available."
+}
+```
+
+Expected UI classification:
+
+`UNDER_REVIEW`
+
+Do not expose raw internal state.
+
+12. Legacy review-required record
+
+Current participant-facing response:
+
+HTTP:
+`403`
+
+Body:
+
+```json
+{
+  "status": "UNDER_REVIEW",
+  "message": "This report is being prepared and is not yet available."
+}
+```
+
+Expected UI classification:
+
+`UNDER_REVIEW`
+
+Do not expose `LEGACY_REVIEW_REQUIRED`.
+
+13. Report-version mismatch
+
+Current participant-facing response:
+
+HTTP:
+`403`
+
+Body:
+
+```json
+{
+  "status": "UNDER_REVIEW",
+  "message": "This report is being prepared and is not yet available."
+}
+```
+
+Expected UI classification:
+
+`UNDER_REVIEW`
+
+14. Immediate-summary retrieval
+
+Route:
+
+`GET /api/oscar/summary/:conversationId`
+
+When available:
+
+HTTP:
+`200`
+
+Response:
+
+```json
+{
+  "status": "AVAILABLE",
+  "summary_version": 1,
+  "summary_content": "...",
+  "generated_at": "...",
+  "participant_visible_at": "..."
+}
+```
+
+No full-report fields may be present.
+
+When unavailable:
+
+HTTP:
+`403`
+
+Response:
+
+```json
+{
+  "status": "UNAVAILABLE"
+}
+```
+
+Expected UI classification:
+
+* `AVAILABLE` summary → display summary;
+* `UNAVAILABLE` summary → do not display summary;
+* do not classify summary unavailability as full-report readiness.
+
+MANDATORY FIRST STEP
+
+Before any edit:
+
+1. confirm this is the OSCAR UI repo;
+2. return current branch and commit;
+3. return working-tree status;
+4. confirm no deployment occurred;
+5. confirm the following files exist:
+
+   * `client/src/lib/report.ts`
+   * `client/src/pages/report.tsx`
+   * `client/src/pages/reveal.tsx`
+   * `client/src/pages/workspace.tsx`
+6. confirm the Workstream A UI tests exist;
+7. confirm the authoritative Vortex contract above can be tested without accessing the Vortex repo.
+
+If this is not the OSCAR UI repo, stop and return:
+
+`WRONG REPOSITORY — PASS 2 CANNOT PROCEED`
+
+PHASE 1 — CURRENT UI CONTRACT REGISTER
+
+Inspect and report the exact current implementation in:
+
+* `client/src/lib/report.ts`
+* `client/src/pages/report.tsx`
+* `client/src/pages/reveal.tsx`
+* `client/src/pages/workspace.tsx`
+* `client/src/lib/__tests__/report.classification.test.ts`
+* `vitest.config.ts`
+* any other directly relevant Workstream A UI test file
+
+Return:
+
+* discriminated union or state model;
+* exact classification rules;
+* exact HTTP/body conditions for:
+
+  * `INCOMPLETE`
+  * `UNDER_REVIEW`
+  * `ACCESS_DENIED`
+  * `READY`
+* exact participant-facing copy for each non-ready state;
+* exact render path for immediate summary;
+* exact render path for full report;
+* exact reveal-page routing;
+* exact workspace behaviour;
+* source file and line range.
+
+PHASE 2 — AUTHORITATIVE COMPATIBILITY MATRIX
+
+For each of the 14 Vortex cases above, return a row containing:
+
+* Vortex case;
+* HTTP status;
+* response body signal;
+* expected UI state;
+* actual UI state;
+* participant-facing heading;
+* participant-facing body;
+* immediate summary rendered: yes/no;
+* full report rendered: yes/no;
+* raw internal status exposed: yes/no;
+* MATCH / MISMATCH / NOT EVIDENCED;
+* severity;
+* source file and line range.
+
+Do not infer. Use direct code evidence and tests.
+
+PHASE 3 — SPECIFIC RISK CHECKS
+
+Verify each of the following:
+
+1. Generic `403` without explicit under-review signal maps to `ACCESS_DENIED`.
+2. Explicit `status: "UNDER_REVIEW"` maps to `UNDER_REVIEW`.
+3. `report_under_review: true` maps to `UNDER_REVIEW`.
+4. `full_report_available: false` alone does not override a clearly unrelated error body unless the current governed contract explicitly allows it.
+5. `400 Invalid token` maps to `ACCESS_DENIED`.
+6. `404 Report not found` maps to `ACCESS_DENIED`.
+7. `200 DIAGNOSTIC_INCOMPLETE` maps to `INCOMPLETE`.
+8. `200 DIAGNOSTIC_IN_PROGRESS` maps to `INCOMPLETE`.
+9. Released `200` full-report payload maps to `READY`.
+10. Non-READY states never render full-report components.
+11. Immediate summary can render during `UNDER_REVIEW`.
+12. `ACCESS_DENIED` copy does not mention Founder Review.
+13. `UNDER_REVIEW` copy does not claim legal, compliance or regulatory approval.
+14. Raw values such as:
+
+    * `LEGACY_REVIEW_REQUIRED`
+    * `REVISION_REQUIRED`
+    * `GENERATION_FAILED`
+    * `WITHHELD`
+    * `REVIEW_COMPLETE_RELEASE_AUTHORISED`
+      are not exposed to participants.
+15. Reveal routing does not treat non-READY states as released.
+16. Workspace does not treat non-READY states as released.
+17. Existing released-report flow remains unchanged.
+
+PHASE 4 — TEST EXECUTION
+
+Run only configured commands.
+
+At minimum:
+
+* configured Vitest command;
+* `npm run build`;
+* `npm run check`.
+
+Return:
+
+* exact commands;
+* exact test count;
+* pass/fail count;
+* exact remaining TypeScript errors;
+* which errors are pre-existing;
+* whether changed Workstream A files are type-clean.
+
+Do not claim global TypeScript success if errors remain.
+
+PHASE 5 — TEST COVERAGE DISPOSITION
+
+Map existing tests to the 14 Vortex cases.
+
+For each case state:
+
+* directly tested;
+* indirectly tested;
+* not tested.
+
+Identify only genuine gaps.
+
+Do not add tests automatically.
+
+If a gap exists, return:
+
+`TEST GAP FOUND — FOUNDER HDG REQUIRED BEFORE CORRECTION`
+
+PHASE 6 — UI COPY TRUTH CHECK
+
+Verify the approved participant-facing copy.
+
+Expected under-review concept:
+
+Heading:
+`Your immediate summary is ready`
+
+Body concept:
+The full OSCAR report is undergoing Founder Review / Human Decision Gate and will be delivered within three working days.
+
+But apply this rule:
+
+* if the UI receives explicit `report_under_review: true`, Founder Review wording is permitted;
+* if the UI receives only a neutral `status: "UNDER_REVIEW"` response without explicit Founder-review metadata, use neutral “being prepared” wording unless the current implementation has a governed basis for the stronger statement.
+
+Expected access-denied concept:
+
+`This report is not currently accessible`
+
+No Founder Review wording.
+
+Expected incomplete concept:
+
+Diagnostic incomplete or still in progress.
+
+Expected ready concept:
+
+Existing full report flow unchanged.
+
+Return any copy mismatch.
+
+Do not rewrite copy automatically.
+
+PHASE 7 — FINAL PASS 2 REPORT
+
+Return:
+
+1. OSCAR UI commit;
+2. working-tree state;
+3. current UI state model;
+4. compatibility matrix;
+5. copy truth result;
+6. immediate-summary result;
+7. released-report result;
+8. access-denied result;
+9. test results;
+10. TypeScript truth;
+11. remaining mismatches;
+12. confirmation no code changed;
+13. confirmation no deployment occurred.
+
+STRICT STOP CONDITIONS
+
+Stop and report if:
+
+* this is not the OSCAR UI repo;
+* required files are absent;
+* response classification cannot be determined;
+* test suite cannot run;
+* Vortex contract requires a UI redesign;
+* another repo must change;
+* payment, token, taxonomy, Decision Gate or Manus changes are required;
+* a mismatch cannot be corrected without Founder HDG.
+
+NO AUTOMATIC CORRECTION
+
+If any mismatch is found, do not edit.
+
+Return:
+
+`MISMATCH FOUND — FOUNDER HDG REQUIRED BEFORE CORRECTION`
+
+FINAL OUTCOME
+
+Return exactly one:
+
+* PASS 2 COMPLETE — READY FOR CONTROLLED FOUNDER AUTH AND E2E PROOF
+* MISMATCH FOUND — FOUNDER HDG REQUIRED BEFORE CORRECTION
+* TEST GAP FOUND — FOUNDER HDG REQUIRED BEFORE CORRECTION
+* VERIFICATION BLOCKED — LIST EXACT BLOCKERS
+* WRONG REPOSITORY — PASS 2 CANNOT PROCEED
+
+FINAL CONTROL LINE
+
+RECEIVING DESTINATION: AGENT 4 IN OSCAR UI REPO — WORKSTREAM A PASS 2 VERIFICATION ONLY — NO CODE CHANGE — NO VORTEX CHANGE — NO MANUS CHANGE — NO PAYMENT CHANGE — NO TAXONOMY CHANGE — NO DECISION GATE CHANGE — NO DEPLOYMENT.

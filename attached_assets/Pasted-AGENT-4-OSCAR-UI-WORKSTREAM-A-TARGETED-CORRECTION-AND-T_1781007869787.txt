@@ -1,0 +1,159 @@
+AGENT 4 — OSCAR UI WORKSTREAM A — TARGETED CORRECTION AND TEST PASS
+
+TASK CLASS
+
+BOUNDED CORRECTION AND VERIFICATION
+
+OSCAR UI REPO ONLY.
+
+NO DEPLOYMENT.
+NO VORTEX CHANGE.
+NO MANUS CHANGE.
+NO PAYMENT CHANGE.
+NO TAXONOMY CHANGE.
+NO SECRET CHANGE.
+NO BROAD REFACTOR.
+
+PURPOSE
+
+Correct and verify the three-file OSCAR UI Workstream A implementation just completed.
+
+The direction is accepted, but governance review identified one material response-classification defect, missing tests, and copy drift.
+
+AUTHORISED CORRECTIONS ONLY
+
+## 1. GENERIC 403 MUST NOT MEAN UNDER REVIEW
+
+Inspect `client/src/lib/report.ts`.
+
+The current implementation reportedly treats HTTP 403 “with or without body” as `UNDER_REVIEW`.
+
+Correct this.
+
+A 403 may map to `UNDER_REVIEW` only where the response body contains a recognised review-state signal, such as:
+
+* `status === "UNDER_REVIEW"`
+* `report_status === "AWAITING_FOUNDER_REVIEW"`
+* `report_under_review === true`
+* another exact governed under-review code already returned by Vortex
+
+A generic 403 without a recognised under-review signal must not display Founder Review wording.
+
+Map it to an explicit access/error result or the safest existing non-review state. Do not misclassify it as `INCOMPLETE` if that would imply the diagnostic was not completed.
+
+Use the smallest type extension necessary, for example:
+
+* `READY`
+* `UNDER_REVIEW`
+* `INCOMPLETE`
+* `ACCESS_DENIED`
+
+Equivalent naming is permitted if it matches current conventions.
+
+Participant wording for generic access denial must remain neutral and must not expose internal security details.
+
+## 2. RESTORE APPROVED CUSTOMER-TRUTH COPY
+
+For the `UNDER_REVIEW` surface use:
+
+Heading:
+
+“Your immediate summary is ready”
+
+Body:
+
+“Your full OSCAR report is now undergoing Founder Review. This Human Decision Gate ensures the final client-facing report is checked before release.”
+
+Delivery line:
+
+“Your reviewed full report will be released within 3 working days.”
+
+Requirements:
+
+* render the immediate summary content where available;
+* do not imply the Founder attended the diagnostic;
+* do not imply legal approval, regulatory approval or compliance certification;
+* do not add new doctrine, sovereignty or marketing statements not authorised by this packet;
+* preserve the distinction between the immediate summary and the full report.
+
+## 3. ADD TARGETED TESTS
+
+Use the smallest available test mechanism in this repo.
+
+If no test runner is configured, add the minimum isolated test approach needed for these pure response-mapping and render-state tests. Do not introduce a broad framework migration.
+
+At minimum verify:
+
+1. HTTP 403 with recognised under-review body → `UNDER_REVIEW`;
+2. HTTP 200 with `report_status: "AWAITING_FOUNDER_REVIEW"` → `UNDER_REVIEW`;
+3. HTTP 200 with `report_under_review: true` → `UNDER_REVIEW`;
+4. generic HTTP 403 without an under-review signal → not `UNDER_REVIEW`;
+5. released full report → `READY`;
+6. genuine no-data/incomplete result → `INCOMPLETE`;
+7. under-review surface renders immediate summary content;
+8. under-review surface renders the approved Founder Review wording;
+9. under-review surface renders the 3-working-day delivery wording;
+10. under-review surface does not render:
+
+* “Continue diagnostic”
+* “View Full Governance Report”
+* indicative radar
+* full-report content;
+
+11. generic access denial does not show Founder Review wording;
+12. released-report rendering remains unchanged;
+13. direct `/report/:id` under-review behaviour is correct;
+14. direct `/reveal/:id` under-review behaviour is correct.
+
+Where full component rendering is not feasible without broad test infrastructure, extract the smallest pure state/parser helpers and test them directly, then provide deterministic evidence for the page branches.
+
+## FILE BOUNDARY
+
+Expected changes only:
+
+* `client/src/lib/report.ts`
+* `client/src/pages/report.tsx`
+* `client/src/pages/reveal.tsx`
+* one or more targeted test files
+* minimal test configuration only if strictly necessary
+
+Do not change `summary.tsx` or `vortex.ts` unless you first demonstrate they are required.
+
+## REQUIRED VALIDATION
+
+Run the actual configured commands available in the repo, including:
+
+* build;
+* TypeScript check;
+* targeted tests;
+* relevant existing tests, if present.
+
+HMR acceptance alone is not verification.
+
+Report the full truth if repository-wide errors already exist.
+
+## REQUIRED FINAL OUTPUT
+
+Return:
+
+1. exact files changed;
+2. exact 403 classification before and after;
+3. exact participant copy now rendered;
+4. tests added;
+5. exact commands and results;
+6. build and TypeScript truth;
+7. confirmation released-report flow remains unchanged;
+8. confirmation no excluded area changed;
+9. confirmation no deployment occurred.
+
+FINAL STATUS
+
+Return exactly one:
+
+* READY FOR ALEX GOVERNANCE REVIEW
+* STOPPED — STOP CONDITION TRIGGERED
+* EVIDENCE INCOMPLETE — LIST MISSING ITEMS
+
+FINAL CONTROL LINE
+
+OSCAR UI ONLY — GENERIC-403 CORRECTION + APPROVED COPY + TARGETED TESTS — NO VORTEX CHANGE — NO MANUS CHANGE — NO PAYMENT CHANGE — NO TAXONOMY CHANGE — NO DEPLOYMENT.

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { FileText, Home, ArrowLeft } from "lucide-react";
-import { fetchReportData, type ReportData } from "@/lib/report";
+import { fetchReportData, type ReportData, type ReportRetrievalResult } from "@/lib/report";
 import { buildWorkspaceViewModel, type WorkspaceViewModel } from "@/lib/workspace-view-model";
 import { WorkspaceShell } from "@/components/workspace/WorkspaceShell";
 import { ExecutionPriorityBlock } from "@/components/workspace/ExecutionPriorityBlock";
@@ -172,17 +172,13 @@ export default function PostDiagnosticWorkspacePage() {
 
     // Fetch report and Riley state in parallel
     Promise.all([
-      fetchReportData(id).catch((err) => {
-        // If NO_DATA, return null — we'll handle the error state
-        if (err?.message === "NO_DATA") return null as ReportData | null;
-        return null as ReportData | null;
-      }),
+      fetchReportData(id).catch((): ReportRetrievalResult => ({ state: "INCOMPLETE" })),
       fetchRileyState(id),
-    ]).then(([report, rileyState]) => {
-      if (!report) {
+    ]).then(([retrieval, rileyState]) => {
+      if (retrieval.state !== "READY") {
         setError(true);
       } else {
-        setVm(buildWorkspaceViewModel(report, rileyState));
+        setVm(buildWorkspaceViewModel(retrieval.report, rileyState));
       }
     }).finally(() => setLoading(false));
   }, [id]);

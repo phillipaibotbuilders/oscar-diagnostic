@@ -218,9 +218,13 @@ export default function Reveal() {
     }
     fetchReportData(id)
       .then((retrieval: ReportRetrievalResult) => {
-        if (retrieval.state === "UNDER_REVIEW" || retrieval.state === "INCOMPLETE") {
-          // Full report not yet released or diagnostic not complete.
-          // Route to report page which renders the correct state.
+        if (
+          retrieval.state === "UNDER_REVIEW" ||
+          retrieval.state === "INCOMPLETE" ||
+          retrieval.state === "ACCESS_DENIED"
+        ) {
+          // Full report not released, diagnostic not complete, or access denied.
+          // Route to report page which renders the correct state for each.
           setLocation(`/report/${id}`);
           return;
         }

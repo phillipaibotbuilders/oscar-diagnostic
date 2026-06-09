@@ -756,6 +756,34 @@ export default function Report() {
     );
   }
 
+  // ─── Access denied state ──────────────────────────────────────────────────
+  // Generic 403 without a recognised under-review signal.
+  // Must not display Founder Review wording or imply the diagnostic is incomplete.
+
+  if (result.state === "ACCESS_DENIED") {
+    return (
+      <div
+        className="min-h-screen bg-background flex items-center justify-center p-6"
+        data-testid="page-report-access-denied"
+      >
+        <div className="max-w-md w-full text-center space-y-6">
+          <p className="font-display font-semibold text-primary text-xl">O</p>
+          <p
+            className="text-foreground/75 leading-relaxed"
+            data-testid="text-access-denied-message"
+          >
+            This report is not currently accessible.
+          </p>
+          <Link href="/">
+            <Button variant="outline" data-testid="button-access-denied-home">
+              Return Home
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   // ─── Under Founder Review state ────────────────────────────────────────────
   // The diagnostic is complete and the report has been received by the runtime.
   // The full report is withheld pending Founder Review and explicit release.
@@ -779,14 +807,15 @@ export default function Report() {
               className="text-lg font-display font-semibold text-foreground tracking-tight"
               data-testid="text-under-review-heading"
             >
-              Your diagnostic is complete.
+              Your immediate summary is ready
             </p>
             <p
               className="text-foreground/65 leading-relaxed"
               data-testid="text-under-review-status"
             >
-              Your full governance report is currently undergoing Founder Review.
-              It will be made available to you once released.
+              Your full OSCAR report is now undergoing Founder Review. This Human
+              Decision Gate ensures the final client-facing report is checked
+              before release.
             </p>
           </div>
 
@@ -808,11 +837,10 @@ export default function Report() {
           )}
 
           <p
-            className="text-sm text-foreground/45 leading-relaxed"
-            data-testid="text-under-review-sovereignty"
+            className="text-sm text-foreground/55 leading-relaxed"
+            data-testid="text-under-review-delivery"
           >
-            No action is taken on your behalf. You remain in control of what
-            happens next.
+            Your reviewed full report will be released within 3 working days.
           </p>
 
           <Link href="/">
@@ -826,9 +854,12 @@ export default function Report() {
   }
 
   // ─── Derived values ────────────────────────────────────────────────────────
-  // result.state === "READY" is guaranteed here — all other states returned early above.
+  // All non-READY states (INCOMPLETE, ACCESS_DENIED, UNDER_REVIEW) return early above.
+  // This guard is unreachable at runtime but gives TypeScript full null-narrowing
+  // for every `report.xxx` reference in the render section below.
+  if (!report) return null;
 
-  const interpretation = report!.interpretation ?? null;
+  const interpretation = report.interpretation ?? null;
   const recommendedPath = interpretation?.pathway_recommendation.recommended_path ?? null;
 
   // ─── Document ──────────────────────────────────────────────────────────────

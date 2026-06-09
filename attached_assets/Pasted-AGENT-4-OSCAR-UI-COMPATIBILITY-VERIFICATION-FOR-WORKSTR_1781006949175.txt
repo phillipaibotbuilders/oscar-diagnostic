@@ -1,0 +1,273 @@
+AGENT 4 — OSCAR UI COMPATIBILITY VERIFICATION FOR WORKSTREAM A
+
+TASK CLASS
+
+READ-ONLY TECHNICAL INSPECTION
+
+NO CODE CHANGES  
+NO SCHEMA CHANGES  
+NO SECRET CHANGES  
+NO DEPLOYMENT  
+NO CHECKPOINT  
+NO COMMIT  
+NO MERGE  
+NO REMEDIATION
+
+PURPOSE
+
+Verify whether the current OSCAR UI remains compatible with the new Vortex Runtime Workstream A contract.
+
+The Vortex completion response has changed from returning full report content to returning:
+
+- report_status
+- report_under_review
+- full_report_available
+- immediate_summary
+- closing_sequence
+
+The full report is now unavailable until Founder Review and explicit release.
+
+This task must determine whether the UI:
+
+1. depends on removed full-report fields from `/complete`;
+2. can display the immediate summary;
+3. can represent “full report under Founder Review” truthfully;
+4. handles unreleased-report responses safely;
+5. requires a bounded UI correction before deployment.
+
+REPO SCOPE
+
+OSCAR UI repo only.
+
+Do not inspect or change:
+
+- Vortex Runtime;
+- Manus;
+- payment bridge;
+- Decision Gate;
+- taxonomy;
+- AI Reality;
+- participant state;
+- lane_classification;
+- LANE_1/2/3;
+- Shadow AI;
+- Human Only;
+- report generation;
+- Founder authentication;
+- secrets;
+- deployment.
+
+KNOWN VORTEX CONTRACT
+
+`POST /api/oscar/diagnostic/:conversationId/complete`
+
+Now returns only:
+
+- organisation_id
+- conversation_id
+- report_token
+- report_status: `AWAITING_FOUNDER_REVIEW`
+- report_under_review: true
+- full_report_available: false
+- immediate_summary:
+  - content
+  - status
+  - version
+- governance_state_written
+- scoring_mode
+- rubric_version
+- advisory
+- closing_sequence:
+  - lane
+  - ai_reality
+  - message
+  - cta
+  - subtext
+
+It no longer returns:
+
+- post_diagnostic_chain
+- primary_report
+- presentation
+- leadership_briefing
+- outcome_path
+- shadow_authority_level
+- ai_disorder_level
+- governance_stability_tier
+- governance_trajectory
+- obligations_alignment
+- leadership_summary
+- machine_json_version
+- markers
+- radar_dataset
+- _internal
+- report_markdown
+- HTML
+- PDF
+
+Full-report retrieval routes return a neutral under-review response until release.
+
+PRIMARY QUESTIONS
+
+1. Where does the UI call `/api/oscar/diagnostic/:id/complete`?
+2. What exact fields does it read from that response?
+3. Does it assume full report content is returned immediately?
+4. Does it render any removed fields?
+5. Does it route directly to reveal/report after completion?
+6. Does it retry report retrieval when the runtime returns under-review?
+7. Does it treat a 403 under-review response as:
+   - an error;
+   - incomplete diagnostic;
+   - missing report;
+   - retry condition;
+   - valid review state?
+8. Is there already an immediate-summary screen or component?
+9. Can the current summary surface safely render:
+   - `immediate_summary.content`
+   - “Your full report is undergoing Founder Review”
+   - expected delivery wording?
+10. Does any UI path expose or imply that the full report is ready before release?
+11. Does direct navigation to `/report/:id` or `/reveal/:id` handle under-review correctly?
+12. Does the UI rely on:
+   - `primary_report`
+   - `presentation`
+   - `post_diagnostic_chain`
+   - markers
+   - radar data
+   - leadership briefing
+   - report token
+   directly from the completion response?
+13. What is the smallest required UI change, if any?
+14. Can the change be completed in the UI repo alone?
+
+REQUIRED INSPECTION AREAS
+
+Inspect only the relevant files:
+
+- completion handling in chat/session pages;
+- Vortex API client;
+- report data client;
+- analysis page;
+- reveal page;
+- report page;
+- summary page;
+- route registration;
+- types/interfaces for completion and report responses;
+- relevant tests, if any.
+
+Likely areas may include:
+
+- `client/src/pages/chat.tsx`
+- `client/src/pages/analysis.tsx`
+- `client/src/pages/reveal.tsx`
+- `client/src/pages/report.tsx`
+- `client/src/pages/summary.tsx`
+- `client/src/lib/vortex.ts`
+- `client/src/lib/report.ts`
+- `client/src/hooks/use-chat.ts`
+- `client/src/App.tsx`
+
+If exact paths differ, report the actual paths.
+
+Do not perform broad repo exploration.
+
+REQUIRED OUTPUT
+
+## 1. Executive verdict
+
+Return exactly one:
+
+- COMPATIBLE — NO UI CHANGE REQUIRED
+- PARTIALLY COMPATIBLE — BOUNDED UI CHANGE REQUIRED
+- INCOMPATIBLE — BLOCK DEPLOYMENT
+- INCONCLUSIVE — EVIDENCE GAP
+
+## 2. Completion-consumption map
+
+For every field read from `/complete`, show:
+
+- field;
+- source file and line;
+- how it is used;
+- whether it still exists;
+- impact if missing.
+
+## 3. Route-flow map
+
+Show the exact flow:
+
+diagnostic complete → completion call → analysis → reveal → report → summary
+
+For each stage state:
+
+- API called;
+- expected response;
+- handling of under-review;
+- handling of missing report;
+- participant-facing wording.
+
+## 4. Under-review handling table
+
+For each relevant route or component show:
+
+- current behaviour on 403;
+- current behaviour on `{status: "UNDER_REVIEW"}`;
+- whether it falsely presents the report as incomplete or failed;
+- whether it leaks internal error wording;
+- whether it can support a neutral review state.
+
+## 5. Immediate-summary compatibility
+
+State:
+
+- whether a summary component already exists;
+- whether it is a transcript or actual summary;
+- whether `immediate_summary.content` can be rendered safely;
+- smallest component change required.
+
+## 6. Customer-truth risks
+
+Identify any current wording or behaviour that would falsely imply:
+
+- full report ready;
+- Founder Review complete;
+- report missing;
+- payment failed;
+- diagnostic incomplete;
+- immediate access to unreleased content.
+
+## 7. Smallest bounded remediation
+
+If change is required, list only:
+
+- exact files;
+- exact fields/types;
+- exact route behaviour;
+- exact copy-state changes;
+- exact tests.
+
+Do not implement.
+
+## 8. Stop-condition assessment
+
+State whether any required fix would need:
+
+- Vortex change;
+- Manus change;
+- payment change;
+- taxonomy change;
+- Decision Gate change;
+- another repo.
+
+## 9. Final recommendation
+
+Return one:
+
+- READY FOR DEPLOYMENT PATH
+- READY FOR BOUNDED OSCAR UI FIX PACKET
+- BLOCKED — CROSS-REPO CHANGE REQUIRED
+- EVIDENCE INCOMPLETE
+
+FINAL CONTROL LINE
+
+READ-ONLY OSCAR UI COMPATIBILITY INSPECTION ONLY — NO CODE CHANGE — NO VORTEX CHANGE — NO MANUS CHANGE — NO PAYMENT CHANGE — NO TAXONOMY CHANGE — NO DEPLOYMENT.
